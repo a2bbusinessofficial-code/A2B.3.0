@@ -426,6 +426,88 @@ function generatePage(post) {
 
 const posts = [
   {
+    slug: 'ai-agents-vs-orchestration',
+    title: "AI Agents vs. Orchestration: Why Bigger Businesses Need More Than a Single Bot",
+    seoTitle: "AI Agents vs Orchestration for Growing Teams",
+    description: "Why one AI bot handling sales, support, and reviews hits a ceiling — and how orchestrating multiple purpose-built agents solves it as a business grows.",
+    seoDescription: "Why one AI bot handling sales, support, and reviews hits a ceiling — and how orchestrating multiple purpose-built agents solves it as a business grows.",
+    keywords: "AI agent orchestration, multi-agent AI systems, AI agents for business, when to use multiple AI bots, AI automation for sales support and reviews",
+    author: 'Akhil',
+    date: '2026-07-23',
+    image: '/assets/blogpost/blog_preview/more-than-one-ai.webp',
+    content: `A single AI conversation bot works well for a business with one location and one front door for inquiries. It answers messages, qualifies leads, books appointments — one agent, one job, one workflow. That model runs into a ceiling fast once a business has multiple departments, each with different rules, different data, and different definitions of "done."
+
+## Where a single bot hits its limit
+
+Sales, support, and reviews aren't the same conversation. A sales inquiry needs qualification and a handoff to a rep. A support ticket needs context from account history and an escalation path. A review request needs sentiment routing and a completely different destination depending on the rating. Asking one bot to handle all three means either building something so generic it does none of them well, or layering in so many conditional rules that the bot becomes fragile and hard to maintain.
+
+## What orchestration actually means
+
+Instead of one bot trying to do everything, orchestration means multiple purpose-built agents, each handling one function well, coordinated by a system that routes each conversation to the right one and passes context between them when needed. A sales agent qualifies and hands off. A support agent pulls account history before responding. A review agent routes by sentiment. None of them need to know how to do the others' jobs — they just need to hand off cleanly.
+
+## Why this matters more as a business grows
+
+At small scale, one bot covering everything is a reasonable trade-off — simplicity outweighs precision. At larger scale, that trade-off flips. More volume means more edge cases, and a single bot handling every edge case at once becomes harder to trust, harder to update, and harder to debug when something goes wrong. Separate agents with clear boundaries are easier to test, easier to improve individually, and don't risk one bad update breaking every function at once.
+
+## What this looks like built out
+
+This is the shift we make when we move a client from a single-bot setup to a coordinated multi-agent system: sales, support, and review conversations each routed to an agent built for that specific job, with a layer above them making sure nothing falls through the cracks between departments.
+
+If your business has outgrown "one bot answers everything" but isn't sure what comes next, the answer usually isn't a smarter single bot — it's several focused ones, working together.
+
+If you're trying to figure out where those boundaries should sit for your business, that's exactly what we map out on a <a href="https://a2b.services/contact">free strategy call</a>.
+
+---------------
+
+<strong>A2B AI Technologies</strong> builds custom AI automation, AI agents, and RAG-based systems for businesses that want measurable results, not demos. <a href="https://a2b.services/services">Explore our services &rarr;</a>
+
+Follow along: Instagram <a href="https://www.instagram.com/a2bai.tech" target="_blank" rel="noopener">@a2bai.tech</a> &middot; <a href="https://a2b.services">a2b.services</a> &middot; info@a2b.services`
+  },
+
+  {
+    slug: 'database-reactivation-at-scale',
+    title: "Database Reactivation at Scale: What Changes When You're Working With 50,000 Contacts Instead of 500",
+    seoTitle: "Database Reactivation at Scale: 50K Contacts",
+    description: "What breaks when database reactivation scales from 500 contacts to 50,000 across 40 locations — segmentation, deliverability, and workflow branching.",
+    seoDescription: "What breaks when database reactivation scales from 500 contacts to 50,000 across 40 locations — segmentation, deliverability, and workflow branching.",
+    keywords: "database reactivation at scale, multi-location database reactivation, enterprise lead reactivation, franchise marketing automation, SMS deliverability at scale",
+    author: 'Akhil',
+    date: '2026-07-22',
+    image: '/assets/blogpost/blog_preview/db_atscale.webp',
+    content: `Database reactivation for a single-location business is a relatively simple build: import the list, tag by recency, run a sequence, watch the replies come in. Do the same thing for a franchise or multi-location chain with 50,000 contacts across 40 locations, and almost every assumption from the small version breaks.
+
+## Segmentation stops being optional
+
+At 500 contacts, you can tag "warm" and "cold" and call it done. At 50,000, a single flat list becomes unmanageable fast — you need segmentation by location, by service history, by which branch a contact last visited, and by local business hours across time zones if the chain spans regions. Get this wrong and a contact in one city gets a reactivation message referencing a location they've never been to, which reads as spam rather than outreach.
+
+## Deliverability becomes a real constraint, not an afterthought
+
+Sending a few hundred messages a day rarely triggers a carrier's spam filters. Sending tens of thousands does. At scale, message volume has to be throttled and staggered, sender reputation has to be actively managed, and messaging needs to be split across enough sending numbers or domains that one bad batch doesn't tank deliverability for the whole campaign. A reactivation system built for 500 contacts usually has none of this — it doesn't need to.
+
+## Workflow branching multiplies
+
+A single-location workflow might have one or two decision points: did they reply, did they book. Multiply that across 40 locations, each potentially with different services, different booking calendars, and different staff availability, and the workflow needs branching logic that routes each contact to the correct location's calendar, correct local offer, and correct escalation path — automatically, without a person manually assigning conversations.
+
+## Reporting has to roll up, not just exist
+
+At small scale, checking results means glancing at a dashboard. At enterprise scale, ownership is distributed — a regional manager needs to see their region's numbers, and leadership needs it rolled up company-wide, without either side drowning in irrelevant data from locations they don't manage.
+
+## What this means practically
+
+None of this makes reactivation impossible at scale — it just means the build looks different. Segmentation needs a real structure up front, not tags applied after the fact. Sending needs to be architected for deliverability from day one. And workflows need to be built once, correctly, with per-location logic baked in — not duplicated and patched 40 times.
+
+This is the version of Database Reactivation we build for multi-location clients at A2B: one system, correctly segmented and routed, instead of 40 disconnected attempts at the same idea.
+
+If you're weighing what this would take for your own multi-location list, that's exactly what we map out on a <a href="https://a2b.services/contact">free strategy call</a>.
+
+---------------
+
+<strong>A2B AI Technologies</strong> builds custom AI automation, AI agents, and RAG-based systems for businesses that want measurable results, not demos. <a href="https://a2b.services/services">Explore our services &rarr;</a>
+
+Follow along: Instagram <a href="https://www.instagram.com/a2bai.tech" target="_blank" rel="noopener">@a2bai.tech</a> &middot; <a href="https://a2b.services">a2b.services</a> &middot; info@a2b.services`
+  },
+
+  {
     slug: 'real-cost-of-a-slow-reply',
     title: "The Real Cost of a Slow Reply: What a 4-Hour Response Time Is Actually Costing Local Businesses",
     seoTitle: "The Real Cost of a Slow Reply to Customers",

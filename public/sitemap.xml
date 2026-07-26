@@ -35,7 +35,7 @@
   </url>
   <url>
     <loc>https://a2b.services/blog/</loc>
-    <lastmod>2026-07-21</lastmod>
+    <lastmod>2026-07-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -163,6 +163,26 @@
     <image:image>
       <image:loc>https://bfmoirwycojttdbitvir.supabase.co/storage/v1/object/public/blog-images/0.9740702812356797.webp</image:loc>
       <image:title>Built a system that does 500 leads in the time I used to do 5</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://a2b.services/blog/post/ai-agents-vs-orchestration/</loc>
+    <lastmod>2026-07-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://a2b.services/assets/blogpost/blog_preview/more-than-one-ai.webp</image:loc>
+      <image:title>AI Agents vs. Orchestration: Why Bigger Businesses Need More Than a Single Bot</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://a2b.services/blog/post/database-reactivation-at-scale/</loc>
+    <lastmod>2026-07-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://a2b.services/assets/blogpost/blog_preview/db_atscale.webp</image:loc>
+      <image:title>Database Reactivation at Scale: What Changes When You're Working With 50,000 Contacts Instead of 500</image:title>
     </image:image>
   </url>
   <url>
