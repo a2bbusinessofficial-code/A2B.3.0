@@ -14,6 +14,7 @@
       if (!raw) return null;
       var data = JSON.parse(raw);
       if (data.value === "accepted") return "accepted";
+      if (data.value === "essential") return "essential";
       if (data.value === "rejected" && (Date.now() - data.ts) < TWO_WEEKS) return "rejected";
       localStorage.removeItem(CONSENT_KEY);
       return null;
@@ -71,14 +72,18 @@
         "We use analytics and session insights to see what's working. No ad tracking, no data selling. " +
         "<a href=\"/cookies\" style=\"color:#00DF81;border-bottom:1px solid rgba(0, 223, 129,0.35);padding-bottom:1px;text-decoration:none;\">Cookie Policy</a>" +
       "</div>" +
-      "<div style=\"display:flex;gap:10px;\">" +
-        "<button id=\"a2b-cookie-reject\" style=\"flex:1;background:transparent;" +
-          "border:1px solid rgba(255,255,255,0.15);color:rgba(255,255,255,0.4);" +
+      "<div style=\"display:flex;flex-direction:column;gap:8px;\">" +
+        "<button id=\"a2b-cookie-accept\" style=\"width:100%;background:#00DF81;border:none;color:#000000;" +
           "padding:11px 12px;border-radius:0;cursor:pointer!important;font-size:12px;" +
-          "font-family:Inter,sans-serif;font-weight:500;letter-spacing:0.2px;\">No thanks</button>" +
-        "<button id=\"a2b-cookie-accept\" style=\"flex:2;background:#00DF81;border:none;color:#000000;" +
+          "font-family:Inter,sans-serif;font-weight:600;letter-spacing:0.2px;\">Accept all cookies</button>" +
+        "<button id=\"a2b-cookie-essential\" style=\"width:100%;background:transparent;" +
+          "border:1px solid rgba(255,255,255,0.15);color:rgba(255,255,255,0.7);" +
           "padding:11px 12px;border-radius:0;cursor:pointer!important;font-size:12px;" +
-          "font-family:Inter,sans-serif;font-weight:600;letter-spacing:0.2px;\">I'll help out</button>" +
+          "font-family:Inter,sans-serif;font-weight:500;letter-spacing:0.2px;\">Allow essential cookies</button>" +
+        "<button id=\"a2b-cookie-reject\" style=\"width:100%;background:transparent;" +
+          "border:none;color:rgba(255,255,255,0.35);" +
+          "padding:8px 12px;border-radius:0;cursor:pointer!important;font-size:12px;" +
+          "font-family:Inter,sans-serif;font-weight:500;letter-spacing:0.2px;\">Reject</button>" +
       "</div>";
 
     document.body.appendChild(card);
@@ -100,6 +105,10 @@
       saveConsent("accepted");
       dismiss(loadAnalytics);
     };
+    document.getElementById("a2b-cookie-essential").onclick = function () {
+      saveConsent("essential");
+      dismiss(loadGA);
+    };
     document.getElementById("a2b-cookie-reject").onclick = function () {
       saveConsent("rejected");
       dismiss();
@@ -109,6 +118,8 @@
   var consent = getConsent();
   if (consent === "accepted") {
     loadAnalytics();
+  } else if (consent === "essential") {
+    loadGA();
   } else if (!consent) {
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", showBanner);
