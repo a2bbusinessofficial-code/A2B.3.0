@@ -35,7 +35,7 @@
   </url>
   <url>
     <loc>https://a2b.services/blog/</loc>
-    <lastmod>2026-07-23</lastmod>
+    <lastmod>2026-07-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -163,6 +163,46 @@
     <image:image>
       <image:loc>https://bfmoirwycojttdbitvir.supabase.co/storage/v1/object/public/blog-images/0.9740702812356797.webp</image:loc>
       <image:title>Built a system that does 500 leads in the time I used to do 5</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://a2b.services/blog/post/automated-faceless-youtube-channel-reddit/</loc>
+    <lastmod>2026-07-27</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://a2b.services/assets/blogpost/blog_preview/faceless-video.webp</image:loc>
+      <image:title>One Telegram Message, One Published YouTube Video: How We Automated a Faceless Content Channel</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://a2b.services/blog/post/ai-brand-aesthetic-dna-image-generation/</loc>
+    <lastmod>2026-07-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://a2b.services/assets/blogpost/blog_preview/brand-dna.webp</image:loc>
+      <image:title>How We Taught AI to Learn a Brand's Aesthetic DNA — and Generate 1,000+ On-Brand Images a Day</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://a2b.services/blog/post/seo-reporting-3-days-to-30-seconds/</loc>
+    <lastmod>2026-07-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://a2b.services/assets/blogpost/blog_preview/seo-report.webp</image:loc>
+      <image:title>How We Cut a 3-Day SEO Reporting Process Down to 30 Seconds</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://a2b.services/blog/post/sacred-text-to-social-videos-100x-faster/</loc>
+    <lastmod>2026-07-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://a2b.services/assets/blogpost/blog_preview/text-to-video.webp</image:loc>
+      <image:title>How We Turned a 1,500-Page Sacred Text Into Thousands of Social Media Videos — 100x Faster</image:title>
     </image:image>
   </url>
   <url>

@@ -426,6 +426,183 @@ function generatePage(post) {
 
 const posts = [
   {
+    slug: 'automated-faceless-youtube-channel-reddit',
+    title: "One Telegram Message, One Published YouTube Video: How We Automated a Faceless Content Channel",
+    seoTitle: "How We Automated a Faceless YouTube Channel",
+    description: "How we built an n8n pipeline that turns a single Telegram message into a fully published faceless YouTube video — script, voice, avatar, and upload.",
+    seoDescription: "How we built an n8n pipeline that turns a single Telegram message into a fully published faceless YouTube video — script, voice, avatar, and upload.",
+    keywords: "faceless YouTube automation, AI video generation pipeline, Reddit to YouTube automation, HeyGen avatar video, n8n content automation, automated video publishing",
+    author: 'Akhil',
+    date: '2026-07-27',
+    image: '/assets/blogpost/blog_preview/faceless-video.webp',
+    content: `A media brand came to us with a simple goal and a genuinely tedious process: turn high-performing Reddit posts into faceless YouTube videos with talking avatars, published daily, without hiring scriptwriters, editors, or video staff.
+
+Manually, that meant copying the Reddit content, writing a script by hand, recording voice-over, producing the video, and uploading it — 1 to 2 hours per video, start to finish. At that pace, scaling to daily output simply wasn't realistic without building out a whole production team.
+
+## The build: a Reddit link in, a published video out
+
+We built a fully automated n8n workflow that turns a single Telegram message containing a Reddit link into a ready-to-publish YouTube video — script, voice-over, avatar footage, upload, all handled without anyone touching a script or an editing tool.
+
+It starts the moment someone sends a Telegram message with a Reddit link. The system extracts the link, subreddit, and post ID, then pulls the full post and comment thread via the Reddit API, flattening the (often messy, deeply nested) comment structure into clean data for analysis. From there, an AI agent generates a concise script and title, returned as structured, ready-to-use output.
+
+That script goes straight into ElevenLabs for natural-sounding voice-over, which then feeds into HeyGen to render a 720p talking-avatar video. Once rendering finishes, the system automatically uploads the finished video to YouTube with the AI-generated title and tags, then sends the published link straight back to Telegram — the same place the whole process started.
+
+## What this actually delivered
+
+* Zero marginal cost per video — no per-video labor, no scaling cost as output increases
+* Dozens of videos possible per day, limited by rendering time rather than human hours
+* Consistent brand voice and avatar appearance across every single video, with no drift
+* Easy to extend — additional languages or other social platforms can be added to the same pipeline
+
+For the full technical breakdown, see the case study: <a href="https://a2b.services/case-studies/reddit-youtube/">Reddit-to-YouTube Automation &rarr;</a>
+
+## Why this matters beyond one media brand
+
+The specific format here is Reddit-to-YouTube, but the pattern is the real story: source content in, script and voice generation, rendering, and publishing — all chained into one pipeline triggered by a single message. Any content operation built around a repeatable format (same video style, same source type, same publishing destination) is a strong candidate for exactly this kind of one-trigger automation.
+
+If you're running a content format that repeats the same way every time, that's exactly what we map out on a <a href="https://a2b.services/contact">free strategy call</a>.
+
+---------------
+
+<strong>A2B AI Technologies</strong> builds custom AI automation, AI agents, and RAG-based systems for businesses that want measurable results, not demos. <a href="https://a2b.services/services">Explore our services &rarr;</a>
+
+Follow along: Instagram <a href="https://www.instagram.com/a2bai.tech" target="_blank" rel="noopener">@a2bai.tech</a> &middot; <a href="https://a2b.services">a2b.services</a> &middot; info@a2b.services`
+  },
+
+  {
+    slug: 'ai-brand-aesthetic-dna-image-generation',
+    title: "How We Taught AI to Learn a Brand's \"Aesthetic DNA\" — and Generate 1,000+ On-Brand Images a Day",
+    seoTitle: "AI That Learns a Brand's Aesthetic DNA",
+    description: "How we built an AI pipeline that extracts a brand's visual style from reference images and generates 1,000+ on-brand images a day.",
+    seoDescription: "How we built an AI pipeline that extracts a brand's visual style from reference images and generates 1,000+ on-brand images a day.",
+    keywords: "AI brand consistency, AI image generation at scale, brand style extraction AI, multi-model image generation, Gemini AI brand compliance, on-brand AI content",
+    author: 'Akhil',
+    date: '2026-07-26',
+    image: '/assets/blogpost/blog_preview/brand-dna.webp',
+    content: `A fast-growing creative agency had built a distinctive visual identity — an "old-money, luxury, retro" look — across 15+ reference images. The problem wasn't the style itself; it was replicating it consistently. Every new image request meant someone manually crafting a style prompt from scratch, and even with care, the lighting language, camera feel, and texture details drifted from one output to the next. They needed a way to generate unlimited on-brand images without a human re-deriving the "brand feel" every single time.
+
+## The build: teaching the system to see style, not just content
+
+We built an automated style-extraction and generation engine using n8n, Gemini AI, Supabase, and multiple image-generation models working in parallel.
+
+The system starts by ingesting the 15+ reference images and performing deep style extraction with Gemini's multimodal capabilities — breaking down camera logic (lens compression, framing, angle behavior), lighting identity (warm sunset hues, side-lit highlights, retro glow falloff), texture fingerprinting (fabric tension, micro-scratches, oil-sheen physics), and even the "imperfection" patterns that make a look feel authentic rather than synthetic (analog dust, chromatic fringe, bloom leaks). Each extracted style gets stored in Supabase as structured data tied to its source image — effectively a permanent, searchable repository of the brand's visual DNA.
+
+When someone submits a new prompt, the system automatically scans that stored dataset, finds the closest-matching reference style, and merges it with the user's prompt, the brand's aesthetic motifs, and the camera/lighting rules into a single combined prompt. That prompt gets sent simultaneously to multiple image models — Gemini 2.5 Flash, Imagen 4, Nano Banana Pro, Ideogram V3, and Grok Imagine — so if one model's output misses the mark, another usually lands it. The best results upload automatically to Google Drive, ready to use.
+
+## What this actually delivered
+
+* 100% consistent brand aesthetic across every output, regardless of who's requesting the image
+* 1,000+ images generated per day at effectively zero additional cost
+* A resilient, multi-model pipeline — no single point of failure if one model's output falls short
+* Zero guesswork left for the design team — nobody has to manually reconstruct "the brand look" from memory anymore
+
+The creative direction team put it simply: what used to be a bottleneck became an infinite-capacity engine, without losing the creative vision that made the brand distinctive in the first place.
+
+For the full technical breakdown, see the case study: <a href="https://a2b.services/case-studies/visual-brand-intelligence/">Visual Brand Intelligence &rarr;</a>
+
+## Why this matters beyond one creative agency
+
+Any brand with a visual identity worth protecting faces the same tension — consistency versus speed. The moment "on-brand" depends on one person's memory or a written style guide nobody quite follows the same way twice, it becomes a bottleneck. Extracting the style once, storing it properly, and matching new requests against it is what turns "on-brand" from a manual review step into something the system enforces automatically.
+
+If your brand's visual identity still lives in one person's head, that's exactly what we map out on a <a href="https://a2b.services/contact">free strategy call</a>.
+
+---------------
+
+<strong>A2B AI Technologies</strong> builds custom AI automation, AI agents, and RAG-based systems for businesses that want measurable results, not demos. <a href="https://a2b.services/services">Explore our services &rarr;</a>
+
+Follow along: Instagram <a href="https://www.instagram.com/a2bai.tech" target="_blank" rel="noopener">@a2bai.tech</a> &middot; <a href="https://a2b.services">a2b.services</a> &middot; info@a2b.services`
+  },
+
+  {
+    slug: 'seo-reporting-3-days-to-30-seconds',
+    title: "How We Cut a 3-Day SEO Reporting Process Down to 30 Seconds",
+    description: "How we automated a freelance SEO consultant's monthly reporting with n8n, cutting a 2-3 day manual process down to under 30 seconds.",
+    seoDescription: "How we automated a freelance SEO consultant's monthly reporting with n8n, cutting a 2-3 day manual process down to under 30 seconds.",
+    keywords: "automated SEO reporting, n8n workflow automation, Search Console GA4 automation, AI SEO report generation, automated client reporting",
+    author: 'Akhil',
+    date: '2026-07-25',
+    image: '/assets/blogpost/blog_preview/seo-report.webp',
+    content: `Melvin C V, a freelance digital marketing and n8n automation consultant based in Kochi, Kerala, had a problem familiar to almost anyone running client reports manually: every monthly SEO report cost him 2 to 3 full working days per client, just in production time.
+
+The process was the usual grind — log into Google Search Console, log into Google Analytics, export data from both, reconcile different date formats and export structures between the two platforms, build charts, calculate month-over-month comparisons by hand, write up insights, format it all into a client-ready PDF, then review and send. Multiply that across several clients, and reporting season alone was eating days that could've gone toward strategy work, business development, or simply taking on more clients.
+
+## The build: one scheduled workflow, ten parallel data pulls
+
+We built an end-to-end automated reporting system in n8n. Every Monday at 8:00 AM, a scheduler fires automatically and a configuration node sets the site URL and date ranges. From there, the workflow fans out into ten parallel API calls at once — Search Console overview, date breakdown, queries, pages, devices, countries, plus GA4 metrics — each one passing through its own extraction step before merging into a single unified dataset.
+
+That merged data gets handed to OpenAI's GPT, acting as a data-driven SEO insights analyst, which generates 5 to 8 actionable bullet points referencing the actual metrics and trends in that specific report — not generic boilerplate. A custom script then assembles a full HTML report with KPI cards, channel tables, and interactive performance charts, which gets converted to a polished PDF and emailed automatically. Melvin gets a client-ready report in his inbox every Monday morning without opening a single tab.
+
+## What this actually delivered
+
+* Report time: 2–3 days down to under 30 seconds
+* Manual steps: 7+ steps down to zero
+* Human error risk eliminated entirely — no more manually cross-referencing mismatched date formats between platforms
+* 10 working days reclaimed every month — time that now goes toward strategy work or new clients instead of report production
+
+In Melvin's own words: it used to take him 2 to 3 days to prepare a monthly report — now it takes minutes, and that time savings speaks for itself.
+
+For the full technical breakdown, see the case study: <a href="https://a2b.services/case-studies/seo-reporting/">SEO Reporting Automation &rarr;</a>
+
+## Why this matters beyond SEO reporting
+
+The specific tools here were Search Console and GA4, but the shape of the problem is everywhere — any recurring report that means logging into multiple platforms, exporting, reconciling formats, and writing up insights by hand. If a report happens on a schedule and follows the same structure every time, it's very likely a candidate for exactly this kind of build.
+
+If you're running a recurring report the same way by hand every month, that's exactly what we map out on a <a href="https://a2b.services/contact">free strategy call</a>.
+
+---------------
+
+<strong>A2B AI Technologies</strong> builds custom AI automation, AI agents, and RAG-based systems for businesses that want measurable results, not demos. <a href="https://a2b.services/services">Explore our services &rarr;</a>
+
+Follow along: Instagram <a href="https://www.instagram.com/a2bai.tech" target="_blank" rel="noopener">@a2bai.tech</a> &middot; <a href="https://a2b.services">a2b.services</a> &middot; info@a2b.services`
+  },
+
+  {
+    slug: 'sacred-text-to-social-videos-100x-faster',
+    title: "How We Turned a 1,500-Page Sacred Text Into Thousands of Social Media Videos — 100x Faster",
+    seoTitle: "Sacred Text to Social Videos, 100x Faster",
+    description: "How we turned a 1,500-page sacred text into thousands of social videos using AI OCR and local rendering — 100x faster, at zero marginal cost per video.",
+    seoDescription: "How we turned a 1,500-page sacred text into thousands of social videos using AI OCR and local rendering — 100x faster, at zero marginal cost per video.",
+    keywords: "AI video generation at scale, OCR to video pipeline, religious content automation, Gemini AI OCR, automated content production, sacred text digitization",
+    author: 'Akhil',
+    date: '2026-07-24',
+    image: '/assets/blogpost/blog_preview/text-to-video.webp',
+    content: `A religious content organization came to us with a genuinely hard problem: take the complete Sri Guru Granth Sahib — 1,500 pages of sacred Gurmukhi text — and turn every verse into a short, engaging social media video, paired with a second video explaining its meaning. The goal was educational outreach to younger generations who scroll Instagram and YouTube more than they read scripture.
+
+Done manually, this was a months-or-years project. Done through commercial video-generation APIs, it would have cost thousands of dollars for the volume required. Neither option was viable, and the client still needed the sacred text handled with care — accurate translation, culturally appropriate visuals, nothing cut for speed.
+
+## The build: OCR that actually understands the text, not just reads it
+
+The system starts by processing the source PDF page by page. Instead of generic OCR, we used Gemini AI specifically because of how it handles Gurmukhi script — it doesn't just extract characters, it semantically separates each original verse from its explanation, returning clean, structured data instead of a wall of unsorted text. A Google Sheets counter tracks progress across the run, so the pipeline can process the document in batches and pick back up exactly where it left off if it's interrupted.
+
+## Two video styles, one pipeline
+
+Every verse produces two videos with deliberately different visual treatments: the original Gurmukhi verse gets a golden glow effect reflecting the sacred nature of the text, while the explanation video uses a clean, modern black-highlight style suited to educational content. Both are rendered locally with Python and FFmpeg — no per-video API cost, no cloud rendering bill that scales with volume.
+
+## What this actually delivered
+
+* 100x faster processing — the full 1,500-page text went from a months-or-years manual project to hours
+* Zero marginal cost per video — running locally eliminated the thousands of dollars commercial APIs would have charged at this volume
+* 1–1.5 minutes to generate each video, versus what would have taken days by hand
+* 100% semantic accuracy on the Gurmukhi verse/meaning separation
+
+The organization's own words summed it up simply: what looked like an insurmountable challenge became as easy as uploading a PDF and pressing a button.
+
+For the full technical breakdown, see the case study: <a href="https://a2b.services/case-studies/sacred-text-publishing/">Sacred Text Publishing &rarr;</a>
+
+## Why this matters beyond religious content
+
+The specific use case here is unusual, but the underlying pattern isn't: a large volume of structured source material, a repeatable transformation that would otherwise take enormous manual effort or expensive per-unit API costs, and a workflow built to run unattended at scale. Publishers, course creators, and content teams with large archives face the same math — this is what it looks like when that math gets solved properly.
+
+If you're sitting on a large archive that needs the same kind of treatment, that's exactly what we map out on a <a href="https://a2b.services/contact">free strategy call</a>.
+
+---------------
+
+<strong>A2B AI Technologies</strong> builds custom AI automation, AI agents, and RAG-based systems for businesses that want measurable results, not demos. <a href="https://a2b.services/services">Explore our services &rarr;</a>
+
+Follow along: Instagram <a href="https://www.instagram.com/a2bai.tech" target="_blank" rel="noopener">@a2bai.tech</a> &middot; <a href="https://a2b.services">a2b.services</a> &middot; info@a2b.services`
+  },
+
+  {
     slug: 'ai-agents-vs-orchestration',
     title: "AI Agents vs. Orchestration: Why Bigger Businesses Need More Than a Single Bot",
     seoTitle: "AI Agents vs Orchestration for Growing Teams",
