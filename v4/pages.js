@@ -41,3 +41,18 @@ if(brief){
   link.focus()
  }
 }
+
+const ledger=document.querySelector('.ledger')
+if(ledger){
+ const retry=ledger.querySelector('button')
+ const note=ledger.querySelector('[role=status]')
+ const paint=done=>{
+  ledger.querySelector('.recheck').hidden=!done
+  note.querySelector('strong').textContent=done?'One open task':'Confirmation pending'
+  note.querySelector('p').textContent=done?'Dispatch keeps the original request. The retry adds no duplicate.':'Look up #1042 before creating another task.'
+  retry.textContent=done?'Reset example ↺':'Retry the handoff →'
+  retry.onclick=()=>paint(!done)
+ }
+ retry.hidden=false
+ paint(false)
+}

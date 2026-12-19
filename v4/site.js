@@ -77,3 +77,43 @@ document.addEventListener('keydown',e=>{
  }
 })
 matchMedia('(max-width:1180px)').addEventListener('change',()=>reveal(false))
+
+const motionButton=select('.motion-toggle')
+const motionHost=select('#home')||select('.opening')
+// The homepage hero creates an isolated stacking context. Keep the desktop
+// control outside it so the following section cannot intercept pointer events.
+const smallScreen=matchMedia('(max-width:800px)')
+function placeControl(){
+ const parent=smallScreen.matches&&motionHost?motionHost:document.body
+ parent.append(motionButton)
+}
+smallScreen.addEventListener('change',placeControl)
+placeControl()
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
+const motionAreas=document.querySelectorAll('.kinetic,.edition .places,.call-flow,.edition .object,.setup-hero,.ribbons')
+const visibleMotion=new Set()
+function syncMotion(){
+ motionButton.hidden=!visibleMotion.size||reducedMotion.matches
+}
+const watchMotion=new IntersectionObserver(entries=>{
+ for(const {target,isIntersecting} of entries){
+  target.classList.toggle('offstage',!isIntersecting)
+  if(isIntersecting)visibleMotion.add(target)
+  else visibleMotion.delete(target)
+ }
+ syncMotion()
+})
+motionAreas.forEach(element=>watchMotion.observe(element))
+reducedMotion.addEventListener('change',syncMotion)
+function setMotion(paused){
+ document.documentElement.classList.toggle('paused',paused)
+ motionButton.textContent=paused?'▶':'Ⅱ'
+ motionButton.title=paused?'Play animations':'Pause animations'
+ motionButton.setAttribute('aria-label',motionButton.title)
+}
+try{setMotion(sessionStorage.getItem('a2b-paused')==='yes')}catch{setMotion(false)}
+motionButton.onclick=()=>{
+ const paused=!document.documentElement.classList.contains('paused')
+ setMotion(paused)
+ try{sessionStorage.setItem('a2b-paused',paused?'yes':'no')}catch{}
+}

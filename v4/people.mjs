@@ -1,3 +1,4 @@
+import {instrument} from './studio.mjs'
 import {offers,services,industries} from './content.mjs'
 const team=[
  ['Rahul V K','rahul1','Client conversations','Rahul works with you to identify where time goes and what would make a project worth doing.'],
@@ -23,7 +24,7 @@ export function chooser(items,more){
  const choices=items.map((o,i)=>[fields?o.title:needs[i],o.input,o.output])
  return `<section class="picker" id="choose"><div><h2>${fields?'Follow a <em>working day</em>':'What needs <em>fixing?</em>'}</h2>
  <div class="choose-list" hidden>${choices.map(([t])=>`<button>${t}<span aria-hidden="true">↗</span></button>`).join('')}</div></div>
- <div aria-live="polite">${items.map((o,i)=>`<article><img alt="" loading="lazy" src="/studio/b-${(fields?offers[o.offer]:o).art}.png"><h3>${choices[i][1]}</h3><p>${choices[i][2]}</p>${more(o.path,o.title)}</article>`).join('')}</div></section>`
+ <div aria-live="polite">${items.map((o,i)=>`<article>${instrument((fields?offers[o.offer]:o).art)}<h3>${choices[i][1]}</h3><p>${choices[i][2]}</p>${more(o.path,o.title)}</article>`).join('')}</div></section>`
 }
 const routes=[
  ['Follow a quote','Check who owns it','Test a reminder','Did the next three quotes get a reply?'],
@@ -42,7 +43,7 @@ export function closing(path,opts,action){
  opts.reel?['Need help','setting it up?','/contact/?reel='+opts.reel.id,'Discuss template '+opts.reel.id]:
  opts.pilot?['Plan a','small pilot','/contact/?topic='+opts.pilot.slug,'Discuss this pilot']:
  path==='/assessment/'?['Talk through','your shortlist','/contact/','Get in touch']:
- path.startsWith('/industries/')||path==='/solutions/'||path==='/services/'?['Which task is','worth changing?','/assessment/','Find my opportunities']:
+ path.startsWith('/industries/')||path==='/solutions/'?['Which task is','worth changing?','/assessment/','Find my opportunities']:
  path.startsWith('/services/')?['Walk us through','your workflow','/contact/','Discuss your project']:
  ['Where does your team','lose time?','/contact/','Talk to our team']
  if(path==='/contact/'||path.startsWith('/legal/')||path==='404.html')return ''

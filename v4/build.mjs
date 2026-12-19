@@ -1,3 +1,5 @@
+import {serviceGuide} from './services.mjs'
+import {homeArt} from './studio.mjs'
 import {solutions,callScene,flyout,sectors} from './solutions.mjs'
 import {peopleAssets,peopleArt,about,chooser,route,closing} from './people.mjs'
 import {scenario,flow,checklist,scene,hero} from './pages.mjs'
@@ -17,7 +19,7 @@ function put(file,body){
  mkdirSync(dirname(path),{recursive:true})
  writeFileSync(path,body)
 }
-const home=read('v4/home.html')
+const home=homeArt(read('v4/home.html'))
 const style=['hero','homepage','classic-theme','classic','integrations','direction']
 const assets=['home/scrollcraft.css','home/scrollcraft.js',...['inter-latin-wght-normal.woff2','urbanist-latin-wght-normal.woff2','script.woff2','script-LICENSE.txt','inter-LICENSE.txt','urbanist-LICENSE.txt'].map(f=>'home/'+f),
  ...style.map(f=>'studio/'+f+'.css'), ...['three.min.js','three-LICENSE.txt','precision.js',...['discover','gears','plan','connect','run'].map(n=>'b-'+n+'.png')].map(f=>'studio/'+f)]
@@ -28,8 +30,12 @@ const marks=new Set(['assets/favicon.ico','assets/logos/primarylogo-black.png','
 for(const [,src] of home.matchAll(/src="\/(assets\/[^"]+)"/g))marks.add(decodeURIComponent(src))
 for(const photo of peopleAssets)marks.add(decodeURIComponent(photo.slice(1)))
 for(const file of marks)put(file,readFileSync('public/'+file))
-for(const file of assets)put(file,readFileSync('scrollcraft/builds/'+file))
-for(const file of ['solutions.css','mobile.css','pages.css','pages.js','site.css','site.js','home.js','assessment.js','claude.css','claude.js','reporting.css','reporting.js','missed-calls.css','missed-calls.js'])put(file,read('v4/'+file))
+for(const file of assets){
+ const source='scrollcraft/builds/'+file
+ // The original hero reset stripped structural SVG transforms in reduced motion.
+ put(file,file==='studio/hero.css'?read(source).replace('animation:none!important;transform:none!important','animation:none!important'):readFileSync(source))
+}
+for(const file of ['studio.css','solutions.css','mobile.css','pages.css','pages.js','site.css','site.js','home.js','assessment.js','claude.css','claude.js','reporting.css','reporting.js','missed-calls.css','missed-calls.js'])put(file,read('v4/'+file))
 for(const w of workflows)put('downloads/'+w.file,JSON.stringify(w.data,null,2))
 const links=[['Solutions','/solutions/'],['Services','/services/'],['Industries','/industries/'],['Work','/case-studies/'],['Free templates','/workflows/']]
 const extra=[['Assessment','/assessment/'],['Guides','/guides/'],['Resources','/resources/'],['About','/about/'],['Contact','/contact/'],['FAQ','/faq/'],['Company','/company/'],['Privacy','/legal/privacy/'],['Terms','/legal/terms/'],['Cookies','/legal/cookies/']]
@@ -75,7 +81,7 @@ ${missing?'':`<link rel="canonical" href="${canonical}"><meta property="og:url" 
 <link rel="icon" href="/assets/logos/newlogo-black.png">
 <meta name="color-scheme" content="light">
 ${front?['/home/scrollcraft.css',...style.map(x=>'/studio/'+x+'.css')].map(src=>'<link rel="stylesheet" href="'+src+'">').join(''):'<link rel="stylesheet" href="/studio/classic-theme.css">'}
-<link rel="stylesheet" href="/site.css">${solutionFiles}${front||solution?'':'<link rel="stylesheet" href="/pages.css"><script defer src="/pages.js"></script>'}<link rel="stylesheet" href="/mobile.css"><link rel="stylesheet" href="/solutions.css"><noscript><style>
+<link rel="stylesheet" href="/site.css">${solutionFiles}${front||solution?'':'<link rel="stylesheet" href="/pages.css"><script defer src="/pages.js"></script>'}<link rel="stylesheet" href="/mobile.css"><link rel="stylesheet" href="/solutions.css"><link rel="stylesheet" href="/studio.css"><noscript><style>
 .topbar button,.steps,.walk-head,#fields,.story-track,.chapters{display:none!important}
 .topbar .talk{margin-left:auto}
 .still-copy{display:block!important}
@@ -89,6 +95,7 @@ ${solution?body:front?home.replace('{{header}}',header).replace('class="wrap her
 <h1>${hero(path,title)}</h1><p>${intro}</p>${cta}</div>${visual||scene(path,art,opts.reel)}</div>
 </div></div><div class="paper"><div class="wrap reading">${body}${details?'<p class="byline">'+details+'</p>':''}</div></div>
 </main>`}
+<button type="button" class="motion-toggle" aria-label="Pause animations" hidden>Ⅱ</button>
 ${front||solution?footer:footer.replace('<footer class="end">','<footer class="end">'+closing(path,opts,action))}<script defer src="/site.js"></script>
 ${front?['home/scrollcraft.js','home.js'].map(s=>'<script defer src="/'+s+'"></script>').join(''):''}
 </body></html>`)
@@ -107,7 +114,7 @@ for(const o of offers.slice(3)){
   block('Try a related example',reel(o.reel)+'<br>'+note),
   {category:links[0],pilot:o,cta:action('#try','Try the example')})
 }
-page('/services/','How we work with your team','Start with a workflow review or bring us something that already runs and needs fixing.',chooser(services,more)+rows(services),{art:'gears',cta:action('#choose','Compare services')})
+page('/services/','AI services for business operations','Choose a task your team struggles with. See what we can build, what you’ll receive and when a simpler fix will do.',serviceGuide(more,seo),{art:'gears',cta:action('#choose','Find the right service')})
 for(const s of services)page(s.path,s.title,s.intro,scenario(s)+route(s)+block('How it works',s.process)+block('What you get',s.delivery)+block('Go further',s===services[4]?next(guides[0]):next(offers[s.offer])),{category:links[1],art:s.art,cta:action('#try','Try an example')})
 page('/industries/','Where does the work slow down?','See who picks up the next step when a call, appointment or report needs attention.',chooser(industries,more)+rows(industries),{art:'connect',cta:action('#choose','Explore industries')})
 industries.forEach((o,i)=>{
@@ -148,7 +155,7 @@ page('/faq/','Questions before a call','What to bring, how we scope a project an
  faq('Do I need to choose a tool?','No. Show us a task and what your team uses today. We check what those tools can share before suggesting a change.')+faq('What determines the price?','The number of systems, data quality, approval steps and support needs shape the scope. We agree a price and schedule with you before implementation.')+faq('Can we test first?','Yes. Pick a small example, include an exception and compare the output with the manual process before switching over.')+faq('Can you maintain an existing build?','Yes. Bring a recent failed run and the last step that worked. '+next(services[5])),{cta:book,art:'discover'})
 for(const [slug,title,intro,sections] of [
  ['privacy','Privacy','How this preview handles your information.',[['Assessment','Your choices stay in this browser tab where storage is available. Start again clears your answers. A saved report is a file on your device.'],['Contact','Booking opens Cal.id. Information you provide there is handled by that service. Email goes to the A2B team. Leave out sensitive records.'],['Questions or removal requests',mail]]],
- ['cookies','Cookies and browser storage','The assessment keeps your answers in this tab while you work.',[['Session','The assessment can resume in the same tab. You can still use it when browser storage is disabled.'],['Other sites','This preview does not load marketing trackers on these pages. External booking pages have their own settings.']]],
+ ['cookies','Cookies and browser storage','This tab remembers your assessment answers and whether you paused animations.',[['Session','The assessment can resume in the same tab. You can still use it when browser storage is disabled.'],['Other sites','This preview does not load marketing trackers on these pages. External booking pages have their own settings.']]],
  ['terms','Terms of use','What to check before using a template or commissioning work.',[['Templates','Examples require configuration and testing. Check permissions, account costs and messaging rules before connecting real services.'],['Projects','Assessment results are suggestions. Scope, fees, support and acceptance tests are agreed separately in writing.'],['Results','The reporting case describes one implementation. Your data, tools and review requirements affect delivery time.']]]
 ])page('/legal/'+slug+'/',title,intro,sections.map(x=>block(...x)).join(''),{cta:mail,art:'plan'})
 page('404.html','We couldn’t find that page.','Check the address or choose a destination below.',rows(links.map(([title,path])=>({title,path,intro:'Explore '+title.toLowerCase()}))),{art:'discover',cta:action('/','Back to home')})

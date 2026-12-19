@@ -1,5 +1,7 @@
 # Website 4.0 log
 
+- 2026-12-19 | Checkpoint 8abe381. Rebuilt [Services](services.mjs) and the shared menu, centered the homepage and added [animated instruments](studio.mjs) with [layout and motion tests](services.test.mjs).
+
 - 2026-12-19 | Checkpoint dbf105c. Reworked [Solutions](solutions.mjs) around five buyer scenarios and added [navigation and motion](solutions.css) with [browser checks](solutions.test.mjs).
 
 - 2026-12-19 | Checkpoint da69a54. Added [founders and comparisons](people.mjs), integrated the footer, removed theme switching and simplified [mobile scrolling](mobile.css).

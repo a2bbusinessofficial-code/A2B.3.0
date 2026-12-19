@@ -10,12 +10,17 @@ npm.cmd run preview:v4
 npm.cmd run test:v4
 node v4/pages.test.mjs
 node v4/solutions.test.mjs
+node v4/services.test.mjs
 node v4/claude.test.mjs
 node v4/reporting.test.mjs
 node v4/missed-calls.test.mjs
 ```
 
 The build generates 73 pages, 38 inactive exports, an error page and separate admin and campaign entries in dist-v4. The site uses the existing local [studio assets](../scrollcraft/00_INDEX.md) and the adjacent workspace’s website search plan and free-workflows register. A clean clone alone cannot rebuild this preview. Include the selected fonts, licences, scripts, styles and five renders in any checkpoint. Prepare a reviewed public export bundle before moving to independent CI.
+
+## Services and motion
+
+Choose a problem on [Services](http://127.0.0.1:4174/services/), then retry the fictional quote handoff. The exercise runs locally. Check the homepage cut and centered tools line in full screen. Use the pause control to stop the gears or turn on reduced motion in the operating system. The pause preference stays in the current tab.
 
 ## People and navigation
 

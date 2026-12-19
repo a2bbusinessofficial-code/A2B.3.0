@@ -11,7 +11,7 @@ const one=s=>document.querySelector(s)
 const industrySlugs=['home-services','clinics','real-estate','marketing-agencies'];
 (()=>{
  const steps=[...document.querySelectorAll('.steps button')]
- const art=[...document.querySelectorAll('.visual img')].map(img=>img.src)
+ const art=['discover','plan','gears','connect','run'].map(k=>'/studio/b-'+k+'.png')
  const copy=['AI picks out the job details and gives your team a callback list.','AI compares weekly figures and drafts a summary for your analyst.','AI reads order emails and prepares the details for staff to check.','AI sorts new enquiries. A workflow routes each one to the right person in your CRM.','AI drafts answers from your guides and flags questions that need a person.']
  const walk=document.querySelector('.walk')
  const row=walk.querySelector('.walk-row')
@@ -21,9 +21,8 @@ const industrySlugs=['home-services','clinics','real-estate','marketing-agencies
   steps.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)))
   row.querySelector('strong').textContent=['Catch missed enquiries','Explain what changed','Cut repeat data entry','Route new enquiries','Answer common questions'][i]
   row.querySelector('p').textContent=copy[i]
-  row.querySelector('img').src=art[i]
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
-   row.querySelector('img').animate([{opacity:.25,transform:'translateY(6px) rotate(-12deg) scale(.78)'},{opacity:1,transform:'translateY(-2px) rotate(3deg) scale(1.04)',offset:.7},{transform:'none'}],{duration:340,easing:'ease-out'})
+  row.querySelectorAll('.walk-art').forEach((el,n)=>el.hidden=i!==n)
+
  }
  steps.forEach((button,i)=>{
   button.onclick=()=>select(i)

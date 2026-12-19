@@ -1,6 +1,10 @@
 # Website 4.0 source
 
 - [REVIEW.md](REVIEW.md) | Review steps and legacy URL inventory
+- [services.mjs](services.mjs) | Six service choices, retry exercise, delivery stages and reporting case
+- [studio.mjs](studio.mjs) | Meshing SVG gears and animated studio instruments
+- [studio.css](studio.css) | Hero alignment, spacing, navigation, service layouts and motion
+- [services.test.mjs](services.test.mjs) | Fold position, gear motion, pause, mobile tasks and retry checks
 - [solutions.mjs](solutions.mjs) | Task comparisons, shared industry navigation and callback illustration
 - [solutions.css](solutions.css) | Solutions layout, navigation and reduced-motion-aware animations
 - [solutions.test.mjs](solutions.test.mjs) | Keyboard, hover, touch, exception and static fallback tests
