@@ -1,3 +1,4 @@
+import {peopleAssets,peopleArt,about,chooser,route,closing} from './people.mjs'
 import {scenario,flow,checklist,scene,hero} from './pages.mjs'
 import {missedCalls} from './missed-calls.mjs'
 import {reporting} from './reporting.mjs'
@@ -24,9 +25,10 @@ await build({configFile:false,appType:'mpa',build:{outDir:out,copyPublicDir:fals
 // Only ship marks used by this version. Legacy case media stays in the source repo.
 const marks=new Set(['assets/favicon.ico','assets/logos/primarylogo-black.png','assets/logos/primarylogo-white.png','assets/logos/previewlogo-black.jpg','assets/logos/newlogo-black.png','googlefcf4923191a2f583.html'])
 for(const [,src] of home.matchAll(/src="\/(assets\/[^"]+)"/g))marks.add(decodeURIComponent(src))
+for(const photo of peopleAssets)marks.add(decodeURIComponent(photo.slice(1)))
 for(const file of marks)put(file,readFileSync('public/'+file))
 for(const file of assets)put(file,readFileSync('scrollcraft/builds/'+file))
-for(const file of ['pages.css','pages.js','site.css','site.js','home.js','assessment.js','claude.css','claude.js','reporting.css','reporting.js','missed-calls.css','missed-calls.js'])put(file,read('v4/'+file))
+for(const file of ['mobile.css','pages.css','pages.js','site.css','site.js','home.js','assessment.js','claude.css','claude.js','reporting.css','reporting.js','missed-calls.css','missed-calls.js'])put(file,read('v4/'+file))
 for(const w of workflows)put('downloads/'+w.file,JSON.stringify(w.data,null,2))
 const links=[['Solutions','/solutions/'],['Services','/services/'],['Industries','/industries/'],['Work','/case-studies/'],['Free templates','/workflows/']]
 const extra=[['Assessment','/assessment/'],['Guides','/guides/'],['Resources','/resources/'],['About','/about/'],['Contact','/contact/'],['FAQ','/faq/'],['Company','/company/'],['Privacy','/legal/privacy/'],['Terms','/legal/terms/'],['Cookies','/legal/cookies/']]
@@ -36,7 +38,6 @@ const logo='<a class="brand" href="/"><img src="/assets/logos/primarylogo-white.
 const anchors=items=>items.map(([t,u])=>`<a href="${u}">${t}</a>`).join('')
 const action=(url,text,attrs='')=>`<a class="btn-arrow" href="${url}" ${attrs}><span class="btn-label">${text}</span><span class="btn-icon" aria-hidden="true">${attrs.includes('download')?'↓':'→'}</span></a>`
 const header=`<header class="wrap topbar">${logo}<nav aria-label="Main">${anchors(links)}</nav>
-<button class="theme" aria-label="Switch colour theme" title="Switch colour theme">◐</button>
 ${action(cal,'Talk to our team','target="_blank" rel="noopener"').replace('class="btn-arrow"','class="talk btn-arrow"')}
 <button class="open-nav" aria-label="Open menu" aria-controls="drawer">☰</button></header>`
 const footer=`<dialog id="drawer" aria-label="Explore A2B"><form method="dialog"><button aria-label="Close menu">×</button></form>${anchors([...links,...extra.slice(0,6)])}</dialog>
@@ -52,7 +53,6 @@ const block=(title,copy)=>`<section class="slice"><h2>${title}</h2><div><p>${cop
 const rows=arr=>`<div class="directory">${arr.map(o=>`<a href="${o.path}"><span>${o.pilot?'Pilot · ':''}${o.title}</span><p>${o.intro}</p><i aria-hidden="true">↗</i></a>`).join('')}</div>`
 const book=action(cal,'Talk to our team')
 const assess=action('/assessment/','Find my opportunities')
-const ask=o=>action('/contact/?topic='+o.slug,'Discuss this '+(o.pilot?'pilot':'project'))
 const browse=more('/workflows/','Browse free templates')
 const places=home.match(/<svg class="places".*?<\/svg>/s)[0]
 function page(path,title,intro,body='',opts={}){
@@ -66,15 +66,15 @@ function page(path,title,intro,body='',opts={}){
  const items=[['Home','/'],...(category?[category]:[]),[title,path]]
  const schema={'@context':'https://schema.org','@graph':[org,...(front?[]:[{'@type':'BreadcrumbList',itemListElement:items.map(([name,url],i)=>({'@type':'ListItem',position:i+1,name,item:domain+url}))}]),...(guide?[{'@type':'Article',headline:title,author:org,dateModified:'2026-12-19',mainEntityOfPage:canonical}]:[])]}
  const docTitle=esc(title+' | A2B AI Technologies')
- put(missing?path:path.slice(1)+'index.html',`<!doctype html><html lang="en" id="top"><head>
+ put(missing?path:path.slice(1)+'index.html',`<!doctype html><html lang="en" data-theme="light" id="top"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>${docTitle}</title>
 <meta name="description" content="${esc(intro)}"><meta property="og:title" content="${docTitle}"><meta property="og:description" content="${esc(intro)}"><meta property="og:image" content="${domain}/assets/logos/previewlogo-black.jpg">
 ${missing?'':`<link rel="canonical" href="${canonical}"><meta property="og:url" content="${canonical}"><script type="application/ld+json">${JSON.stringify(schema)}</script>`}
 <link rel="icon" href="/assets/logos/newlogo-black.png">
-<script>try{document.documentElement.dataset.theme=localStorage.getItem('a2b-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch{}</script>
+<meta name="color-scheme" content="light">
 ${front?['/home/scrollcraft.css',...style.map(x=>'/studio/'+x+'.css')].map(src=>'<link rel="stylesheet" href="'+src+'">').join(''):'<link rel="stylesheet" href="/studio/classic-theme.css">'}
-<link rel="stylesheet" href="/site.css">${solutionFiles}${front||solution?'':'<link rel="stylesheet" href="/pages.css"><script defer src="/pages.js"></script>'}<noscript><style>
+<link rel="stylesheet" href="/site.css">${solutionFiles}${front||solution?'':'<link rel="stylesheet" href="/pages.css"><script defer src="/pages.js"></script>'}<link rel="stylesheet" href="/mobile.css"><noscript><style>
 .topbar button,.steps,.walk-head,#fields,.story-track,.chapters{display:none!important}
 .topbar .talk{margin-left:auto}
 .still-copy{display:block!important}
@@ -87,13 +87,13 @@ ${solution?body:front?home.replace('{{header}}',header).replace('class="wrap her
 <main class="edition"><div class="opening">${header}<div id="content"><div class="wrap lead"><div>
 <h1>${hero(path,title)}</h1><p>${intro}</p>${cta}</div>${visual||scene(path,art,opts.reel)}</div>
 </div></div><div class="paper"><div class="wrap reading">${body}${details?'<p class="byline">'+details+'</p>':''}</div></div>
-${missing||path==='/contact/'||path.startsWith('/legal/')?'':`<div class="finish"><div class="wrap"><h2>${opts.pilot?'Plan a small pilot.':opts.reel?'Need a hand with setup?':path==='/assessment/'?'Talk through your shortlist.':'Bring us one example.'}</h2>${opts.pilot?ask(opts.pilot):opts.reel?action('/contact/?reel='+opts.reel.id,'Discuss template '+opts.reel.id):action('/contact/','Talk to our team')}</div></div>`}</main>`}
-${footer}<script defer src="/site.js"></script>
-${front?['home/scrollcraft.js','studio/three.min.js','studio/precision.js','home.js'].map(s=>'<script defer src="/'+s+'"></script>').join(''):''}
+</main>`}
+${front||solution?footer:footer.replace('<footer class="end">','<footer class="end">'+closing(path,opts,action))}<script defer src="/site.js"></script>
+${front?['home/scrollcraft.js','home.js'].map(s=>'<script defer src="/'+s+'"></script>').join(''):''}
 </body></html>`)
 }
 page('/','Where does AI actually pay off in your business?','We find what slows your team down and build AI systems to handle it. Explore real tasks, get recommendations or talk to A2B.')
-page('/solutions/','What keeps coming back to your team?','Choose the task you recognise. Each example shows what we build, where a person steps in and how to test it.',rows(offers),{art:'plan'})
+page('/solutions/','What keeps coming back to your team?','Choose the task you recognise. Each example shows what we build, where a person steps in and how to test it.',chooser(offers,more)+rows(offers),{art:'plan',cta:action('#choose','Compare solutions')})
 page(offers[0].path,'Claude team setup','Set up Claude for three weekly tasks with approved documents, live training, a playbook and a day-14 check-in.',claude({header,action,cal,illustration:read('v4/claude-stack.svg')}),{solution:'claude',category:links[0]})
 page(offers[1].path,'Automated client reporting','Turn Search Console and GA4 figures into a scheduled draft for your analyst. Inspect a sample week and see what happens when data is missing.',reporting({header,action,cal,illustration:read('v4/report-envelope.svg')}),{solution:'reporting',category:links[0]})
 page(offers[2].path,'Missed call recovery','See how a missed call becomes one assigned callback. Try repeat calls, answered calls and opt-outs in a one-line pilot for dispatch teams.',missedCalls({header,action,cal,illustration:read('v4/callback-phone.svg'),workflows}),{solution:'missed-calls',category:links[0]})
@@ -106,9 +106,9 @@ for(const o of offers.slice(3)){
   block('Try a related example',reel(o.reel)+'<br>'+note),
   {category:links[0],pilot:o,cta:action('#try','Try the example')})
 }
-page('/services/','How we work with your team','Start with a workflow review or bring us something that already runs and needs fixing.',rows(services),{art:'gears'})
-for(const s of services)page(s.path,s.title,s.intro,scenario(s)+block('How it works',s.process)+block('What you get',s.delivery)+block('Go further',s===services[4]?next(guides[0]):next(offers[s.offer])),{category:links[1],art:s.art,cta:action('#try','Try an example')})
-page('/industries/','Where does the work slow down?','See who picks up the next step when a call, appointment or report needs attention.',rows(industries),{art:'connect'})
+page('/services/','How we work with your team','Start with a workflow review or bring us something that already runs and needs fixing.',chooser(services,more)+rows(services),{art:'gears',cta:action('#choose','Compare services')})
+for(const s of services)page(s.path,s.title,s.intro,scenario(s)+route(s)+block('How it works',s.process)+block('What you get',s.delivery)+block('Go further',s===services[4]?next(guides[0]):next(offers[s.offer])),{category:links[1],art:s.art,cta:action('#try','Try an example')})
+page('/industries/','Where does the work slow down?','See who picks up the next step when a call, appointment or report needs attention.',chooser(industries,more)+rows(industries),{art:'connect',cta:action('#choose','Explore industries')})
 industries.forEach((o,i)=>{
  let j=0
  const visual=places.replace(/class="place( active)?"/g,()=>j++===i?'class="place active"':'class="place"')
@@ -141,14 +141,13 @@ page('/contact/','What does your team keep doing by hand?','Bring one recent exa
  `<div id="context"></div><section class="brief" hidden><h2>Prepare a short email</h2><p>Use a fictional example. You can review the draft here before opening your email app. Only you can send it.</p>
 <form>${['What starts the task?','Where does it stall?','Who checks the result?'].map((t,i)=>`<label>${t}<input required pattern=".*\\S.*" maxlength="160" autocomplete="off" placeholder="${['A quote reaches its follow-up date','Two people contact the same customer','The sales lead'][i]}"></label>`).join('')}<button>Preview email</button></form><div id="draft" hidden><p></p><a class="more">Open in email app ↗</a></div></section>`+block('Before the call','Bring the names of the tools you use, who handles the next step and what a good outcome looks like. Leave out customer names, patient details, passwords and private files.')+
  block('Prefer email?',mail+'<br>Tell us what starts the task, where it gets stuck and who checks the result.')+block('Still choosing?',assess),{art:'plan',cta:action(cal,'Choose a meeting time')})
-page('/about/','The team behind A2B','Based in Thiruvananthapuram, India, we work with business owners and operations teams to take repeated work off their desks.',
- block('Where we start','The person who handles the task shows us a recent example. We ask what they had to look up, what was missing and which decision they made.')+block('Who does what','Our team maps the process, builds the connections and tests the exceptions. Your team chooses the rules and signs off on what can run without review.')+block('After handover','We train staff on a fresh example and agree who will monitor failures, update instructions and handle changes.')+block('See our work',more(seo,story.title)),{art:'gears',cta:book})
+page('/about/','The team behind A2B','Four engineers in Kerala, India. We build tools that help your team follow up on enquiries, prepare reports and keep track of who needs to act next.',about(more,seo),{visual:peopleArt,cta:action('#people','Meet the founders')})
 page('/company/','A2B AI Technologies','We build and maintain AI tools and workflows in Thiruvananthapuram, Kerala, India.',block('Business enquiries',mail)+block('Our work',more('/about/','Meet the team')+'<br>'+more('/services/','Explore our services'))+block('Working with A2B',more('/faq/','Project questions')+more('/legal/privacy/','How we handle information')),{art:'connect',cta:book})
 page('/faq/','Questions before a call','What to bring, how we scope a project and what happens after delivery.',
  faq('Do I need to choose a tool?','No. Show us a task and what your team uses today. We check what those tools can share before suggesting a change.')+faq('What determines the price?','The number of systems, data quality, approval steps and support needs shape the scope. We agree a price and schedule with you before implementation.')+faq('Can we test first?','Yes. Pick a small example, include an exception and compare the output with the manual process before switching over.')+faq('Can you maintain an existing build?','Yes. Bring a recent failed run and the last step that worked. '+next(services[5])),{cta:book,art:'discover'})
 for(const [slug,title,intro,sections] of [
  ['privacy','Privacy','How this preview handles your information.',[['Assessment','Your choices stay in this browser tab where storage is available. Start again clears your answers. A saved report is a file on your device.'],['Contact','Booking opens Cal.id. Information you provide there is handled by that service. Email goes to the A2B team. Leave out sensitive records.'],['Questions or removal requests',mail]]],
- ['cookies','Cookies and browser storage','The new pages use browser storage for your preferences.',[['Theme','Your chosen colour mode is saved locally until you clear site data.'],['Session','The assessment can resume in the same tab. You can still use it when browser storage is disabled.'],['Other sites','This preview does not load marketing trackers on these pages. External booking pages have their own settings.']]],
+ ['cookies','Cookies and browser storage','The assessment keeps your answers in this tab while you work.',[['Session','The assessment can resume in the same tab. You can still use it when browser storage is disabled.'],['Other sites','This preview does not load marketing trackers on these pages. External booking pages have their own settings.']]],
  ['terms','Terms of use','What to check before using a template or commissioning work.',[['Templates','Examples require configuration and testing. Check permissions, account costs and messaging rules before connecting real services.'],['Projects','Assessment results are suggestions. Scope, fees, support and acceptance tests are agreed separately in writing.'],['Results','The reporting case describes one implementation. Your data, tools and review requirements affect delivery time.']]]
 ])page('/legal/'+slug+'/',title,intro,sections.map(x=>block(...x)).join(''),{cta:mail,art:'plan'})
 page('404.html','We couldn’t find that page.','Check the address or choose a destination below.',rows(links.map(([title,path])=>({title,path,intro:'Explore '+title.toLowerCase()}))),{art:'discover',cta:action('/','Back to home')})

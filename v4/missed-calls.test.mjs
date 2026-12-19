@@ -56,9 +56,8 @@ try {
   assert.equal(await t.locator('.answers details[open]').count(),6)
   assert.equal(await t.locator('.templates a').count(),3)
   assert.equal(await t.locator('.close-setup .btn-arrow').getAttribute('href'),'https://cal.id/a2b/')
-  const theme=await t.locator('html').getAttribute('data-theme')
-  await t.locator('.theme').click()
-  await t.waitForFunction(prev=>document.documentElement.dataset.theme!==prev,theme)
+  assert.equal(await t.locator('.theme').count(),0)
+  assert.equal(await t.getAttribute('html','data-theme'),'light')
   await check()
   if(width===1440){
    const pdf=await t.pdf({format:'A4',preferCSSPageSize:true})

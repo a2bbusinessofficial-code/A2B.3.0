@@ -1,6 +1,8 @@
 # Website 4.0 source
 
 - [REVIEW.md](REVIEW.md) | Review steps and legacy URL inventory
+- [people.mjs](people.mjs) | Founder photos, About story, service comparisons and footer invitations
+- [mobile.css](mobile.css) | Responsive navigation, integrated footer, phone layouts and mobile report
 - [pages.mjs](pages.mjs) | Shared page art, examples, printable guides and template node lists
 - [pages.css](pages.css) | Responsive layouts, template explorer and print styles
 - [pages.js](pages.js) | Interactive examples, guide progress and local email preview
@@ -25,8 +27,8 @@
 - [workflows.mjs](workflows.mjs) | Reel copy, source mapping and export checks
 - [home.html](home.html) | Selected homepage markup
 - [home.js](home.js) | Hero, mobile controls and industry interactions
-- [site.css](site.css) | Shared layout, themes and motion fallbacks
-- [site.js](site.js) | Menu, theme, search and contact context
+- [site.css](site.css) | Shared layout, colours and motion fallbacks
+- [site.js](site.js) | Menu, current section, search and contact context
 - [assessment.js](assessment.js) | Browser recommendations and local report
 - [preview.mjs](preview.mjs) | Loopback preview and redirects
 - [test.mjs](test.mjs) | Crawl, downloads and browser tests

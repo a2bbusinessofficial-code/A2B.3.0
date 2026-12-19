@@ -1,5 +1,7 @@
 # Website 4.0 log
 
+- 2026-12-19 | Checkpoint da69a54. Added [founders and comparisons](people.mjs), integrated the footer, removed theme switching and simplified [mobile scrolling](mobile.css).
+
 - 2026-12-19 | Extended [V4](pages.mjs) across the remaining public pages with pilot examples, template exploration, guided checks and local email drafts. Added [browser coverage](pages.test.mjs).
 
 - 2026-12-19 | Built [Missed Call Recovery](missed-calls.mjs) and removed eyebrow headings across [V4](build.mjs). Kept fictional examples separate from other offers.

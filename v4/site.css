@@ -2,9 +2,6 @@
 @font-face{font-family:Urbanist;src:url(/home/urbanist-latin-wght-normal.woff2);font-display:swap;font-weight:100 900}
 @font-face{font-family:Dancing;src:url(/home/script.woff2);font-display:swap;font-weight:400 700}
 :root{--paper:white;--ink:#101713;--muted:#454e49;--green:#006b4e;--rule:#d9dfda;--highlight:#00df81}
-:root[data-theme=dark]{--paper:#101713;--ink:#f5f7f6;--muted:#becbc5;--green:#00df81;--rule:#314138}
-::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
-::view-transition-new(root){z-index:3}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:#0a0a0a;color:white}
@@ -23,7 +20,6 @@ header.topbar{height:clamp(78px,10.5svh,100px);display:flex;align-items:center;g
 .topbar nav a:after{content:'/';color:var(--highlight);margin-left:12px}
 .topbar button{padding:0;width:44px;height:44px;flex:none;font:22px Inter;color:white}
 .topbar .open-nav{display:none}
-.topbar .theme{font-size:24px}
 .btn-arrow{display:inline-flex;gap:6px;align-items:center;min-height:44px}
 .btn-arrow .btn-label,.btn-arrow .btn-icon{font:500 14px Inter;height:46px;display:inline-flex;justify-content:center;align-items:center}
 .btn-arrow .btn-icon{width:51px;font-size:21px;background:#222;color:white}
@@ -46,13 +42,7 @@ header.topbar{height:clamp(78px,10.5svh,100px);display:flex;align-items:center;g
 .ribbons:focus .belt{animation-play-state:paused}
 #resources>.more{grid-column:1;margin-top:16px}
 .journey .end{clip-path:polygon(0 60px,46% 60px,54% 0,100% 0,100% 100%,0 100%);margin-top:-60px;padding-top:120px}
-[data-theme=dark] .journey :is(.light,#services,#resources,#assessment,#resources .files,#work.home-svc-section,#examples .sc-stage){background:var(--paper);color:var(--ink)}
-[data-theme=dark] .journey :is(#services p,#resources p,#work .story-copy p,#work .sample-caption,#resources summary){color:var(--muted)}
-[data-theme=dark] .journey :is(.light em,.light .more,#resources .guide .template-link,#resources .guide summary:after,.practice h3 a:hover){color:var(--highlight)}
 
-[data-theme=dark] .journey .tool-showcase{background:#fff}
-[data-theme=dark] .journey #home+.light .connect-line{color:#101713}
-[data-theme=dark] .journey #home+.light .connect-line em{color:#006b4e}
 .inside{font:450 clamp(17px,1.4vw,20px)/1.55 Urbanist,sans-serif}
 .opening{background:radial-gradient(ellipse 58% 62% at 77% 100%,#093b2c,transparent),#0a0a0a}
 .lead{display:grid;grid-template-columns:64% 32%;gap:4%;align-items:center;padding-block:clamp(60px,7vw,112px) clamp(128px,11vw,185px)}
@@ -85,7 +75,7 @@ header.topbar{height:clamp(78px,10.5svh,100px);display:flex;align-items:center;g
 #questions button:hover,#questions button[aria-pressed=true]{background:var(--highlight);color:#101713;text-decoration:none}
 #context:not(:empty){margin-bottom:36px;color:var(--green)}
 @media(max-width:1180px){
- .topbar nav{display:none}.topbar .open-nav{display:block}.topbar .theme{margin-left:auto}
+ .topbar nav{display:none}.topbar .open-nav{display:block}.topbar .talk{margin-left:auto}
 }
 @media(max-width:760px){
  .wrap{width:90%}
@@ -121,9 +111,6 @@ header.topbar{height:clamp(78px,10.5svh,100px);display:flex;align-items:center;g
 .belt li{flex-shrink:0}
 @media(prefers-reduced-motion:reduce){.ribbons .belt{width:max-content}}
 
-[data-theme=dark] .journey #work .story-copy h2,[data-theme=dark] .journey #resources .guide b{color:var(--ink)}
-[data-theme=dark] .journey #contact{background:var(--paper)}
-[data-theme=dark] .journey #resources .guide summary:after{color:var(--highlight)}
 .inside .btn-label{letter-spacing:-.01em}
 @media(max-width:760px){
  .lead.no-action .tool{display:none}

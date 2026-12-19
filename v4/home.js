@@ -1,67 +1,12 @@
-const craft=ScrollCraft.mount(document)
-const reduced=matchMedia('(prefers-reduced-motion:reduce)')
-const objects=[...document.querySelectorAll('.object')]
-let render,disabled=false,pending=0
-const states=objects.map(el=>({el,x:0,y:0,tx:0,ty:0,progress:0,last:-1}))
-// Static frames are rendered from precision.js. Switch to 3D only on interaction.
-function schedule(){
- if(document.querySelector(".walk") && matchMedia("(max-width:760px)").matches)return
- if(!pending&&!disabled&&!reduced.matches)pending=requestAnimationFrame(frame)
+// Mobile shows the complete report in flow. Mount desktop scrolling only when needed.
+const wide=matchMedia('(min-width:761px)')
+function mountStory(){
+ if(!wide.matches)return
+ wide.removeEventListener('change',mountStory)
+ ScrollCraft.mount(document)
 }
-function reset(){
- states.forEach(({el})=>{el.querySelector('img').hidden=false;el.querySelector('canvas').hidden=true})
-}
-function frame(){
- pending=0
- if(reduced.matches)return reset()
- let again=false
- try{
-  for(const o of states){
-   if(Math.abs(o.x-o.tx)+Math.abs(o.y-o.ty)<.022&&Math.abs(o.progress-o.last)<.045)continue
-   if(!render)render=createStudio(360)
-   o.x+=(o.tx-o.x)*.36;o.y+=(o.ty-o.y)*.36;o.last=o.progress
-   const surface=render(o.el.dataset.model,o.x,o.y,o.progress)
-   const canvas=o.el.querySelector('canvas')
-   if(canvas.width!==surface.width)canvas.width=canvas.height=surface.width
-   const ctx=canvas.getContext('2d')
-   ctx.clearRect(0,0,canvas.width,canvas.height)
-   ctx.drawImage(surface,0,0)
-   canvas.hidden=false;o.el.querySelector('img').hidden=true
-   again=true
-  }
- }catch{disabled=true;reset()}
- if(again)schedule()
-}
-states.forEach(o=>{
- o.last=0
- o.el.addEventListener('pointermove',e=>{
-  if(e.pointerType!=='mouse')return
-  const rect=o.el.getBoundingClientRect()
-  o.tx=(e.clientX-rect.left)*2/rect.width-1;o.ty=(e.clientY-rect.top)*2/rect.height-1
-  schedule()
- })
- o.el.addEventListener('pointerleave',()=>{o.tx=o.ty=0;schedule()})
-})
-addEventListener('scroll',()=>{
- const f=Math.min(1,scrollY/Math.min(210,innerHeight*.26))
- for(const o of states)o.progress=f
- schedule()
-},{passive:true})
-reduced.addEventListener('change',reset)
-const path=document.querySelector('#arc'),dot=document.querySelector('#progress')
-if(path){
- const length=path.getTotalLength()
- const follow=()=>{
-  const t=craft.acts[0].p
-  const progress=Math.min(1,Math.max(0,2*t-1))
-  const position=path.getPointAtLength(progress*length)
-  dot.setAttribute('cx',position.x);dot.setAttribute('cy',position.y)
-  dot.setAttribute('opacity',reduced.matches||!progress?0:1)
- }
- addEventListener('scroll',()=>requestAnimationFrame(follow),{passive:true})
-}
-
-
+wide.addEventListener('change',mountStory)
+mountStory()
 const one=s=>document.querySelector(s)
 const industrySlugs=['home-services','clinics','real-estate','marketing-agencies'];
 (()=>{

@@ -1,6 +1,14 @@
-for(const demo of document.querySelectorAll('.exercise')){
- const choices=demo.querySelector('.choices')
+for(const demo of document.querySelectorAll('.exercise,.picker')){
+ const choices=demo.querySelector('.choices,.choose-list')
+ const select=demo.matches('.picker')?document.createElement('select'):null
+ if(select){
+  select.setAttribute('aria-label','Choose a situation')
+  choices.querySelectorAll('button').forEach((b,i)=>select.add(new Option(b.firstChild.textContent,i)))
+  choices.after(select)
+  select.onchange=()=>show(select.selectedIndex)
+ }
  const show=index=>{
+  if(select)select.selectedIndex=index
   demo.querySelectorAll('article').forEach((item,i)=>item.hidden=i!==index)
   choices.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
  }

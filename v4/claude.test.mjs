@@ -81,9 +81,8 @@ try {
   assert.equal(await t.locator('.answers details[open]').count(),6)
   await checkWidth()
   assert.equal(await t.locator('.close-setup .btn-arrow').getAttribute('href'),'https://cal.id/a2b/')
-  const before=await t.locator('html').getAttribute('data-theme')
-  await t.locator('.theme').click()
-  await t.waitForFunction(prev=>document.documentElement.dataset.theme!==prev,before)
+  assert.equal(await t.locator('.theme').count(),0)
+  assert.equal(await t.getAttribute('html','data-theme'),'light')
   await t.close()
   console.log(width,'passed')
  }

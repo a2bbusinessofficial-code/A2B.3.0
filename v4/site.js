@@ -1,19 +1,4 @@
 const select=s=>document.querySelector(s)
-const root=document.documentElement
-const toggle=select('.theme')
-toggle.onclick=()=>{
- const theme=root.dataset.theme==='dark'?'light':'dark'
- const apply=()=>{
-  root.dataset.theme=theme
-  try{localStorage.setItem('a2b-theme',theme)}catch{}
- }
- if(!document.startViewTransition||matchMedia('(prefers-reduced-motion:reduce)').matches)return apply()
- const box=toggle.getBoundingClientRect()
- const origin=(box.left+box.width/2)+'px '+(box.top+box.height/2)+'px'
- document.startViewTransition(apply).ready.then(()=>root.animate({
-  clipPath:['circle(0 at '+origin+')','circle(150vmax at '+origin+')']
- },{duration:490,easing:'ease-out',pseudoElement:'::view-transition-new(root)'})).catch(()=>{})
-}
 const drawer=select('#drawer')
 select('.open-nav').onclick=()=>drawer.showModal()
 drawer.onclick=e=>{if(e.target.closest('a'))drawer.close()}

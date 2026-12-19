@@ -16,7 +16,7 @@ try{
   for(const width of [320,768,1440]){
    await tab.setViewportSize({width,height:900})
    const trouble=await tab.evaluate(async width=>{
-    document.documentElement.dataset.theme=width===768?'dark':'light'
+    if(document.documentElement.dataset.theme!=='light'||document.querySelector('.theme'))throw Error('Expected light mode')
     await document.fonts.ready
     const err=[]
     if(document.documentElement.scrollWidth>width+1)err.push('overflow '+document.documentElement.scrollWidth)
@@ -27,6 +27,25 @@ try{
     return err
    },width)
    if(trouble.length)issues.push([path,width,trouble])
+  }
+  if(path==='/about/'){
+   assert.equal(await tab.locator('.people article').count(),4)
+   await tab.locator('.our-photo img,.people img,.origin img').evaluateAll(images=>Promise.all(images.map(img=>img.decode())))
+  }
+  if(await tab.locator('.picker').count()){
+   const controls=tab.locator('.choose-list button')
+   const count=await controls.count()
+   assert.ok(count>=4)
+   for(let i=0;i<count;i++){
+    await controls.nth(i).press('Enter')
+    assert.ok(await tab.locator('.picker article').nth(i).isVisible())
+   }
+   await tab.setViewportSize({width:320,height:700})
+   for(let i=0;i<count;i++){
+    await tab.selectOption('.picker select',String(i))
+    assert.ok(await tab.locator('.picker article').nth(i).isVisible())
+    assert.ok(await tab.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+   }
   }
   const w=workflows.find(w=>w.path===path)
   if(w){
@@ -42,6 +61,20 @@ try{
   }
  }
  console.log('Checked',paths.length,'pages at 3 widths',issues)
+ await tab.setViewportSize({width:390,height:844})
+ await tab.emulateMedia({colorScheme:'dark',reducedMotion:'no-preference'})
+ await tab.goto('/')
+ assert.equal(await tab.locator('.theme').count(),0)
+ assert.equal(await tab.locator('script[src*="three.min"],script[src*="precision.js"]').count(),0)
+ assert.ok(await tab.locator('#examples .still-copy').isVisible())
+ assert.equal(await tab.locator('#examples .sc-stage').evaluate(el=>getComputedStyle(el).position),'relative')
+ await tab.evaluate(async()=>{
+  for(let i=0;i<24;i++){
+   window.scrollTo({top:document.body.scrollHeight*i/23,behavior:'instant'})
+   await new Promise(requestAnimationFrame)
+  }
+ })
+ assert.ok(await tab.locator('.end').evaluate(el=>el.getBoundingClientRect().top<innerHeight))
  await tab.goto('/workflows/')
  for(const [q,count] of [['reel #1',1],['missed calls',3],['nothing like this',0]]){
   await tab.fill('#find',q)

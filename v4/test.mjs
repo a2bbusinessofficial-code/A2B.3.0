@@ -61,7 +61,7 @@ try{
  await click('.steps button:nth-child(2)')
  await t.keyboard.press('ArrowRight')
  assert.match(await t.innerText('.walk-row'),/order emails/)
- await click('.theme')
+ assert.equal(await t.locator('.theme').count(),0)
  const theme=await t.getAttribute('html','data-theme')
  await click('#fields button:nth-child(2)')
  await click('#field-action')
@@ -72,6 +72,7 @@ try{
  assert.equal(await t.locator('#questions h3').count(),3)
  assert.match(await t.innerText('#questions h3:first-of-type'),/Appointment/)
  await t.reload()
+ assert.equal(await t.getAttribute('html','data-theme'),'light')
  const download=t.waitForEvent('download')
  await click('#questions button')
  assert.equal((await download).suggestedFilename(),'A2B-opportunities.txt')
@@ -111,6 +112,7 @@ try{
  await go('/')
  await t.evaluate(()=>localStorage.setItem('a2b-theme','dark'))
  await t.reload()
+ assert.equal(await t.getAttribute('html','data-theme'),'light')
  for(const f of [.05,.5,.96]){
   await t.evaluate(f=>{
    const el=document.querySelector('#examples')

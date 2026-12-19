@@ -16,6 +16,11 @@ node v4/missed-calls.test.mjs
 
 The build generates 73 pages, 38 inactive exports, an error page and separate admin and campaign entries in dist-v4. The site uses the existing local [studio assets](../scrollcraft/00_INDEX.md) and the adjacent workspace’s website search plan and free-workflows register. A clean clone alone cannot rebuild this preview. Include the selected fonts, licences, scripts, styles and five renders in any checkpoint. Prepare a reviewed public export bundle before moving to independent CI.
 
+## People and navigation
+
+- Open [About](http://127.0.0.1:4174/about/). Names, founding date and photos come from the [earlier site](https://a2b-3-0.pages.dev/about/). Check the public responsibilities with the founders before release. The old leadership titles differ from the internal working agreement.
+- Try the comparison on [Solutions](http://127.0.0.1:4174/solutions/), [Services](http://127.0.0.1:4174/services/) and [Industries](http://127.0.0.1:4174/industries/). Phones use a native select. Confirm the light theme under a dark system setting and scroll through the unpinned report on a phone.
+
 ## Review the new pages
 
 - Try a withdrawn permission on [lead reactivation](http://127.0.0.1:4174/solutions/lead-reactivation/) and a calendar conflict on [appointment recovery](http://127.0.0.1:4174/solutions/appointment-recovery/). Scenarios illustrate proposed behaviour with fictional data.
