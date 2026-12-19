@@ -1,0 +1,54 @@
+<svg viewBox="0 0 640 520" class="report-art" role="img" aria-labelledby="mail-title" xmlns="http://www.w3.org/2000/svg">
+<title id="mail-title">A sample weekly report reaches the analyst’s inbox as a draft.</title>
+<defs>
+ <linearGradient id="mail-frame" x2="1" y2=".4">
+  <stop stop-color="#54665e"/><stop offset=".12" stop-color="#c5dfd6"/><stop offset=".34" stop-color="#2b3e35"/><stop offset=".64" stop-color="#34433e"/><stop offset=".97" stop-color="#adc9ba"/><stop offset="1" stop-color="#47544e"/>
+ </linearGradient>
+ <linearGradient id="mail-lining" x2=".2" y2="1">
+  <stop stop-color="#006b4e"/><stop offset=".52" stop-color="#082c21"/><stop offset="1" stop-color="#04110d"/>
+ </linearGradient>
+ <linearGradient id="mail-paper" x1=".1" y1="0" x2=".32" y2="1">
+  <stop stop-color="#fff"/><stop offset=".65" stop-color="#e2eee9"/><stop offset="1" stop-color="#8aa397"/>
+ </linearGradient>
+ <linearGradient id="mail-side" x1="0" y1="0" x2=".75" y2=".85">
+  <stop stop-color="#405751"/><stop offset=".48" stop-color="#132c23"/><stop offset="1" stop-color="#061710"/>
+ </linearGradient>
+ <linearGradient id="mail-front" x2=".4" y2="1">
+  <stop stop-color="#153e2e"/><stop offset=".53" stop-color="#0c2019"/><stop offset="1" stop-color="#08100e"/>
+ </linearGradient>
+ <linearGradient id="mail-chart" x2="0" y2="1"><stop stop-color="#00df81" stop-opacity=".5"/><stop offset="1" stop-color="#00df81" stop-opacity="0"/></linearGradient>
+ <radialGradient id="mail-pool"><stop stop-color="#00ef99" stop-opacity=".4"/><stop offset="1" stop-color="#00df81" stop-opacity="0"/></radialGradient>
+ <filter id="mail-shadow" x="-.4" y="-.4" width="1.8" height="1.8"><feGaussianBlur stdDeviation="9"/></filter>
+ <path id="mail-flap" d="M110 433l185-132q24-17 48 0l185 132"/>
+</defs>
+<ellipse cx="325" cy="452" rx="300" ry="55" fill="url(#mail-pool)"/>
+<ellipse cx="322" cy="460" rx="212" ry="15" fill="#020a06" filter="url(#mail-shadow)"/>
+<g transform="rotate(-6 320 270)">
+ <path d="M108 203 300 72q20-13 40 0l192 131v224q0 17-17 17H125q-17 0-17-17Z" fill="url(#mail-lining)" stroke="url(#mail-frame)" stroke-width="5"/>
+ <path d="M109 205 309 335h22l198-130" stroke="#00df81" stroke-width="8" fill="none" filter="url(#mail-shadow)"/>
+ <g class="report-page" font-family="Inter,sans-serif" fill="#13251d">
+  <rect x="158" y="46" width="324" height="330" rx="9" fill="#708e81"/>
+  <rect x="158" y="42" width="324" height="330" rx="9" fill="url(#mail-paper)" stroke="white"/>
+  <text x="182" y="86" font-size="24" font-weight="560" letter-spacing="-1.1">Weekly report</text>
+  <rect x="388" y="63" width="70" height="28" rx="14" fill="#c4f8df"/>
+  <text x="404" y="82" font-size="15" font-weight="560" fill="#005839">Draft</text>
+  <path d="M182 105h276M182 218h276M182 241h276" stroke="#adbfba" stroke-width="1"/>
+  <g font-size="15" fill="#45554e"><text x="182" y="134">Search clicks</text><text x="338" y="134">Sessions</text></g>
+  <g font-size="32" font-weight="510" letter-spacing="-1.6"><text x="181" y="171">1,200</text><text x="337" y="171">3,150</text></g>
+  <path d="M183 206L229 199 275 210 321 187 367 191 413 202 457 198V253H183Z" fill="url(#mail-chart)"/>
+  <path d="M183 206L229 199 275 210 321 187 367 191 413 202 457 198" fill="none" stroke="#007c4e" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="321" cy="187" r="5" fill="#00df81" stroke="#006b4e" stroke-width="2"/>
+  <text x="320" y="269" text-anchor="middle" font-size="12" letter-spacing="1.4" fill="#375147">SAMPLE DATA</text>
+ </g>
+ <path d="M109 204l204 133 217-133v223q0 15-16 15H124q-15 0-15-15Z" fill="url(#mail-side)" stroke="url(#mail-frame)" stroke-width="3"/>
+ <path d="M109 205l159 104m262-104L372 309" fill="none" stroke="#00df81" stroke-width="2"/>
+ <use href="#mail-flap" stroke="#000" fill="none" stroke-width="12" filter="url(#mail-shadow)"/>
+ <path d="M110 433l185-132q24-17 48 0l185 132q-4 10-16 10H127q-13 0-17-10" fill="url(#mail-front)" stroke="url(#mail-frame)" stroke-width="2"/>
+ <use href="#mail-flap" stroke="#00df81" stroke-width="5" fill="none" filter="url(#mail-shadow)"/>
+ <use href="#mail-flap" stroke="#72f5bc" stroke-width="1.6" fill="none"/>
+ <circle cx="319" cy="341" r="34" fill="#09241a" stroke="url(#mail-frame)" stroke-width="3"/>
+ <circle cx="319" cy="341" r="27" fill="#00df81"/>
+ <path d="M303 341q16-21 32 0-16 21-32 0Z" stroke="#062d1e" fill="none" stroke-width="2.8"/>
+ <circle cx="319" cy="341" r="5" fill="#062d1e"/>
+</g>
+</svg>

@@ -7,7 +7,10 @@
     "dev": "vite",
     "build-blog": "node scripts/build-blog.js",
     "build": "node scripts/build-blog.js && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:v4": "node v4/build.mjs",
+    "preview:v4": "node v4/preview.mjs",
+    "test:v4": "node v4/test.mjs"
   },
   "devDependencies": {
     "playwright": "^1.60.0",

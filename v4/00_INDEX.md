@@ -1,0 +1,35 @@
+# Website 4.0 source
+
+- [REVIEW.md](REVIEW.md) | Review steps and legacy URL inventory
+- [pages.mjs](pages.mjs) | Shared page art, examples, printable guides and template node lists
+- [pages.css](pages.css) | Responsive layouts, template explorer and print styles
+- [pages.js](pages.js) | Interactive examples, guide progress and local email preview
+- [pages.test.mjs](pages.test.mjs) | All public layouts, scenarios, keyboard controls, filters and fallback checks
+- [build.mjs](build.mjs) | Vite build and shared page templates
+- [missed-calls.mjs](missed-calls.mjs) | Missed Call Recovery pilot, dispatch examples and acceptance checklist
+- [callback-phone.svg](callback-phone.svg) | Three calls linked to one dispatch task
+- [missed-calls.css](missed-calls.css) | Phone art, call log, dispatch task and print styles
+- [missed-calls.js](missed-calls.js) | Local scenario controls, callback outcomes and checklist
+- [missed-calls.test.mjs](missed-calls.test.mjs) | Responsive, keyboard, touch, print and fallback tests
+- [reporting.mjs](reporting.mjs) | Automated Client Reporting, example data, report tables and delivery scope
+- [report-envelope.svg](report-envelope.svg) | Original illustration of a reporting draft arriving for review
+- [reporting.css](reporting.css) | Responsive reporting layout, charts and print styles
+- [reporting.js](reporting.js) | Missing-day simulation and printable sample
+- [reporting.test.mjs](reporting.test.mjs) | Data checks, both states, responsive layouts, static fallback and printing
+- [claude.mjs](claude.mjs) | Claude Team Setup, example drafts, printable playbook and exercise
+- [claude-stack.svg](claude-stack.svg) | Guides, instructions and review illustration
+- [claude.css](claude.css) | Page layout, themes and responsive motion
+- [claude.js](claude.js) | Task selection, source changes, review exercise, copy and print
+- [claude.test.mjs](claude.test.mjs) | Chrome interaction and layout checks
+- [content.mjs](content.mjs) | Solutions, services, industries and guides
+- [workflows.mjs](workflows.mjs) | Reel copy, source mapping and export checks
+- [home.html](home.html) | Selected homepage markup
+- [home.js](home.js) | Hero, mobile controls and industry interactions
+- [site.css](site.css) | Shared layout, themes and motion fallbacks
+- [site.js](site.js) | Menu, theme, search and contact context
+- [assessment.js](assessment.js) | Browser recommendations and local report
+- [preview.mjs](preview.mjs) | Loopback preview and redirects
+- [test.mjs](test.mjs) | Crawl, downloads and browser tests
+- [../package.json](../package.json) | V4 commands
+- [../.gitignore](../.gitignore) | Exclude generated review files
+- [00_LOG.md](00_LOG.md) | Change log
