@@ -17,18 +17,11 @@ export function about(more,seo){
  <section class="proof"><h2>What stays with <em>your team?</em></h2><div><p>Take a weekly client report. One analyst spent two to three working days collecting figures and preparing the report by hand.</p><p>We connected Search Console and Google Analytics 4. In that project, the draft reached the analyst’s inbox less than 30 seconds after the workflow started. The analyst still had to check the numbers and explain what changed.</p>${more(seo,'Read the reporting case')}</div></section>`
 }
 
-const decisions=[
- ['Staff keep asking the same questions','A colleague needs the current returns policy.','Start with approved documents and one answer a manager can verify.'],
- ['Reports take days to prepare','An analyst copies figures from two dashboards.','Compare one completed week with the source figures before scheduling the next draft.'],
- ['Calls go unanswered','A caller rings twice about one repair.','Give dispatch one callback and keep the time of the first request.'],
- ['Quotes go quiet','An old quote still looks open in a spreadsheet.','Check the current deal and contact permissions before asking sales to follow up.'],
- ['A booking falls through','Two people want one opening.','Let reception check the calendar before anyone receives confirmation.']
-]
 const needs=['I’m unsure where to start','We copy data between tools','We need answers from documents','Staff use different versions','Our software misses a step','Something keeps breaking']
 export function chooser(items,more){
- const solutions=items===offers, fields=items===industries
- const choices=solutions?decisions:items.map((o,i)=>[fields?o.title:needs[i],o.input,o.output])
- return `<section class="picker" id="choose"><div><h2>${solutions?'Where do you <em>lose time?</em>':fields?'Follow a <em>working day</em>':'What needs <em>fixing?</em>'}</h2>
+ const fields=items===industries
+ const choices=items.map((o,i)=>[fields?o.title:needs[i],o.input,o.output])
+ return `<section class="picker" id="choose"><div><h2>${fields?'Follow a <em>working day</em>':'What needs <em>fixing?</em>'}</h2>
  <div class="choose-list" hidden>${choices.map(([t])=>`<button>${t}<span aria-hidden="true">↗</span></button>`).join('')}</div></div>
  <div aria-live="polite">${items.map((o,i)=>`<article><img alt="" loading="lazy" src="/studio/b-${(fields?offers[o.offer]:o).art}.png"><h3>${choices[i][1]}</h3><p>${choices[i][2]}</p>${more(o.path,o.title)}</article>`).join('')}</div></section>`
 }

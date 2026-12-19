@@ -1,6 +1,9 @@
 # Website 4.0 source
 
 - [REVIEW.md](REVIEW.md) | Review steps and legacy URL inventory
+- [solutions.mjs](solutions.mjs) | Task comparisons, shared industry navigation and callback illustration
+- [solutions.css](solutions.css) | Solutions layout, navigation and reduced-motion-aware animations
+- [solutions.test.mjs](solutions.test.mjs) | Keyboard, hover, touch, exception and static fallback tests
 - [people.mjs](people.mjs) | Founder photos, About story, service comparisons and footer invitations
 - [mobile.css](mobile.css) | Responsive navigation, integrated footer, phone layouts and mobile report
 - [pages.mjs](pages.mjs) | Shared page art, examples, printable guides and template node lists

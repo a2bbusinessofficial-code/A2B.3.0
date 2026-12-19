@@ -9,6 +9,7 @@ npm.cmd run build:v4
 npm.cmd run preview:v4
 npm.cmd run test:v4
 node v4/pages.test.mjs
+node v4/solutions.test.mjs
 node v4/claude.test.mjs
 node v4/reporting.test.mjs
 node v4/missed-calls.test.mjs

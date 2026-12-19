@@ -1,3 +1,4 @@
+import {solutions,callScene,flyout,sectors} from './solutions.mjs'
 import {peopleAssets,peopleArt,about,chooser,route,closing} from './people.mjs'
 import {scenario,flow,checklist,scene,hero} from './pages.mjs'
 import {missedCalls} from './missed-calls.mjs'
@@ -28,7 +29,7 @@ for(const [,src] of home.matchAll(/src="\/(assets\/[^"]+)"/g))marks.add(decodeUR
 for(const photo of peopleAssets)marks.add(decodeURIComponent(photo.slice(1)))
 for(const file of marks)put(file,readFileSync('public/'+file))
 for(const file of assets)put(file,readFileSync('scrollcraft/builds/'+file))
-for(const file of ['mobile.css','pages.css','pages.js','site.css','site.js','home.js','assessment.js','claude.css','claude.js','reporting.css','reporting.js','missed-calls.css','missed-calls.js'])put(file,read('v4/'+file))
+for(const file of ['solutions.css','mobile.css','pages.css','pages.js','site.css','site.js','home.js','assessment.js','claude.css','claude.js','reporting.css','reporting.js','missed-calls.css','missed-calls.js'])put(file,read('v4/'+file))
 for(const w of workflows)put('downloads/'+w.file,JSON.stringify(w.data,null,2))
 const links=[['Solutions','/solutions/'],['Services','/services/'],['Industries','/industries/'],['Work','/case-studies/'],['Free templates','/workflows/']]
 const extra=[['Assessment','/assessment/'],['Guides','/guides/'],['Resources','/resources/'],['About','/about/'],['Contact','/contact/'],['FAQ','/faq/'],['Company','/company/'],['Privacy','/legal/privacy/'],['Terms','/legal/terms/'],['Cookies','/legal/cookies/']]
@@ -37,10 +38,10 @@ const seo='/case-studies/seo-reporting/'
 const logo='<a class="brand" href="/"><img src="/assets/logos/primarylogo-white.png" alt="A2B AI Technologies"></a>'
 const anchors=items=>items.map(([t,u])=>`<a href="${u}">${t}</a>`).join('')
 const action=(url,text,attrs='')=>`<a class="btn-arrow" href="${url}" ${attrs}><span class="btn-label">${text}</span><span class="btn-icon" aria-hidden="true">${attrs.includes('download')?'↓':'→'}</span></a>`
-const header=`<header class="wrap topbar">${logo}<nav aria-label="Main">${anchors(links)}</nav>
+const header=`<header class="wrap topbar">${logo}<nav aria-label="Main">${flyout}${anchors(links.slice(1))}</nav>
 ${action(cal,'Talk to our team','target="_blank" rel="noopener"').replace('class="btn-arrow"','class="talk btn-arrow"')}
 <button class="open-nav" aria-label="Open menu" aria-controls="drawer">☰</button></header>`
-const footer=`<dialog id="drawer" aria-label="Explore A2B"><form method="dialog"><button aria-label="Close menu">×</button></form>${anchors([...links,...extra.slice(0,6)])}</dialog>
+const footer=`<dialog id="drawer" aria-label="Explore A2B"><form method="dialog"><button aria-label="Close menu">×</button></form>${anchors(links.slice(0,1))}<details><summary>Find your industry</summary>${sectors}</details>${anchors([...links.slice(1),...extra.slice(0,6)])}</dialog>
 <footer class="end"><div class="wrap">${logo}<div>${anchors(links)}</div><div>${anchors(extra.slice(0,6))}</div><div>${anchors(extra.slice(6))}<a href="#top">Back to top ↑</a></div></div></footer>`
 const urls=[]
 const esc=t=>t.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')
@@ -74,7 +75,7 @@ ${missing?'':`<link rel="canonical" href="${canonical}"><meta property="og:url" 
 <link rel="icon" href="/assets/logos/newlogo-black.png">
 <meta name="color-scheme" content="light">
 ${front?['/home/scrollcraft.css',...style.map(x=>'/studio/'+x+'.css')].map(src=>'<link rel="stylesheet" href="'+src+'">').join(''):'<link rel="stylesheet" href="/studio/classic-theme.css">'}
-<link rel="stylesheet" href="/site.css">${solutionFiles}${front||solution?'':'<link rel="stylesheet" href="/pages.css"><script defer src="/pages.js"></script>'}<link rel="stylesheet" href="/mobile.css"><noscript><style>
+<link rel="stylesheet" href="/site.css">${solutionFiles}${front||solution?'':'<link rel="stylesheet" href="/pages.css"><script defer src="/pages.js"></script>'}<link rel="stylesheet" href="/mobile.css"><link rel="stylesheet" href="/solutions.css"><noscript><style>
 .topbar button,.steps,.walk-head,#fields,.story-track,.chapters{display:none!important}
 .topbar .talk{margin-left:auto}
 .still-copy{display:block!important}
@@ -93,7 +94,7 @@ ${front?['home/scrollcraft.js','home.js'].map(s=>'<script defer src="/'+s+'"></s
 </body></html>`)
 }
 page('/','Where does AI actually pay off in your business?','We find what slows your team down and build AI systems to handle it. Explore real tasks, get recommendations or talk to A2B.')
-page('/solutions/','What keeps coming back to your team?','Choose the task you recognise. Each example shows what we build, where a person steps in and how to test it.',chooser(offers,more)+rows(offers),{art:'plan',cta:action('#choose','Compare solutions')})
+page('/solutions/','AI solutions for everyday business tasks','Compare five ways to handle missed calls, open quotes, cancellations, weekly reports and routine staff questions. See what your team still controls.',solutions(more,seo),{visual:callScene,cta:action('#choose','Find my solution')})
 page(offers[0].path,'Claude team setup','Set up Claude for three weekly tasks with approved documents, live training, a playbook and a day-14 check-in.',claude({header,action,cal,illustration:read('v4/claude-stack.svg')}),{solution:'claude',category:links[0]})
 page(offers[1].path,'Automated client reporting','Turn Search Console and GA4 figures into a scheduled draft for your analyst. Inspect a sample week and see what happens when data is missing.',reporting({header,action,cal,illustration:read('v4/report-envelope.svg')}),{solution:'reporting',category:links[0]})
 page(offers[2].path,'Missed call recovery','See how a missed call becomes one assigned callback. Try repeat calls, answered calls and opt-outs in a one-line pilot for dispatch teams.',missedCalls({header,action,cal,illustration:read('v4/callback-phone.svg'),workflows}),{solution:'missed-calls',category:links[0]})

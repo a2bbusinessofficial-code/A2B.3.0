@@ -4,7 +4,7 @@ const escapeText=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll(
 const nodes=w=>w.data.nodes.filter(n=>!n.type.endsWith('stickyNote'))
 export function hero(path,title){
  const heads={
- '/solutions/':'What keeps coming back|to your team?',
+ '/solutions/':'Which task should you|automate?',
  '/services/':'How we work|with your team',
  '/industries/':'Where does the work|slow down?',
  '/workflows/':'Free n8n|templates',
@@ -36,7 +36,7 @@ export function scene(path,art,w){
  if(path===offers[4].path)return glass('diary','<strong>Wednesday</strong><span>10:00</span><span>11:00 <b>Open</b></span><span>12:00</span>')
  if(path===offers[3].path)return glass('quote','<strong>Quote <b>#048</b></strong><hr><hr><hr><span>New reply ↗</span>')
  if(path.startsWith('/case-studies/'))return glass('timer','<strong>00<b>:</b>30</strong><span>Draft in inbox ✓</span>')
- return `<div class="render" aria-hidden="true"><img alt="" src="/studio/b-${art||'plan'}.png"></div>`
+ return `<div class="render ${art||'plan'}" aria-hidden="true"><img alt="" src="/studio/b-${art||'plan'}.png"></div>`
 }
 
 const examples=[

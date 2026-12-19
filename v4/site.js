@@ -45,3 +45,35 @@ for(const link of document.querySelectorAll('.topbar nav a,#drawer a,.end a:not(
  if(link.pathname===location.pathname)link.setAttribute('aria-current','page')
  else if(location.pathname.startsWith(link.pathname))link.setAttribute('aria-current','location')
 }
+
+// Keep the main link directly navigable. Its adjacent button also works on touch.
+const explore=select('.explore')
+const shortcuts=select('#shortcuts')
+const expand=explore.querySelector('button')
+expand.hidden=false
+let dismiss
+function reveal(open){
+ clearTimeout(dismiss)
+ shortcuts.hidden=!open
+ expand.setAttribute('aria-expanded',String(open))
+}
+explore.addEventListener('pointerenter',e=>{
+ if(e.pointerType==='mouse')reveal(true)
+})
+explore.addEventListener('pointerleave',()=>{
+ if(!shortcuts.contains(document.activeElement))dismiss=setTimeout(()=>reveal(false),180)
+})
+expand.onclick=()=>reveal(shortcuts.hidden)
+explore.addEventListener('focusout',e=>{
+ if(!explore.contains(e.relatedTarget))reveal(false)
+})
+document.addEventListener('pointerdown',e=>{
+ if(!explore.contains(e.target))reveal(false)
+})
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!shortcuts.hidden){
+  if(explore.contains(document.activeElement))expand.focus()
+  reveal(false)
+ }
+})
+matchMedia('(max-width:1180px)').addEventListener('change',()=>reveal(false))
