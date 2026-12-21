@@ -17,7 +17,7 @@ choices.forEach((button,i)=>{
   choose(next)
  }
 })
-choose(0)
+choose(new URLSearchParams(location.search).get('example')==='proposal'?1:0)
 picker.hidden=false
 
 for(const item of document.querySelectorAll('.sheet-demo')){

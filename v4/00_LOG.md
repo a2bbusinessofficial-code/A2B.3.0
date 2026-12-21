@@ -1,5 +1,19 @@
 # Website 4.0 log
 
+- 2026-12-21 | Reworked the [homepage](home.html) around one customer request and how the same team could serve more people. Rendered [five new 3D models](render-story.mjs) and added [interaction tests](services.test.mjs).
+
+- 2026-12-21 | Linked [five business outcomes](home.html) to their matching solutions. Adapted the arrow for phones and extended [browser checks](services.test.mjs).
+
+- 2026-12-21 | Broadened the [homepage](home.html) to bookings, orders and reporting. Updated [layout and link checks](services.test.mjs) and kept the existing animations.
+
+- 2026-12-21 | Simplified the [homepage](home.html) to one quote follow-up example. Restored the [moving logos, 3D objects and scroll-driven report](home.js).
+
+- 2026-12-21 | Made the [rising arrow](studio.mjs) tell one story per task. Added [touch and keyboard tests](services.test.mjs) for all 25 steps.
+
+- 2026-12-21 | Connected the [five studio objects](studio.mjs) to buyer tasks, solution examples and the assessment. Replaced the street scene with [industry questions and examples](industries.mjs).
+
+- 2026-12-21 | Added [two reporting films](films/index.html) for local comparison. Kept the public page templates unchanged.
+
 - 2026-12-21 | Added the [shared footer](footer.mjs) with five company profiles, contact details and direct industry links. Added [browser checks](test.mjs) for keyboard navigation and phone layouts.
 
 - 2026-12-19 | Checkpoint 5d1bb44. Added [industry examples](industries.mjs), [offline 3D renders](render-instruments.mjs) and [divider checks](industries.test.mjs). Removed the floating animation control.

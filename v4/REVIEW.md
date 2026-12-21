@@ -19,18 +19,30 @@ node v4/missed-calls.test.mjs
 
 The build generates 73 pages, 38 inactive exports, an error page and separate admin and campaign entries in dist-v4. The site uses the existing local [studio assets](../scrollcraft/00_INDEX.md) and the adjacent workspace’s website search plan and free-workflows register. A clean clone alone cannot rebuild this preview. Include the selected fonts, licences, scripts, styles and five renders in any checkpoint. Prepare a reviewed public export bundle before moving to independent CI.
 
-## Services and motion
+## Project films
 
-Choose a problem on [Services](http://127.0.0.1:4174/services/), then retry the fictional quote handoff. The exercise runs locally. Check that the left edge stays dark down to the bottom of the screen and the tools line sits inside the white wedge. The system reduced motion setting switches the animated instruments to still renders.
+Open the [comparison](films/index.html) directly, or run `npm.cmd exec -- vite preview --host 127.0.0.1 --port 4175 --strictPort --outDir v4/films` in A2B.3.0. This preview is separate from the website build.
 
-On [Industries](http://127.0.0.1:4174/industries/), follow each example through its exception and inspect the matching assessment link on the industry page. Run `node v4/render-instruments.mjs` only when the original studio models change. It uses local Chromium to create the two sizes of WebP frame sheets. The regular build copies those files.
+Run `node v4/films/render.mjs` with Chrome and FFmpeg installed to regenerate both videos and posters. Add `paper` or `numbers` to render one cut. Each film is silent and lasts 19 seconds. The [sample figures](reporting.mjs) illustrate an analyst’s question. The [reporting case](http://127.0.0.1:4174/case-studies/seo-reporting/) supplies the timing. Confirm public wording before release.
+
+## Homepage and industry examples
+
+The [homepage](http://127.0.0.1:4174/) shows how a team could serve more customers as demand grows. Read the five captions without clicking. Then select each model to follow an illustrative delivery question from a busy inbox through a reply approved by staff. Selecting the same model again or pressing Escape restores the overview. The arrow should stay in place as the text changes.
+
+Run `node v4/render-story.mjs` from the website root to rebuild the five posters and WebP frame sheets. The [renderer](render-story.mjs) needs Chrome and the local Three.js and precision studio scripts under `scrollcraft/builds/studio/`. The site itself plays the baked frames without WebGL.
+
+Follow the main button to the assessment. Hover over the tool logos or use Tab to pause them. Open the three examples below the logos and check that each leads to the matching solution or service.
+
+On desktop, scroll through the [reporting case](http://127.0.0.1:4174/#examples) in both directions. The two sources become a draft and arrive in the analyst’s inbox. On phones and with reduced motion, the case is readable in one view. Check that reduced motion also stops the logos and shows still images for the 3D objects. The film studies stay outside the website build.
+
+On [Industries](http://127.0.0.1:4174/industries/), use the four questions to open industry pages. The examples below explain what happens when a second call, booking or missing figure changes the outcome. Check that each assessment link carries the right industry.
 
 ## People and navigation
 
 - Check the [Industries footer](http://127.0.0.1:4174/industries/#footer) on desktop and phone. The [profile links](footer.mjs) come from the previous [Find Us page](../find-us/index.html). Confirm all five destinations and the booking calendar before release.
 
 - Open [About](http://127.0.0.1:4174/about/). Names, founding date and photos come from the [earlier site](https://a2b-3-0.pages.dev/about/). Check the public responsibilities with the founders before release. The old leadership titles differ from the internal working agreement.
-- Try the comparison on [Solutions](http://127.0.0.1:4174/solutions/), [Services](http://127.0.0.1:4174/services/) and [Industries](http://127.0.0.1:4174/industries/). Phones use a native select. Confirm the light theme under a dark system setting and scroll through the unpinned report on a phone.
+- Try the comparison on [Solutions](http://127.0.0.1:4174/solutions/), [Services](http://127.0.0.1:4174/services/) and the industry links. Phones use a native select for solution and service comparisons. Confirm the light theme under a dark system setting and read the reporting case on a phone.
 
 ## Review the new pages
 
@@ -42,7 +54,7 @@ On [Industries](http://127.0.0.1:4174/industries/), follow each example through 
 ## Review before release
 
 - Start at the homepage, follow an industry into the assessment, then compare [CALLBACK 01](http://127.0.0.1:4174/workflows/01-callback-hvac/) and [CALLBACK 21](http://127.0.0.1:4174/workflows/21-callback-roofer/). The assessment asks about one primary tool. Results and text downloads work locally.
-- Chrome checks cover 73 routes, internal links, metadata, downloads, all 720 assessment combinations, sample redirects, 404 responses, reporting scroll states, reduced motion, unavailable storage, keyboard controls and selected layouts at 320, 390, 768, 1024, 1181, 1280 and 1440 pixels. Repeat on physical phones, Safari and Firefox, at 200% zoom and on slow connections. Check WebGL on real hardware.
+- Chrome checks cover 73 routes, internal links, metadata, downloads, all 720 assessment combinations, sample redirects, 404 responses, reporting examples, reduced motion, unavailable storage, keyboard controls and selected layouts at 320, 390, 768, 1024, 1181, 1280 and 1440 pixels. Repeat on physical phones, Safari and Firefox, at 200% zoom and on slow connections. Confirm touch targets on physical phones.
 - Confirm reporting wording, tool permissions, company details, actual team responsibilities and legal drafts. Review the booking calendar and domain renewal with Rahul. Test booking changes and cancellations in a controlled account. Do not use real patient details.
 - Email delivery, CRM routing, consent and tracking remain unconnected. Confirm providers, retention and owners before enabling these. Keep local results through failures. Confirm live tool connections separately and test each reel on a phone before switching Drive links.
 - The preview is excluded from indexing. The sitemap is a candidate inventory. Verify canonical host, HTTPS, consent settings, analytics and migration against actual inbound links before release. Leave the existing build and rollback path available.

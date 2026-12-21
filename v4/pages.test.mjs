@@ -68,6 +68,7 @@ try{
  assert.equal(await tab.locator('script[src*="three.min"],script[src*="precision.js"]').count(),0)
  assert.ok(await tab.locator('#examples .still-copy').isVisible())
  assert.equal(await tab.locator('#examples .sc-stage').evaluate(el=>getComputedStyle(el).position),'relative')
+ assert.equal(await tab.locator('.field-links a').count(),4)
  await tab.evaluate(async()=>{
   for(let i=0;i<24;i++){
    window.scrollTo({top:document.body.scrollHeight*i/23,behavior:'instant'})

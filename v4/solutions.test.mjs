@@ -14,7 +14,8 @@ try{
   await tab.evaluate(()=>document.fonts.ready)
   const check=async()=>assert.ok(await tab.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),String(width))
   await check()
-  assert.equal(await tab.locator('.assigned').evaluate(el=>getComputedStyle(el).animationName),width===320?'none':'answer-task')
+  assert.equal(await tab.locator('.call-flow').count(),0)
+  assert.ok(await tab.locator('.lead .reading-note a').isVisible())
   if(compact){
    await tab.click('.open-nav')
    await tab.locator('#drawer summary').press('Enter')

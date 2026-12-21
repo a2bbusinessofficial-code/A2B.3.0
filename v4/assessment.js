@@ -3,12 +3,13 @@
  const box=document.querySelector('#questions')
  const questions=[
   ['What kind of business do you run?','Home services','Clinic','Real estate','Marketing agency','Other'],
-  ['Where does work get stuck?','Team questions','Preparing reports','Missed calls','Following up with leads','Filling appointments','I’m not sure'],
+  ['Where does work get stuck?','Team questions and proposals','Preparing reports','Missed calls','Following up with leads','Filling appointments','I’m not sure'],
   ['Which tool is most involved?','Google','Microsoft','CRM or booking software','Claude','Other','I’m not sure'],
   ['What would help most?','More reliable follow-up','Less manual work','A fuller schedule','Better reporting']
  ]
  const key='a2b-v4-answers'
  const sector=['home-services','clinics','real-estate','marketing-agencies'].indexOf(new URLSearchParams(location.search).get('industry'))
+ const taskChoice=offers.findIndex(o=>o.path==='/solutions/'+new URLSearchParams(location.search).get('task')+'/')
  let answers=[],step=0
  try{
   const saved=JSON.parse(sessionStorage.getItem(key))
@@ -17,6 +18,13 @@
    step=saved.step
   }
  }catch{}
+ // A task chosen on the homepage is editable at question two.
+ let suggested=taskChoice
+ if(suggested>=0){
+  answers=[]
+  step=0
+  history.replaceState(null,'','/assessment/'+location.hash)
+ }
  if(sector>=0){
   answers=[sector]
   step=0
@@ -36,6 +44,10 @@
   title.tabIndex=-1
   if(step<4)add('p','Question '+(step+1)+' of 4').className='progress-count'
   if(step<4){
+   if(step===1&&suggested>=0&&answers[1]===undefined){
+    answers[1]=suggested
+    suggested=-1
+   }
    const track=add('progress','')
    track.max=4
    track.value=step
@@ -51,7 +63,7 @@
    })
   }else results()
   if(step)add('button','← Back',()=>{step--;render()})
-  if(answers.length)add('button','Start again',()=>{answers=[];step=0;render()})
+  if(answers.length)add('button','Start again',()=>{suggested=-1;answers=[];step=0;render()})
   if(focus){title.focus({preventScroll:true});box.scrollIntoView({block:'start'})}
  }
  function results(){

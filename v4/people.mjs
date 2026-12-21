@@ -30,7 +30,8 @@ export function route(s){
  return `<section class="route"><h2>What we’d <em>test first</em></h2><ol>${[a,b,c].map(x=>`<li>${x}</li>`).join('')}</ol><p>${question}</p></section>`
 }
 export function closing(path,opts,action,cal){
- let [heading,em,href,label]=path==='/about/'?['Talk to','our team','/contact/','Get in touch']:
+ let [heading,em,href,label]=path==='/'?['What does your team','keep doing by hand?','/contact/','Tell us about the task']:
+ path==='/about/'?['Talk to','our team','/contact/','Get in touch']:
  opts.reel?['Need help','setting it up?','/contact/?reel='+opts.reel.id,'Discuss template '+opts.reel.id]:
  opts.pilot?['Plan a','small pilot','/contact/?topic='+opts.pilot.slug,'Discuss this pilot']:
  path==='/assessment/'?['Talk through','your shortlist','/contact/','Get in touch']:

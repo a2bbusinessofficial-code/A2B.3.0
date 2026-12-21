@@ -7,73 +7,104 @@ function mountStory(){
 }
 wide.addEventListener('change',mountStory)
 mountStory()
-const one=s=>document.querySelector(s)
-const industrySlugs=['home-services','clinics','real-estate','marketing-agencies'];
-(()=>{
- const steps=[...document.querySelectorAll('.steps button')]
- const art=['discover','plan','gears','connect','run'].map(k=>'/studio/b-'+k+'.png')
- const copy=['AI picks out the job details and gives your team a callback list.','AI compares weekly figures and drafts a summary for your analyst.','AI reads order emails and prepares the details for staff to check.','AI sorts new enquiries. A workflow routes each one to the right person in your CRM.','AI drafts answers from your guides and flags questions that need a person.']
- const walk=document.querySelector('.walk')
- const row=walk.querySelector('.walk-row')
- let active=0,startX,startY
- function select(i){
-  active=i
-  steps.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)))
-  row.querySelector('strong').textContent=['Catch missed enquiries','Explain what changed','Cut repeat data entry','Route new enquiries','Answer common questions'][i]
-  row.querySelector('p').textContent=copy[i]
-  row.querySelectorAll('.walk-art').forEach((el,n)=>el.hidden=i!==n)
-
- }
- steps.forEach((button,i)=>{
-  button.onclick=()=>select(i)
-  button.onkeydown=e=>{
-   if(!['ArrowLeft','ArrowRight'].includes(e.key))return
-   e.preventDefault()
-   select((i+(e.key==='ArrowRight'?1:4))%5)
-   steps[active].focus()
-  }
- })
- walk.addEventListener('touchstart',e=>{startX=e.touches[0].clientX;startY=e.touches[0].clientY},{passive:true})
- walk.addEventListener('touchend',e=>{
-  const dx=e.changedTouches[0].clientX-startX,dy=e.changedTouches[0].clientY-startY
-  if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.5)select((active+(dx<0?1:4))%5)
- },{passive:true})
- const mini=(parent,id)=>{
-  const img=new Image()
-  img.src=art[id];img.alt='';img.className='mini'
-  parent.append(img)
- }
- mini(document.querySelector('#assessment .btn-arrow'),0)
- const services=[...document.querySelectorAll('#services summary')]
- services.forEach((s,i)=>mini(s,[0,3,2,1,2,4][i]))
- const compact=matchMedia('(max-width:760px)')
- function adjust(){document.querySelector('.talk .btn-label').textContent=compact.matches?'Talk to us':'Talk to our team'}
- compact.addEventListener('change',adjust);adjust()
-})()
-
-// Each example opens the assessment with the relevant industry selected.
-const fields=[
- ['Turn a missed call into a booked repair.','When a technician can’t answer, the workflow asks for the job details and postcode. Dispatch gets one callback task and confirms the visit.','Home services'],
- ['Offer a cancelled appointment to the waitlist.','Reception confirms the opening. The system checks the eligible waitlist and collects replies so staff can confirm one booking.','Clinics'],
- ['Follow up while the agent is at a viewing.','A buyer asks about a listing. The workflow saves their preferred area, budget and viewing time with the enquiry. The agent checks availability before confirming.','Real estate'],
- ['Give account managers a draft before the review.','The workflow collects weekly search and traffic figures in one report. The account manager checks the data and adds recommendations before the client call.','Marketing agencies']
-]
-const fieldButtons=[...document.querySelectorAll('#fields button')]
-fieldButtons.forEach((button,i)=>button.onclick=()=>{
- one('#field-action').href='/assessment/?industry='+industrySlugs[i]
- one('.sector-link').href='/industries/'+industrySlugs[i]+'/'
- one('.sector-link').textContent='Explore '+fields[i][2].toLowerCase()+' ↗'
- const [title,description]=fields[i]
- fieldButtons.forEach((item,n)=>item.setAttribute('aria-pressed',String(n===i)))
- document.querySelectorAll('.place').forEach((place,n)=>place.classList.toggle('active',n===i))
- one('.field-story h3').textContent=title
- one('.field-story p').textContent=description
- one('#field-action').textContent='Find opportunities in '+fields[i][2].toLowerCase()+' →'
-})
-
 ;(()=>{
  const belt=document.querySelector('.belt')
  const replica=belt.firstElementChild.cloneNode(true)
  replica.setAttribute('aria-hidden','true')
  belt.append(replica)
 })()
+
+// The whole sequence stays readable without scripts. Each optional detail
+// follows the same customer request without sending readers to another page.
+const summary=document.querySelector('#request-story')
+const overview=summary.textContent
+const stages=[]
+// Reserve the tallest message at the current width so the arrow stays put.
+const message=document.createElement('span')
+message.textContent=overview
+summary.replaceChildren(message)
+function reserveSpace(text){
+ const sample=document.createElement('span')
+ sample.setAttribute('aria-hidden','true')
+ sample.textContent=text
+ summary.append(sample)
+}
+reserveSpace(overview)
+function showMoment(selected){
+ for(const stage of stages)stage.setAttribute('aria-pressed',String(stage===selected))
+ message.textContent=selected?selected.parentElement.dataset.example:overview
+}
+for(const point of document.querySelectorAll('.work-story li')){
+ reserveSpace(point.dataset.example)
+ const button=document.createElement('button')
+ button.type='button'
+ button.setAttribute('aria-controls',summary.id)
+ button.setAttribute('aria-pressed','false')
+ button.append(...point.childNodes)
+ point.append(button)
+ stages.push(button)
+ button.addEventListener('click',()=>showMoment(button.getAttribute('aria-pressed')==='true'?null:button))
+ button.addEventListener('keydown',event=>{
+  if(event.key==='Escape')showMoment(null)
+ })
+}
+
+// Reuse decoded studio frames across every instance of a model. A poster stays
+// visible until the first frame is ready, including when reduced motion is on.
+const motionPreference=matchMedia('(prefers-reduced-motion: reduce)')
+const sheets=new Map()
+const sizeSuffix='-small'
+const activeArt=new Set()
+const speeds={inbox:4600,records:4200,draft:3800,approval:4100,customers:4900}
+let ticker=0
+function updateArt(){
+ clearInterval(ticker)
+ ticker=0
+ if(document.hidden||motionPreference.matches||!activeArt.size)return
+ for(const el of activeArt){
+  const name=el.dataset.motion
+  if(sheets.has(name))continue
+  const img=new Image()
+  img.decoding='async'
+  img.src='/studio/'+name+sizeSuffix+'.webp'
+  sheets.set(name,img)
+ }
+ ticker=setInterval(()=>{
+  const now=performance.now()
+  for(const el of activeArt){
+   const name=el.dataset.motion
+   const sheet=sheets.get(name)
+   if(!sheet?.naturalWidth||!sheet.complete)continue
+   const frame=Math.floor(now*64/speeds[name])%64
+   if(el.lastFrame===frame)continue
+   const canvas=el.querySelector('canvas')
+   const size=sheet.naturalWidth/8
+   if(canvas.width!==size)canvas.width=canvas.height=size
+   const ctx=canvas.getContext('2d')
+   ctx.globalCompositeOperation='copy'
+   ctx.drawImage(sheet,frame%8*size,Math.floor(frame/8)*size,size,size,0,0,size,size)
+   canvas.hidden=false
+   el.querySelector('img').hidden=true
+   el.lastFrame=frame
+  }
+ },40)
+}
+const artObserver=new IntersectionObserver(entries=>{
+ for(const {target,isIntersecting} of entries){
+  target.classList.toggle('offstage',!isIntersecting)
+  if(!target.dataset.motion)continue
+  if(isIntersecting)activeArt.add(target)
+  else activeArt.delete(target)
+ }
+ updateArt()
+})
+document.querySelectorAll('[data-motion]').forEach(el=>artObserver.observe(el))
+motionPreference.addEventListener('change',()=>{
+ for(const el of document.querySelectorAll('[data-motion]')){
+  el.querySelector('canvas').hidden=true
+  el.querySelector('img').hidden=false
+  el.lastFrame=-1
+ }
+ updateArt()
+})
+document.addEventListener('visibilitychange',updateArt)

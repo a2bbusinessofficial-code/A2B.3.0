@@ -19,10 +19,15 @@ try{
     const area=tools?.getBoundingClientRect()
     const line=tools?.querySelector('em').getBoundingClientRect()
     return {fits:document.documentElement.scrollWidth<=innerWidth,button:!!document.querySelector('.motion-toggle'),start,cut,tools:!tools||
-     (Math.abs(area.left-innerWidth*.54)<1&&Math.abs(area.bottom-innerHeight)<1.5&&line.bottom<=area.bottom+1)}
+     (Math.abs(area.left-innerWidth*.54)<1&&Math.abs(area.top-start)<1.5&&line.bottom<=area.bottom+1)}
    })
-   if(!info.fits||info.button||!info.tools||info.start>height-1)failures.push([width,path,info])
-   const pixels=await t.screenshot({clip:{x:0,y:height-3,width,height:3}})
+   if(!info.fits||info.button||!info.tools||(width>960&&info.start>height-1))failures.push([width,path,info])
+   const edge=await t.locator('.edition .paper,#home+.light').evaluate(e=>{
+    const style=getComputedStyle(e)
+    const cut=Number(style.clipPath.match(/polygon\([^,]*? ([.0-9]+)px/)[1])
+    return e.getBoundingClientRect().top+scrollY+cut
+   })
+   const pixels=await t.screenshot({fullPage:true,clip:{x:0,y:Math.floor(edge)-9,width,height:3}})
    const [left,right]=await t.evaluate(async data=>{
     const img=new Image()
     img.src='data:image/png;base64,'+data
@@ -34,28 +39,19 @@ try{
     return [.18,.97].map(f=>ctx.getImageData(c.width*f,2,1,1).data[0])
    },pixels.toString('base64'))
    if(left>50||right<215)failures.push([width,path,left,right,info])
-   if(path==='/'&&width>1024){
-    for(const el of await t.locator('.visual .instrument').all()){
-     await el.hover()
-     await t.waitForTimeout(380)
-     assert.ok(await el.evaluate(e=>parseFloat(getComputedStyle(e).scale)>1.05))
+   assert.equal(await t.locator('.district').count(),0)
+   assert.equal(await t.locator('.instrument').count(),path==='/'?8:0)
+   if(path!=='/industries/'&&path!=='/')continue
+   for(const [i,sector] of industries.entries()){
+    const a=t.locator('.field-links a').nth(i)
+    assert.ok(await a.isVisible())
+    assert.equal(await a.getAttribute('href'),sector.path)
+    if(path==='/industries/'){
+     const entry=t.locator('.field-notes article').nth(i)
+     assert.ok(await entry.isVisible())
+     assert.equal(await entry.locator('a').getAttribute('href'),sector.path)
     }
    }
-   if(path!=='/industries/')continue
-   const van=t.locator('.street-van')
-   const x=await van.evaluate(e=>e.getBoundingClientRect().left)
-   await t.waitForFunction(start=>Math.abs(document.querySelector('.street-van').getBoundingClientRect().left-start)>1,x)
-   await t.emulateMedia({reducedMotion:'reduce'})
-   assert.equal(await van.evaluate(e=>getComputedStyle(e).animationName),'none')
-   for(const [i,sector] of industries.entries()){
-    if(width<=800)await t.selectOption('.sectors select',String(i))
-    else await t.locator('.choose-list button').nth(i).press('Enter')
-    const active=t.locator('.sectors article:visible')
-    assert.equal(await active.locator('a').getAttribute('href'),sector.path)
-    await active.locator('summary').press('Enter')
-    assert.ok(await active.locator('details p').isVisible())
-   }
-   await t.emulateMedia({reducedMotion:'no-preference'})
   }
   console.log(width,'checked',failures.filter(f=>f[0]===width))
   await t.close()

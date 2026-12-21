@@ -114,8 +114,6 @@ html:has(#drawer[open]){overflow:hidden}
  .journey #examples .sc-stage{position:relative;height:auto;padding-block:54px}
  .journey #examples :is(.chapters,.story-track){display:none}
  .journey #examples .still-copy{display:block}
- .journey .ribbons .belt{animation:none;width:max-content}
- .journey .ribbons{overflow:auto;scrollbar-width:none}
  .journey #resources summary{min-height:74px}
  .journey #contact .home-cta-card{padding:40px 24px}
  .journey #contact h2{font-size:clamp(32px,8.8vw,48px)}

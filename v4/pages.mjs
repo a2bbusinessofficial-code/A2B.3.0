@@ -1,4 +1,3 @@
-import {instrument} from './studio.mjs'
 import {services,industries,offers,guides} from './content.mjs'
 
 const escapeText=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
@@ -6,8 +5,8 @@ const nodes=w=>w.data.nodes.filter(n=>!n.type.endsWith('stickyNote'))
 export function hero(path,title){
  const heads={
  '/solutions/':'Which task should you|automate?',
- '/services/':'How we work|with your team',
- '/industries/':'How AI fits|your industry',
+ '/services/':'What should you|build first?',
+ '/industries/':'Where can AI help|in your industry?',
  '/workflows/':'Free n8n|templates',
  '/assessment/':'Find my|opportunities',
  '/contact/':'What does your team keep doing|by hand?',
@@ -26,18 +25,6 @@ export function hero(path,title){
  }
  const parts=(heads[path]||title.replace(/ (\S+)$/,'|$1')).split('|')
  return parts.length===1?(path==='/industries/clinics/'?'Your clinic’s <em>front desk</em>':title):parts[0]+' <em>'+parts[1]+'</em>'
-}
-
-export function scene(path,art,w){
- const glass=(type,body)=>`<div class="object ${type}" aria-hidden="true"><div>${body}</div></div>`
- if(w){
-  const list=nodes(w)
-  return glass('blueprint',`<strong>n8n <b> / ${w.id}</b></strong>${list.slice(0,3).map(n=>`<span>${escapeText(n.name)}</span>`).join('')}<small>${list.length} nodes · ${w.keyword}</small>`)
- }
- if(path===offers[4].path)return glass('diary','<strong>Wednesday</strong><span>10:00</span><span>11:00 <b>Open</b></span><span>12:00</span>')
- if(path===offers[3].path)return glass('quote','<strong>Quote <b>#048</b></strong><hr><hr><hr><span>New reply ↗</span>')
- if(path.startsWith('/case-studies/'))return glass('timer','<strong>00<b>:</b>30</strong><span>Draft in inbox ✓</span>')
- return `<div class="render ${art||'plan'}" aria-hidden="true">${instrument(art)}</div>`
 }
 
 const examples=[

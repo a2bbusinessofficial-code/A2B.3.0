@@ -1,94 +1,58 @@
-<main><div id="home" data-sc-act="flow">{{header}}
+<main>
+<div id="home">{{header}}
 <section class="wrap hero">
-<div class="intro"><div><h1>Where does AI actually <br><em>pay off</em> in your business?</h1>
-<p>We find what slows your team down and build AI systems to handle it.</p></div>
-<a class="btn-arrow" href="/assessment/"><span class="btn-label">Find my opportunities</span><span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></span></a></div>
-<div class="walk" aria-label="Where can AI help?">
-<div class="walk-head"><span>Where can AI help?</span><span>Tap or swipe <span aria-hidden="true">↔</span></span></div>
-<div class="walk-row" aria-live="polite"><img src="/studio/b-discover.png" alt=""><div><strong>Catch missed enquiries</strong><p>AI picks out the job details and gives your team a callback list.</p></div></div>
-<div class="steps"><button aria-pressed="true">Leads</button><button aria-pressed="false">Reports</button><button aria-pressed="false">Admin</button><button aria-pressed="false">Tools</button><button aria-pressed="false">Support</button></div></div>
-<div class="visual" role="group" aria-label="From discovery to ongoing support">
-<svg class="track" viewBox="0 0 1200 380" preserveAspectRatio="none" aria-hidden="true">
- <defs><linearGradient id="route"><stop stop-color="#006344"/><stop offset=".65" stop-color="#00df81"/><stop offset="1" stop-color="#97ffce"/></linearGradient></defs>
- <path id="arc" d="M10 350 C260 280 695 371 1182 133" fill="none" stroke="#183b30" stroke-width="4"/>
- <path fill="none" d="M10 350 C260 280 695 371 1182 133" stroke="url(#route)" stroke-width="5" class="travel"/><circle id="progress" r="5" cx="0" cy="0" fill="white" opacity="0"/>
- <path d="M1154 134L1193 127 1165 155 1169 140Z" fill="#95ffd2"/>
+ <div class="pitch">
+ <div><h1>Where does AI actually <br><em>pay off</em> in your business?</h1>
+ <p id="request-story" aria-live="polite">When orders, bookings and enquiries pile up, customers wait. AI can help the same team serve more people each day.</p></div>
+ <a class="btn-arrow" href="/assessment/"><span class="btn-label">What can I automate?</span><span class="btn-icon" aria-hidden="true">→</span></a>
+ </div>
+ <div class="work-story">
+ <svg class="route-line" viewBox="0 0 1200 340" preserveAspectRatio="none" aria-hidden="true">
+  <defs><linearGradient id="rise"><stop stop-color="#005b42"/><stop offset=".62" stop-color="#00df81"/><stop offset="1" stop-color="#92ffd1"/></linearGradient></defs>
+  <path d="M0 320 C400 267 800 327 1184 122" fill="none" stroke="url(#rise)" stroke-width="4"/>
+  <path d="M1158 123 L1198 115 1171 144 1174 128Z" fill="#92ffd1"/>
  </svg>
-<figure style="--i:0"><div class="object" data-model="discover"><img src="/studio/b-discover.png" alt=""><canvas hidden></canvas></div><figcaption>Find opportunities</figcaption></figure>
-<figure style="--i:1"><div class="object" data-model="plan"><img src="/studio/b-plan.png" alt=""><canvas hidden></canvas></div><figcaption>Design the solution</figcaption></figure>
-<figure style="--i:2"><div class="object" data-model="gears"><img src="/studio/b-gears.png" alt=""><canvas hidden></canvas></div><figcaption>Build it</figcaption></figure>
-<figure style="--i:3"><div class="object" data-model="connect"><img src="/studio/b-connect.png" alt=""><canvas hidden></canvas></div><figcaption>Connect your tools</figcaption></figure>
-<figure style="--i:4"><div class="object" data-model="run"><img src="/studio/b-run.png" alt=""><canvas hidden></canvas></div><figcaption>Keep it running</figcaption></figure>
+ <svg class="route-mobile" viewBox="0 0 80 400" preserveAspectRatio="none" aria-hidden="true">
+  <defs><linearGradient id="climb" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#005b42"/><stop offset=".6" stop-color="#00df81"/><stop offset="1" stop-color="#92ffd1"/></linearGradient></defs>
+  <path d="M5 6 Q5 360 41 360 Q60 360 75 329" fill="none" stroke="url(#climb)" stroke-width="3"/>
+  <path d="M78 322 L76 343 74 331 62 337Z" fill="#92ffd1"/>
+ </svg>
+ <ol aria-label="How one team can help more customers">
+  <li data-example="A customer asks, “Can you deliver by Friday?” While your team looks for the order, more requests come in.">{{inbox}}<span><small>Today</small>Requests pile up</span></li>
+  <li data-example="AI matches the customer’s email to their order and looks up the latest delivery estimate from the carrier.">{{records}}<span>AI finds the details</span></li>
+  <li data-example="AI drafts “Your order is due on Friday” and includes the tracking link so the customer can check for updates.">{{draft}}<span>AI drafts a reply</span></li>
+  <li data-example="Your team checks Friday’s estimate against the order, edits the reply if needed and sends it to the customer.">{{approval}}<span>You review and send</span></li>
+  <li data-example="Less time spent looking up orders and writing replies means more time to help the next customer.">{{customers}}<span><small>With AI</small>More customers served</span></li>
+ </ol>
 </div>
-
 </section>
 </div>
 <div class="home-svc-section light">
 <div class="wrap connect-line">Connect the tools your business <em>already uses.</em></div>
 <section class="tool-showcase" aria-label="Tools we work with"><div class="ribbons" tabindex="0" role="group" aria-label="Integration examples. Focus to pause."><div class="belt"><ul><li><img src="/assets/tools/Anthropic.png" alt="Claude"></li><li><img src="/assets/tools/Slack.png" alt="Slack"></li><li><img src="/assets/tools/Openai.png" alt="OpenAI"></li><li><img src="/assets/tools/Google%20Cloud.png" alt="Google Cloud"></li><li><img src="/assets/tools/HubSpot.png" alt="HubSpot"></li><li><img src="/assets/tools/n8n.png" alt="n8n"></li><li><img src="/assets/tools/Airtable.png" alt="Airtable"></li><li><img src="/assets/tools/Supabase.png" alt="Supabase"></li><li><img src="/assets/tools/gemini.png" alt="Gemini"></li><li><img src="/assets/tools/PostgreSQL.png" alt="PostgreSQL"></li><li><img src="/assets/tools/zapier.png" alt="Zapier"></li><li><img src="/assets/tools/Microsoft%20Azure.png" alt="Azure"></li><li><img src="/assets/tools/notion.png" alt="Notion"></li><li><img src="/assets/tools/Monday.com.png" alt="monday.com"></li></ul></div></div></section>
-<section id="services" class="wrap space" data-sc-act="flow">
-<div class="lead-in"><div><h2 class="home-svc-heading">AI for the work<br> <em>between your tools.</em></h2></div>
-<p>We help teams stop copying information from one system to another. We map the work, build the connections and train your staff to run them. After launch, we maintain what we build.</p></div>
-<div class="practice" data-sc-in>
-<article><img src="/studio/b-plan.png" alt=""><h3><a href="/solutions/claude-team-setup/">Claude for your team ↗</a></h3><p>We set up Claude with your approved documents and teach your team to use it for three recurring tasks, from checking a policy to drafting a proposal.</p></article>
-<article><img src="/studio/b-connect.png" alt=""><h3><a href="/services/ai-automation/">Workflow automation ↗</a></h3><p>We connect your inbox, CRM and calendar so an enquiry becomes an assigned follow-up, complete with the details your team needs.</p></article>
-<article><img src="/studio/b-gears.png" alt=""><h3><a href="/services/custom-ai/">Custom software ↗</a></h3><p>When your software misses a step, we build it. For example, a review screen can bring flagged orders to a manager before they ship.</p></article>
-</div>
-<div id="assessment"><span>Which task is worth automating first?</span><a class="btn-arrow" href="/assessment/"><span class="btn-label">Find my opportunities</span><span class="btn-icon" aria-hidden="true">→</span></a></div>
-</section></div>
-<section id="industries" data-sc-act="flow"><div class="wrap space">
-<div class="industry-nav"><h2 class="home-svc-heading">AI in <em>your industry.</em></h2>
-<div id="fields" role="group" aria-label="Industry examples"><button aria-pressed="true">Home services</button><button aria-pressed="false">Clinics</button><button aria-pressed="false">Real estate</button><button aria-pressed="false">Marketing agencies</button></div></div>
-<div class="field-story"><svg class="places" aria-hidden="true" viewBox="0 0 600 200" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
-<defs>
-<linearGradient id="sky" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#25e09a" stop-opacity=".48"/><stop offset="1" stop-color="#06221b" stop-opacity="0"/></linearGradient>
-<pattern id="slats" width="7" height="5" patternUnits="userSpaceOnUse"><path d="M0 0h7" stroke="#5bcda3" opacity=".6"/></pattern>
-<pattern id="windows" width="20" height="19" patternUnits="userSpaceOnUse"><path d="M2 14V3h9v11Z" fill="#265747" stroke="none"/></pattern>
-<g id="tree"><path d="M0 0v-52m-8 15 8 9 8-10M0-12c-30 0-10-55 0-55s30 55 0 55Z" fill="#0a1915" fill-opacity=".35"/></g>
-<g id="plant"><path d="M0 0q-4-20-20-21Q-18-7 0 0Q18-8 19-23Q2-19 0 0q-12-24 0-36Q10-21 0 0Z" fill="#124432"/></g>
-<g id="van" fill="#0b1914"><path d="M0 0v-44h88l23 27 10 5V0Z"/><path d="M77-39h9l16 20H77Z" fill="#29684f"/><path d="M8-44v-6h57v6M4-50h67M59-44V0M9-12h42" /><circle cx="22" cy="0" r="10"/><circle cx="98" cy="0" r="10"/><circle cx="22" r="3"/><circle cx="98" r="3"/></g>
-</defs>
-<circle cx="391" cy="104" r="91" stroke="none" fill="url(#sky)"/>
-<g stroke="#5da18c" opacity=".7"><path d="M32 185H572M16 185h7m553 0h13M78 74h53m-16-6h44m290-11h45m-12 6h48M223 29l7 4 7-5m9 12 5 3 6-4"/></g>
-<g class="place active">
-<use href="#tree" x="123" y="184"/><use href="#tree" x="500" y="184"/>
-<path d="M161 184V94l83-61 82 61v90Z" fill="#10291f"/><path d="M244 33h142l83 61H326Z" fill="url(#slats)"/><path d="M326 94h133v90H326Z" fill="#091b14"/>
-<path d="M147 104l97-72 94 69M185 184v-56h34v56m20-56h56v34h-56zm27 0v34m-35-78h26v22h-26Zm111 100v-68h98v68" />
-<path d="M348 122h86v62h-86Z" fill="url(#slats)"/><path d="M267 130h26v30h-26Z" fill="#9afeda" stroke="none"/>
-<use href="#plant" x="467" y="184"/><use href="#van" x="72" y="174"/>
-</g>
-<g class="place">
-<use href="#tree" x="492" y="184"/><use href="#tree" x="89" y="184"/>
-<path d="M134 184V98h325v86Z" fill="#0c231b"/><path d="M145 112h300v60H145z" fill="url(#windows)"/>
-<path d="M227 184V47h138v137Z" fill="#0e211b"/><path d="M287 60h18v13h13v17h-13v13h-18V90h-13V73h13z" fill="#74fac1"/>
-<path d="M212 116h168v10H212zM251 184v-58h90v58m-45 0v-58m-6 32v9m12-9v9M128 98h337"/>
-<use href="#plant" x="146" y="184"/><use href="#plant" x="443" y="184"/>
-</g>
-<g class="place">
-<path d="M140 184V76h97v108m115 0V48h94v136" fill="#0b201a"/><path d="M148 86h80v98h-80zm215-28h73v125h-73Z" fill="url(#windows)"/>
-<path d="M223 184V27h133v157Z" fill="#102b20"/><path d="M243 27V16h86v11m-68-11V5M235 39h107v113H235Z" fill="url(#windows)"/>
-<path d="M224 63h130M224 100h130m-130 37h130m-85 47v-31h42v31m-21-31v31" />
-<use href="#tree" x="116" y="184"/><use href="#tree" x="465" y="184"/><use href="#plant" x="215" y="184"/>
-</g>
-<g class="place">
-<path d="M139 184V79h300v105Z" fill="#0c211a"/><path d="M127 79 232 37v42l106-42v42l101-42v42Z" fill="url(#slats)"/>
-<path d="M154 93h269v74H154zM223 93v74m51-74v74m73-74v74M154 112h269M174 184v-52h33v52" />
-<path d="M289 124h42v22h-42zm21 22v9m-33 0h65m17-23 16 6 12-17 25 7" stroke="#98ffcc"/>
-<use href="#tree" x="112" y="184"/><use href="#tree" x="476" y="184"/><use href="#plant" x="449" y="184"/>
-</g></svg>
-<div aria-live="polite"><h3>Turn a missed call into a booked repair.</h3><p>When a technician can’t answer, the workflow asks for the job details and postcode. Dispatch gets one callback task and confirms the visit.</p></div>
-<a id="field-action" href="/assessment/?industry=home-services">Find opportunities in home services →</a><a class="sector-link" href="/industries/home-services/">Explore home services ↗</a></div>
+<section class="wrap chapter" id="services">
+ <h2>What changes for <em>your team?</em></h2>
+ <div class="practice">
+ <article>{{approval}}<h3><a href="/solutions/appointment-recovery/">A slot opens up ↗</a></h3><p>Someone cancels and two people on your waitlist want the same slot. Reception sees who replied first and confirms one booking.</p></article>
+ <article>{{records}}<h3><a href="/services/custom-ai/">An order looks wrong ↗</a></h3><p>The email says 12 boxes. The attachment says 20. Your team sees both quantities side by side and checks with the buyer before shipping.</p></article>
+ <article>{{draft}}<h3><a href="/solutions/automated-client-reporting/">A report is due ↗</a></h3><p>Your analyst opens a draft with search clicks and site visits already lined up for the same week. They can start by explaining what changed.</p></article>
+ </div>
+</section>
+<section class="chapter contrast" id="industries"><div class="wrap feature-pair">
+ <h2>Where does work <em>get stuck?</em></h2>{{sectors}}
 </div></section>
-<div id="work" class="home-svc-section light"><section id="examples" data-sc-act="pin" data-sc-span="2.45" aria-label="How a weekly report comes together">
+</div>
+<div id="work" class="light">
+<section id="examples" data-sc-act="pin" data-sc-span="2.45" aria-label="How a weekly report comes together">
 <div class="sc-stage"><div class="wrap narrative">
 <div class="story-copy">
 
 <div class="chapters">
 <div><h2>One report.<br><em>Two to three working days.</em></h2><p>That’s how long one analyst spent preparing a report by hand. They gathered search and traffic figures from two different tools.</p></div>
-<div><h2>One draft in<br><em>under 30 seconds.</em></h2><p>We connected Search Console and Google Analytics 4 in n8n. In this implementation, the draft reached the analyst’s inbox in under 30 seconds from the trigger.</p></div>
-<div><h2>The analyst<br><em>takes it from here.</em></h2><p>The analyst checks the numbers, adds context and decides what to send to the client. That review happens after the timed run.</p></div>
+<div><h2>One draft in<br><em>under 30 seconds.</em></h2><p>We connected the two tools. Once the analyst started the workflow, a draft landed in their inbox in under 30 seconds.</p></div>
+<div><h2>The analyst<br><em>takes it from here.</em></h2><p>The analyst still checks the numbers and explains what changed for the client.</p></div>
 </div>
-<div class="still-copy"><h2>One report.<br><em>Two to three working days.</em></h2><p>An analyst spent two to three working days preparing one report. We connected Search Console and Google Analytics 4 in n8n. The draft reached their inbox in under 30 seconds from the trigger. Human review followed.</p></div>
+<div class="still-copy"><h2>One report.<br><em>Two to three working days.</em></h2><p>That’s how long one analyst spent preparing a weekly report by hand. We connected their two reporting tools. A draft now reaches their inbox in under 30 seconds, ready for them to check.</p></div>
 <a class="more" href="/case-studies/seo-reporting/">Read the case study ↗</a><div class="story-track" aria-hidden="true"><i></i><i></i><i></i></div>
 </div>
 <div class="desk" aria-hidden="true"><span class="sample-caption">Illustration with sample data</span>
@@ -106,13 +70,10 @@
 <div class="envelope"><div></div></div>
 <div class="delivered"><span>✓</span> Ready for review</div>
 </div></div></div></section>
-<section class="wrap space" id="resources" data-sc-act="flow"><h2 class="home-svc-heading">Three tasks you can <em>automate.</em></h2>
-<p>Choose a task to see how it works. Each free template includes setup notes for n8n, the tool that connects your apps.</p>
-<a class="more" href="/workflows/">Browse all 38 templates ↗</a><div class="files home-svc-grid">
+<section class="wrap chapter feature-pair" id="resources"><div><h2>Start with a <em>free workflow.</em></h2>
+<a href="/workflows/">Browse all 38 n8n templates ↗</a></div><div class="files">
 <details class="guide"><summary>Arrange a property viewing</summary><p>When a buyer replies, the workflow checks the agent’s calendar and sends a confirmation if the time is free.</p><p><b>What you’ll need</b><br>An online calendar, text messaging and a database.</p><a class="template-link" download="03-FAST-real-estate-agent.json" href="/downloads/03-FAST-real-estate-agent.json">Get the n8n template ↓</a></details>
 <details class="guide"><summary>Follow up on a roofing quote</summary><p>The workflow checks for a reply before sending a reminder. A reply goes to the roofer and stops the reminder.</p><p><b>What you’ll need</b><br>A list of quotes, text messaging and a database.</p><a class="template-link" download="04-QUOTE-roofer.json" href="/downloads/04-QUOTE-roofer.json">Get the n8n template ↓</a></details>
 <details class="guide"><summary>Summarise the day’s plumbing jobs and payments</summary><p>At the end of the day, the owner gets one text covering jobs, payments and missed calls.</p><p><b>What you’ll need</b><br>Daily records in Google Sheets and a text messaging account.</p><a class="template-link" download="10-SUMMARY-plumber.json" href="/downloads/10-SUMMARY-plumber.json">Get the n8n template ↓</a></details>
 </div></section>
-<section id="contact" class="wrap" data-sc-act="flow"><div class="home-cta-card"><div data-sc-in><h2 class="home-svc-heading">What does your team<br> <em>keep doing by hand?</em></h2><p>Walk us through it on a call. We’ll help you decide what to automate and where a person should stay involved.</p>
-<a class="btn-arrow" href="https://cal.id/a2b/" target="_blank" rel="noopener"><span class="btn-label">Talk to our team</span><span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></span></a><a class="email" href="mailto:info@a2b.services">info@a2b.services</a></div><img class="mark" src="/assets/logos/newlogo-white.png" alt=""></div></section></div>
-</main>
+</div></main>
