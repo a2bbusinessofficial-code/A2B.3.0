@@ -10,15 +10,15 @@
 - [films/render.mjs](films/render.mjs) | Local Chrome and FFmpeg renderer
 - [footer.mjs](footer.mjs) | Company profiles, email, page groups and legal links
 - [industries.mjs](industries.mjs) | Four workday examples, exceptions and pilot checks
-- [industries.test.mjs](industries.test.mjs) | Divider checks, homepage objects, task links and industry examples
+- [industries.test.mjs](industries.test.mjs) | Divider checks, homepage illustrations, task links and industry examples
 - [render-instruments.mjs](render-instruments.mjs) | Offline renderer for the five original studio models
 - [render-story.mjs](render-story.mjs) | Offline Three.js renderer for the five customer request models
 - [b-inbox.png](b-inbox.png) | Stacked envelopes, still image
 - [inbox-small.webp](inbox-small.webp) | Stacked envelope frames
 - [b-records.png](b-records.png) | Customer record and lens, still image
 - [records-small.webp](records-small.webp) | Customer record search frames
-- [b-draft.png](b-draft.png) | Pen and reply, still image
-- [draft-small.webp](draft-small.webp) | Pen writing a reply
+- [b-draft.png](b-draft.png) | Pen and job brief, still image
+- [draft-small.webp](draft-small.webp) | Pen writing a job brief
 - [b-approval.png](b-approval.png) | Approved envelope, still image
 - [approval-small.webp](approval-small.webp) | Approval seal frames
 - [b-customers.png](b-customers.png) | Customer group, still image
@@ -35,9 +35,9 @@
 - [run-small.webp](run-small.webp) | Compact frames for run
 - [services.mjs](services.mjs) | Six service choices, retry exercise, delivery stages and reporting case
 - [studio.mjs](studio.mjs) | Customer story assets, service illustrations and examples for internal pages
-- [reading.css](reading.css) | Customer story controls, desktop and phone arrows, reporting case and industry links
+- [reading.css](reading.css) | Responsive homepage examples, desktop and phone arrows, reporting case and industry links
 - [studio.css](studio.css) | Hero alignment, spacing, navigation, service layouts and motion
-- [services.test.mjs](services.test.mjs) | Five stages of one request, touch and keyboard controls, motion, service choices and retry checks
+- [services.test.mjs](services.test.mjs) | Timed examples, touch and keyboard controls, motion, service choices and retry checks
 - [solutions.mjs](solutions.mjs) | Task comparisons and shared industry navigation
 - [solutions.css](solutions.css) | Solutions layout, navigation and reduced-motion-aware animations
 - [solutions.test.mjs](solutions.test.mjs) | Keyboard, hover, touch, exception and static fallback tests
@@ -65,13 +65,13 @@
 - [claude.test.mjs](claude.test.mjs) | Chrome interaction and layout checks
 - [content.mjs](content.mjs) | Solutions, services, industries and guides
 - [workflows.mjs](workflows.mjs) | Reel copy, source mapping and export checks
-- [home.html](home.html) | One customer request in five stages, tool logos, examples, industries, reporting case and downloads
-- [home.js](home.js) | Customer story interactions, scrolling report, looping logo strip and animated models
+- [home.html](home.html) | Bookings, orders and reports, tool logos, examples, industries, reporting case and downloads
+- [home.js](home.js) | Ten-second example rotation and pause controls, scrolling report, looping logo strip and animated models
 - [site.css](site.css) | Shared layout, colours and motion fallbacks
 - [site.js](site.js) | Menu, current section, search and contact context
 - [assessment.js](assessment.js) | Browser recommendations and local report
 - [preview.mjs](preview.mjs) | Loopback preview and redirects
-- [test.mjs](test.mjs) | Crawl, downloads, footer links, story without scripts, logo motion, reporting scroll and assessment tests
+- [test.mjs](test.mjs) | Crawl, downloads, footer links, booking example without scripts, logo motion, reporting scroll and assessment tests
 - [../package.json](../package.json) | V4 commands
 - [../.gitignore](../.gitignore) | Exclude generated review files
 - [00_LOG.md](00_LOG.md) | Change log

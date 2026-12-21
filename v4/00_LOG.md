@@ -1,5 +1,9 @@
 # Website 4.0 log
 
+- 2026-12-21 | Added the approved [A to B homepage](home.html) with ten-second rotation, pause and manual controls. Updated [review steps](REVIEW.md) and [browser tests](services.test.mjs).
+
+- 2026-12-21 | Saved the previous build at `850fd85`. Revised the [homepage](home.html) to follow one sale through operations and finance, keeping the five models and animations.
+
 - 2026-12-21 | Reworked the [homepage](home.html) around one customer request and how the same team could serve more people. Rendered [five new 3D models](render-story.mjs) and added [interaction tests](services.test.mjs).
 
 - 2026-12-21 | Linked [five business outcomes](home.html) to their matching solutions. Adapted the arrow for phones and extended [browser checks](services.test.mjs).

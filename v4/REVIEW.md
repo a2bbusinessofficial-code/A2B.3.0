@@ -27,7 +27,9 @@ Run `node v4/films/render.mjs` with Chrome and FFmpeg installed to regenerate bo
 
 ## Homepage and industry examples
 
-The [homepage](http://127.0.0.1:4174/) shows how a team could serve more customers as demand grows. Read the five captions without clicking. Then select each model to follow an illustrative delivery question from a busy inbox through a reply approved by staff. Selecting the same model again or pressing Escape restores the overview. The arrow should stay in place as the text changes.
+The [homepage](http://127.0.0.1:4174/) starts on Bookings. Orders appears after 10 seconds, Reports after 20 and Bookings again after 30. The headline stays in place. Each example shows a customer request and the work ready for staff review. The reporting case further down the page describes an actual implementation.
+
+Use the pause button beside Reports to stop the rotation. Focusing or choosing a tab also pauses it. Use the left and right arrow keys to change examples, then press Play to resume. The timer stops when the example leaves the screen or the browser tab is hidden. Reduced motion starts paused. With scripts disabled the booking example remains visible.
 
 Run `node v4/render-story.mjs` from the website root to rebuild the five posters and WebP frame sheets. The [renderer](render-story.mjs) needs Chrome and the local Three.js and precision studio scripts under `scrollcraft/builds/studio/`. The site itself plays the baked frames without WebGL.
 

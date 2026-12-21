@@ -40,7 +40,7 @@ try{
    },pixels.toString('base64'))
    if(left>50||right<215)failures.push([width,path,left,right,info])
    assert.equal(await t.locator('.district').count(),0)
-   assert.equal(await t.locator('.instrument').count(),path==='/'?8:0)
+   assert.equal(await t.locator('.instrument').count(),path==='/'?3:0)
    if(path!=='/industries/'&&path!=='/')continue
    for(const [i,sector] of industries.entries()){
     const a=t.locator('.field-links a').nth(i)
