@@ -1,5 +1,9 @@
 # Website 4.0 log
 
+- 2026-12-21 | Added the [shared footer](footer.mjs) with five company profiles, contact details and direct industry links. Added [browser checks](test.mjs) for keyboard navigation and phone layouts.
+
+- 2026-12-19 | Checkpoint 5d1bb44. Added [industry examples](industries.mjs), [offline 3D renders](render-instruments.mjs) and [divider checks](industries.test.mjs). Removed the floating animation control.
+
 - 2026-12-19 | Checkpoint 8abe381. Rebuilt [Services](services.mjs) and the shared menu, centered the homepage and added [animated instruments](studio.mjs) with [layout and motion tests](services.test.mjs).
 
 - 2026-12-19 | Checkpoint dbf105c. Reworked [Solutions](solutions.mjs) around five buyer scenarios and added [navigation and motion](solutions.css) with [browser checks](solutions.test.mjs).

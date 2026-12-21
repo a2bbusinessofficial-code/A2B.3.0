@@ -1,6 +1,6 @@
 # Website 4.0 review
 
-Needs review · 19 December 2026 · Local only
+Needs review · 21 December 2026 · Local only
 
 Open [the review site](http://127.0.0.1:4174/). Run these commands in A2B.3.0. Run the tests from a second terminal while the preview is running. Rebuild after source changes. The original dev and build commands still target 3.0.
 
@@ -11,6 +11,7 @@ npm.cmd run test:v4
 node v4/pages.test.mjs
 node v4/solutions.test.mjs
 node v4/services.test.mjs
+node v4/industries.test.mjs
 node v4/claude.test.mjs
 node v4/reporting.test.mjs
 node v4/missed-calls.test.mjs
@@ -20,9 +21,13 @@ The build generates 73 pages, 38 inactive exports, an error page and separate ad
 
 ## Services and motion
 
-Choose a problem on [Services](http://127.0.0.1:4174/services/), then retry the fictional quote handoff. The exercise runs locally. Check the homepage cut and centered tools line in full screen. Use the pause control to stop the gears or turn on reduced motion in the operating system. The pause preference stays in the current tab.
+Choose a problem on [Services](http://127.0.0.1:4174/services/), then retry the fictional quote handoff. The exercise runs locally. Check that the left edge stays dark down to the bottom of the screen and the tools line sits inside the white wedge. The system reduced motion setting switches the animated instruments to still renders.
+
+On [Industries](http://127.0.0.1:4174/industries/), follow each example through its exception and inspect the matching assessment link on the industry page. Run `node v4/render-instruments.mjs` only when the original studio models change. It uses local Chromium to create the two sizes of WebP frame sheets. The regular build copies those files.
 
 ## People and navigation
+
+- Check the [Industries footer](http://127.0.0.1:4174/industries/#footer) on desktop and phone. The [profile links](footer.mjs) come from the previous [Find Us page](../find-us/index.html). Confirm all five destinations and the booking calendar before release.
 
 - Open [About](http://127.0.0.1:4174/about/). Names, founding date and photos come from the [earlier site](https://a2b-3-0.pages.dev/about/). Check the public responsibilities with the founders before release. The old leadership titles differ from the internal working agreement.
 - Try the comparison on [Solutions](http://127.0.0.1:4174/solutions/), [Services](http://127.0.0.1:4174/services/) and [Industries](http://127.0.0.1:4174/industries/). Phones use a native select. Confirm the light theme under a dark system setting and scroll through the unpinned report on a phone.

@@ -2,6 +2,7 @@ import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {readFileSync,existsSync} from 'node:fs'
 import {workflows} from './workflows.mjs'
+import {socials} from './footer.mjs'
 const base='http://127.0.0.1:4174'
 const paths=[...readFileSync('dist-v4/sitemap.xml','utf8').matchAll(/<loc>(.*?)<\/loc>/g)].map(x=>new URL(x[1]).pathname)
 const titles=new Set(),descriptions=new Set(),issues=[]
@@ -11,6 +12,11 @@ for(const path of paths){
  const html=await res.text()
  assert.doesNotMatch(html, /class="[^"]*\b(?:eyebrow|home-svc-label|small-label)\b/,path)
  assert.equal(html.match(/<h1\b/g)?.length,1,path)
+ const footer=html.match(/<footer\b[^>]*>([\s\S]*?)<\/footer>/)?.[1]
+ assert.ok(footer?.includes('href="mailto:info@a2b.services"'),path)
+ for(const [name,url] of socials){
+  assert.ok(footer.includes(`href="${url}"`)&&footer.includes(`aria-label="A2B on ${name} (`),path+' '+name)
+ }
  assert.ok(html.includes('rel="canonical" href="https://a2b.services'+path+'"'),path)
  for(const [set,re] of [[titles,/<title>(.*?)<\/title>/],[descriptions,/name="description" content="([^"]+)"/]]){
   const value=html.match(re)[1]
@@ -45,6 +51,10 @@ try{
  const at=async w=>{
   await t.setViewportSize({width:w,height:w<500?780:920})
   await t.evaluate(()=>document.fonts.ready)
+  assert.equal(await t.locator('.foot-grid>nav a:visible').count(),16,t.url()+' footer at '+w)
+  assert.ok(await t.locator('.profiles a').evaluateAll(links=>links.length===5&&links.every(a=>
+   a.offsetWidth>=44&&a.offsetHeight>=44&&a.target==='_blank'&&a.relList.contains('noopener')
+  )),t.url()+' social links at '+w)
   const over=await t.evaluate(()=>[...document.querySelectorAll('header a,header button,h1,h2,h3,.lead p,.btn-arrow,.slice,.directory a,.walk,footer a')].filter(el=>el.offsetWidth&&el.getBoundingClientRect().right>innerWidth+2).map(el=>el.innerText.slice(0,40)))
   if(over.length||await t.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))issues.push([t.url(),w,...over])
  }
@@ -53,6 +63,12 @@ try{
   for(const w of [320,390,768,1024,1181,1280,1440])await at(w)
  }
  console.log('Responsive sample',issues.slice(0,10))
+ await go('/industries/')
+ await t.locator('.foot-base a[href="#top"]').press('Enter')
+ await t.waitForFunction(()=>location.hash==='#top'&&scrollY===0)
+ await t.locator('.foot-grid a[href="/industries/clinics/"]').press('Enter')
+ await t.waitForURL('**/industries/clinics/')
+ assert.equal(await t.locator('.foot-grid a[aria-current="page"]').getAttribute('href'),'/industries/clinics/')
  await go('/')
  await at(390)
  await click('.open-nav')

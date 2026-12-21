@@ -1,10 +1,24 @@
 # Website 4.0 source
 
 - [REVIEW.md](REVIEW.md) | Review steps and legacy URL inventory
+- [footer.mjs](footer.mjs) | Company profiles, email, page groups and legal links
+- [industries.mjs](industries.mjs) | Industry scenarios, pilot checks and animated streetscape
+- [industries.test.mjs](industries.test.mjs) | Hero edge pixel checks, hover, touch and industry scenarios
+- [render-instruments.mjs](render-instruments.mjs) | Offline renderer for the five original studio models
+- [discover.webp](discover.webp) | Full-size frames for discover
+- [discover-small.webp](discover-small.webp) | Compact frames for discover
+- [plan.webp](plan.webp) | Full-size frames for plan
+- [plan-small.webp](plan-small.webp) | Compact frames for plan
+- [gears.webp](gears.webp) | Full-size frames for gears
+- [gears-small.webp](gears-small.webp) | Compact frames for gears
+- [connect.webp](connect.webp) | Full-size frames for connect
+- [connect-small.webp](connect-small.webp) | Compact frames for connect
+- [run.webp](run.webp) | Full-size frames for run
+- [run-small.webp](run-small.webp) | Compact frames for run
 - [services.mjs](services.mjs) | Six service choices, retry exercise, delivery stages and reporting case
-- [studio.mjs](studio.mjs) | Meshing SVG gears and animated studio instruments
+- [studio.mjs](studio.mjs) | Animated studio instruments and static fallbacks
 - [studio.css](studio.css) | Hero alignment, spacing, navigation, service layouts and motion
-- [services.test.mjs](services.test.mjs) | Fold position, gear motion, pause, mobile tasks and retry checks
+- [services.test.mjs](services.test.mjs) | Fold position, gear motion, reduced motion, mobile tasks and retry checks
 - [solutions.mjs](solutions.mjs) | Task comparisons, shared industry navigation and callback illustration
 - [solutions.css](solutions.css) | Solutions layout, navigation and reduced-motion-aware animations
 - [solutions.test.mjs](solutions.test.mjs) | Keyboard, hover, touch, exception and static fallback tests
@@ -38,7 +52,7 @@
 - [site.js](site.js) | Menu, current section, search and contact context
 - [assessment.js](assessment.js) | Browser recommendations and local report
 - [preview.mjs](preview.mjs) | Loopback preview and redirects
-- [test.mjs](test.mjs) | Crawl, downloads and browser tests
+- [test.mjs](test.mjs) | Crawl, downloads, footer links and browser tests
 - [../package.json](../package.json) | V4 commands
 - [../.gitignore](../.gitignore) | Exclude generated review files
 - [00_LOG.md](00_LOG.md) | Change log

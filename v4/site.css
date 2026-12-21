@@ -31,8 +31,7 @@ header.topbar{height:clamp(78px,10.5svh,100px);display:flex;align-items:center;g
 #drawer::backdrop{background:#000b}
 #drawer button{float:right;font-size:28px;min-width:44px}
 #drawer a,.end a:not(.brand),.reading>a{display:flex;align-items:center;min-height:44px;font:450 16px Inter}
-.end{padding:80px 0;background:#0a0a0a;color:white}
-.end .wrap{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:30px;align-items:start}
+.end{padding:72px 0 22px;background:#0a0a0a;color:white}
 .end a:hover,.topbar a:not(.btn-arrow):hover,.sector-link:hover{color:var(--highlight)}
 .more,.sector-link,#field-action,#questions a{display:inline-flex;align-items:center;min-height:44px;font:550 16px Inter;color:var(--green);margin-right:18px}
 .sector-link,.lead .more{color:white}
@@ -86,9 +85,6 @@ header.topbar{height:clamp(78px,10.5svh,100px);display:flex;align-items:center;g
  .topbar button{width:38px}
  .inside .topbar .talk .btn-label{font-size:0}
  .inside .topbar .talk .btn-label:before{content:'Talk to us';font-size:12px}
- .end .wrap{grid-template-columns:1fr 1fr;gap:22px}
- .end .brand{grid-column:1/-1}
- .end a:not(.brand){font-size:14px}
  .lead,.slice,.example,.directory a{grid-template-columns:1fr;gap:18px}
  .lead{position:relative;padding-block:46px 104px}
  .lead .tool{width:76px;position:absolute;right:0;bottom:84px}
@@ -140,8 +136,3 @@ header.topbar{height:clamp(78px,10.5svh,100px);display:flex;align-items:center;g
 .reading .byline{margin-bottom:32px;font-size:16px}
 #questions .progress-count{margin:-12px 0 24px;font-size:16px}
 .topbar nav a[aria-current],#drawer a[aria-current],.end a[aria-current]{color:var(--highlight)}
-@media(max-width:760px){
- .end .wrap>div:last-child{grid-column:1/-1;border-top:1px solid #ffffff30;display:flex;flex-wrap:wrap;column-gap:22px;padding-top:16px}
- .end .wrap>div:last-child a:last-child{margin-left:auto}
- .end{padding:56px 0}
-}

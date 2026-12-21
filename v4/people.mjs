@@ -1,5 +1,4 @@
-import {instrument} from './studio.mjs'
-import {offers,services,industries} from './content.mjs'
+import {services,industries} from './content.mjs'
 const team=[
  ['Rahul V K','rahul1','Client conversations','Rahul works with you to identify where time goes and what would make a project worth doing.'],
  ['Aman Xavier','aman1','Project delivery','Aman turns the agreed scope into a delivery plan and keeps the team working to it.'],
@@ -18,14 +17,6 @@ export function about(more,seo){
  <section class="proof"><h2>What stays with <em>your team?</em></h2><div><p>Take a weekly client report. One analyst spent two to three working days collecting figures and preparing the report by hand.</p><p>We connected Search Console and Google Analytics 4. In that project, the draft reached the analyst’s inbox less than 30 seconds after the workflow started. The analyst still had to check the numbers and explain what changed.</p>${more(seo,'Read the reporting case')}</div></section>`
 }
 
-const needs=['I’m unsure where to start','We copy data between tools','We need answers from documents','Staff use different versions','Our software misses a step','Something keeps breaking']
-export function chooser(items,more){
- const fields=items===industries
- const choices=items.map((o,i)=>[fields?o.title:needs[i],o.input,o.output])
- return `<section class="picker" id="choose"><div><h2>${fields?'Follow a <em>working day</em>':'What needs <em>fixing?</em>'}</h2>
- <div class="choose-list" hidden>${choices.map(([t])=>`<button>${t}<span aria-hidden="true">↗</span></button>`).join('')}</div></div>
- <div aria-live="polite">${items.map((o,i)=>`<article>${instrument((fields?offers[o.offer]:o).art)}<h3>${choices[i][1]}</h3><p>${choices[i][2]}</p>${more(o.path,o.title)}</article>`).join('')}</div></section>`
-}
 const routes=[
  ['Follow a quote','Check who owns it','Test a reminder','Did the next three quotes get a reply?'],
  ['Read the enquiry','Match the CRM record','Assign one owner','Does a repeated email create a second task?'],
@@ -38,14 +29,15 @@ export function route(s){
  const [a,b,c,question]=routes[services.indexOf(s)]
  return `<section class="route"><h2>What we’d <em>test first</em></h2><ol>${[a,b,c].map(x=>`<li>${x}</li>`).join('')}</ol><p>${question}</p></section>`
 }
-export function closing(path,opts,action){
+export function closing(path,opts,action,cal){
  let [heading,em,href,label]=path==='/about/'?['Talk to','our team','/contact/','Get in touch']:
  opts.reel?['Need help','setting it up?','/contact/?reel='+opts.reel.id,'Discuss template '+opts.reel.id]:
  opts.pilot?['Plan a','small pilot','/contact/?topic='+opts.pilot.slug,'Discuss this pilot']:
  path==='/assessment/'?['Talk through','your shortlist','/contact/','Get in touch']:
- path.startsWith('/industries/')||path==='/solutions/'?['Which task is','worth changing?','/assessment/','Find my opportunities']:
+ industries.some(o=>o.path===path)?['What would help','your team?', '/assessment/?industry='+industries.find(o=>o.path===path).slug,'Find my opportunities']:
+ path==='/industries/'||path==='/solutions/'?['Which task is','worth changing?','/assessment/','Find my opportunities']:
  path.startsWith('/services/')?['Walk us through','your workflow','/contact/','Discuss your project']:
  ['Where does your team','lose time?','/contact/','Talk to our team']
  if(path==='/contact/'||path.startsWith('/legal/')||path==='404.html')return ''
- return `<section class="invitation"><h2>${heading} <em>${em}</em></h2><div>${action(href,label)}<a href="mailto:info@a2b.services">info@a2b.services ↗</a></div></section>`
+ return `<section class="invitation"><h2>${heading} <em>${em}</em></h2><div>${action(href,label)}<a href="${cal}">Book a call <span aria-hidden="true">↗</span></a></div></section>`
 }

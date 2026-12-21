@@ -78,42 +78,62 @@ document.addEventListener('keydown',e=>{
 })
 matchMedia('(max-width:1180px)').addEventListener('change',()=>reveal(false))
 
-const motionButton=select('.motion-toggle')
-const motionHost=select('#home')||select('.opening')
-// The homepage hero creates an isolated stacking context. Keep the desktop
-// control outside it so the following section cannot intercept pointer events.
-const smallScreen=matchMedia('(max-width:800px)')
-function placeControl(){
- const parent=smallScreen.matches&&motionHost?motionHost:document.body
- parent.append(motionButton)
+// Reuse decoded studio frames across every instance of a model. A poster stays
+// visible until the first frame is ready, including when reduced motion is on.
+const motionPreference=matchMedia('(prefers-reduced-motion: reduce)')
+const sheets=new Map()
+const sizeSuffix=document.body.classList.contains('journey')?'-small':''
+const activeArt=new Set()
+const speeds={discover:4200,plan:3500,gears:2900,connect:3800,run:3000}
+let ticker=0
+function updateArt(){
+ clearInterval(ticker)
+ ticker=0
+ if(document.hidden||motionPreference.matches||!activeArt.size)return
+ for(const el of activeArt){
+  const name=el.dataset.motion
+  if(sheets.has(name))continue
+  const img=new Image()
+  img.decoding='async'
+  img.src='/studio/'+name+sizeSuffix+'.webp'
+  sheets.set(name,img)
+ }
+ ticker=setInterval(()=>{
+  const now=performance.now()
+  for(const el of activeArt){
+   const name=el.dataset.motion
+   const sheet=sheets.get(name)
+   if(!sheet?.naturalWidth||!sheet.complete)continue
+   const frame=Math.floor(now*64/speeds[name])%64
+   if(el.lastFrame===frame)continue
+   const canvas=el.querySelector('canvas')
+   const size=sheet.naturalWidth/8
+   if(canvas.width!==size)canvas.width=canvas.height=size
+   const ctx=canvas.getContext('2d')
+   ctx.globalCompositeOperation='copy'
+   ctx.drawImage(sheet,frame%8*size,Math.floor(frame/8)*size,size,size,0,0,size,size)
+   canvas.hidden=false
+   el.querySelector('img').hidden=true
+   el.lastFrame=frame
+  }
+ },40)
 }
-smallScreen.addEventListener('change',placeControl)
-placeControl()
-const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
-const motionAreas=document.querySelectorAll('.kinetic,.edition .places,.call-flow,.edition .object,.setup-hero,.ribbons')
-const visibleMotion=new Set()
-function syncMotion(){
- motionButton.hidden=!visibleMotion.size||reducedMotion.matches
-}
-const watchMotion=new IntersectionObserver(entries=>{
+const artObserver=new IntersectionObserver(entries=>{
  for(const {target,isIntersecting} of entries){
   target.classList.toggle('offstage',!isIntersecting)
-  if(isIntersecting)visibleMotion.add(target)
-  else visibleMotion.delete(target)
+  if(!target.dataset.motion)continue
+  if(isIntersecting)activeArt.add(target)
+  else activeArt.delete(target)
  }
- syncMotion()
+ updateArt()
 })
-motionAreas.forEach(element=>watchMotion.observe(element))
-reducedMotion.addEventListener('change',syncMotion)
-function setMotion(paused){
- document.documentElement.classList.toggle('paused',paused)
- motionButton.textContent=paused?'▶':'Ⅱ'
- motionButton.title=paused?'Play animations':'Pause animations'
- motionButton.setAttribute('aria-label',motionButton.title)
-}
-try{setMotion(sessionStorage.getItem('a2b-paused')==='yes')}catch{setMotion(false)}
-motionButton.onclick=()=>{
- const paused=!document.documentElement.classList.contains('paused')
- setMotion(paused)
- try{sessionStorage.setItem('a2b-paused',paused?'yes':'no')}catch{}
-}
+document.querySelectorAll('.kinetic,.places,.call-flow,.edition .object,.setup-hero,.ribbons,.district').forEach(el=>artObserver.observe(el))
+motionPreference.addEventListener('change',()=>{
+ for(const el of document.querySelectorAll('[data-motion]')){
+  el.querySelector('canvas').hidden=true
+  el.querySelector('img').hidden=false
+  el.lastFrame=-1
+ }
+ updateArt()
+})
+document.addEventListener('visibilitychange',updateArt)

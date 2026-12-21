@@ -1,6 +1,6 @@
 /* One baseline for the hero cut, with space to grow for long text. */
 @media screen{
- :root{--cut:clamp(32px,4vw,60px);--edge:14px;--bar:clamp(78px,10.5svh,100px)}
+ :root{--cut:clamp(32px,4vw,60px);--edge:0px;--bar:clamp(78px,10.5svh,100px)}
  .journey #home{min-height:calc(100svh - var(--edge) - var(--cut))}
  .journey #home .hero{margin-block:auto;padding-block:clamp(22px,3svh,48px)}
  .journey #home:before{bottom:calc(-1 * var(--cut) - 1px)}
@@ -53,30 +53,15 @@
 #drawer details a:after{margin-left:auto}
 /* Studio illustrations */
 .kinetic{display:block;position:relative;width:100%;aspect-ratio:1}
-.machine{overflow:visible;filter:drop-shadow(2px 3px 0 #364d4c) drop-shadow(2px 3px 0 #1c3130) drop-shadow(0 14px 14px #0004)}
 .instrument>svg,.instrument>img,.render .instrument>img,.journey .visual .instrument>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:none;animation:none;filter:none}
 .render>.kinetic{width:84%;max-width:392px;margin:auto}
 .picker .kinetic{width:136px}
 .journey .object .kinetic{width:100%;height:100%}
-.journey .object .machine{width:88%;margin-inline:auto}
 .walk-art{display:block;width:23%;flex:none}
 .journey #home .walk-row .walk-art img{width:100%;height:100%}
-.motion-toggle{position:fixed;z-index:9;right:14px;bottom:16px;width:42px;height:42px;border-radius:50%;border:1px solid #95cbb65c;background:#071b15ed;color:#89ffc9;font:500 15px Inter;display:grid;place-items:center}
-.motion-toggle:hover{color:white;text-decoration:none}
 .offstage,.offstage *,.paused *{animation-play-state:paused!important}
-.paused :is(.incoming,.assigned,.assigned span,.wire path,.blueprint span,.diary span,.quote span,.timer span){animation:none!important}
-@keyframes mesh{to{transform:rotate(360deg)}}
-@keyframes scan{0%,100%{transform:translateY(-36px) scaleX(.77)}50%{transform:translateY(40px)}}
-@keyframes signal{to{stroke-dashoffset:-80}}
-@keyframes trace{to{stroke-dashoffset:-215}}
 @keyframes blink{0%,100%{opacity:.4}45%,72%{opacity:1}}
 @media(prefers-reduced-motion:no-preference){
- .driver{animation:mesh 18s linear infinite}
- .pinion{animation:mesh 12s linear infinite reverse}
- .scan{transform-origin:144px 150px;animation:scan 3.5s ease-in-out infinite}
- .route-line{stroke-dasharray:22 193;animation:trace 3.6s linear infinite}
- .link-bits path{animation:signal 1.8s linear infinite}
- .ring{transform-origin:192px 192px;animation:mesh 6s linear infinite}
  .blueprint span:before{animation:blink 2.8s ease-in-out infinite}
  .blueprint span:nth-of-type(2):before{animation-delay:.55s}
  .blueprint span:nth-of-type(3):before{animation-delay:1.1s}
@@ -97,7 +82,6 @@
  .edition .lead:has(.render) .kinetic{width:100%}
  .edition .lead:has(.render) .instrument img{height:100%;width:100%;max-height:none}
 }
-@media print{.motion-toggle{display:none!important}}
 
 .service-picker article{justify-content:center;align-items:stretch}
 .service-picker article h3{margin-top:0;font-size:clamp(29px,2.5vw,38px)}
@@ -130,15 +114,11 @@
 
 .journey .practice .kinetic{width:68px;height:68px;margin-bottom:20px}
 .journey .practice .instrument img{height:100%;width:100%;margin:0;transform:none}
-.journey .practice .machine{filter:drop-shadow(1px 2px 0 #315347)}
 @media(max-width:760px){
  .journey .practice .kinetic{width:50px;height:50px;grid-row:1/3;margin:0}
 }
 @media(max-width:800px){
- .opening:has(>.motion-toggle){position:relative}
- .opening>.motion-toggle,#home>.motion-toggle{position:absolute;right:12px;bottom:calc(var(--cut) + 8px)}
- #home>.motion-toggle{bottom:4px;right:6px}
- .journey #home .hero{padding-bottom:44px}
+ .journey #home .hero{padding-bottom:18px}
  .edition .lead:has(.render){gap:26px}
  .edition .lead:has(.render) .btn-arrow{margin-bottom:0}
 }
@@ -155,4 +135,95 @@
 }
 @media(min-width:801px) and (max-width:1080px){
  .journey #home .visual{height:clamp(230px,39svh,345px)}
+}
+
+/* The midpoint ramp starts exactly at the viewport baseline. */
+@media screen{
+ :root{--edge:-.5px}
+ .journey #home{min-height:calc(100dvh - var(--cut) - var(--edge))}
+ .journey #home + .home-svc-section .connect-line{position:absolute;inset:0 0 auto 54%;width:46%;height:var(--cut);padding:0 2%;margin:0;display:flex;align-items:center;justify-content:center;gap:.26em;text-align:center;font-size:clamp(14px,1.42vw,24px);line-height:1.12;white-space:nowrap}
+ .journey #home + .home-svc-section .tool-showcase{padding-top:clamp(22px,2.4vw,42px)}
+ .edition .lead,.setup .setup-hero{min-height:calc(100dvh - var(--bar) - var(--edge))}
+ .instrument canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
+ .instrument canvas[hidden],.instrument img[hidden]{display:none!important}
+ .journey .visual .object .instrument img,.journey .visual .object:hover .instrument img{transform:none}
+ .journey .visual .object .instrument{isolation:isolate}
+ .journey .visual .object{overflow:visible}
+ .journey .visual .object:has(.gears){z-index:1}
+ .journey .practice .instrument{margin-inline-start:0}
+ .offstage *{animation-play-state:paused!important}
+}
+@media screen and (max-width:960px){
+ :root{--cut:52px}
+ .journey #home + .home-svc-section .connect-line{flex-direction:column;gap:0;font-size:clamp(12px,1.9vw,17px);padding:0}
+ .journey #home + .home-svc-section .connect-line em{font-size:1.22em}
+}
+@media screen and (max-width:800px){
+ :root{--bar:70px}
+ .edition .lead,.setup .setup-hero{align-content:center}
+ .setup .setup-hero{display:flex;flex-direction:column;justify-content:center;align-items:stretch}
+ .edition .lead:has(.render) .kinetic{max-height:35dvh;width:min(100%,35dvh)}
+ .edition .lead{padding-block:clamp(22px,4dvh,40px) calc(var(--cut) + 30px)}
+}
+@media screen and (min-width:761px) and (max-width:800px){:root{--bar:clamp(78px,10.5svh,100px)}}
+@media screen and (max-width:540px){
+ .journey #home + .home-svc-section .connect-line{font-size:clamp(12px,3.5vw,16px);white-space:normal;line-height:1.09;text-wrap:balance}
+ .journey #home + .home-svc-section .connect-line em{font-size:1.1em;white-space:nowrap}
+ :root{--cut:62px}
+}
+@media screen and (max-width:760px) and (max-height:760px){
+ .journey #home .hero{padding:20px 0 10px}
+ .journey #home .intro h1{font-size:clamp(32px,9.6vw,44px)}
+ .journey #home .intro p{margin-top:14px;font-size:17px}
+ .journey #home .walk{margin-top:20px;padding-block:15px 12px}
+ .journey #home .walk-row{min-height:130px}
+}
+@media (prefers-reduced-motion:no-preference){
+ .instrument{transition:translate .3s cubic-bezier(.2,.72,.27,1),scale .35s cubic-bezier(.17,.85,.35,1.4),filter .3s}
+ .journey .visual figure:hover .instrument,.render:hover .instrument,.practice article:hover .instrument,.walk-art:active .instrument{translate:0 -6%;scale:1.13;filter:drop-shadow(0 14px 14px #00d67b38)}
+}
+
+
+.district{width:100%;display:block;overflow:visible}
+.edition .lead:has(.district){grid-template-columns:45% 51%}
+.sectors article{padding:clamp(24px,3vw,48px);align-items:stretch}
+.sectors h3{margin:0 0 24px}
+.sectors h2+p{margin-top:22px}
+.record{padding-left:22px;border-left:1px solid #60e2ae}
+.record p{position:relative}
+.record p:before{content:"";position:absolute;top:.55em;left:-27px;width:9px;height:9px;border-radius:50%;background:#61e8b5}
+.record p+p{margin-top:18px}
+.record time{color:#80efbb;font-weight:650;margin-right:5px}
+.sectors details{margin-top:18px;border-color:#ffffff40}
+.sectors summary:after{color:var(--highlight)}
+@media(max-width:800px){
+ .edition .lead:has(.district){grid-template-columns:1fr}
+ .district{width:100%}
+}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes commute{0%{transform:translateX(-270px)}30%,39%{transform:translateX(90px)}100%{transform:translateX(1220px)}}
+ .district .street-van{animation:commute 13s linear infinite;animation-delay:-5s}
+ .district{overflow:hidden}
+ .district .lit rect,.district .building path[fill="#9afeda"]{animation:blink 4s ease-in-out infinite}
+ .sectors article:not([hidden]) .record p{animation:arrive-task .4s ease-out backwards}
+ .sectors .record p+p{animation-delay:.24s}
+ .edition .places .active use[href="#van"]{animation:approach 8s ease-in-out infinite}
+ @keyframes approach{0%,100%{opacity:0;transform:translateX(-80px)}18%,65%{opacity:1;transform:translateX(0)}95%{opacity:0;transform:translateX(135px)}}
+ .edition .places .active path[stroke="#98ffcc"]{stroke-dasharray:420;animation:plot-trend 6s ease-in-out infinite}
+ @keyframes plot-trend{0%{stroke-dashoffset:420}65%,100%{stroke-dashoffset:0}}
+}
+
+
+@media screen and (max-width:800px){
+ .setup .setup-hero{row-gap:18px;padding-block:28px calc(var(--cut) + 16px)}
+ .setup .setup-hero>svg{margin-top:0;max-height:34dvh}
+}
+@media screen and (max-width:540px) and (max-height:790px){
+ .edition .lead,.setup .setup-hero{padding-block:18px calc(var(--cut) + 12px);row-gap:16px}
+ .edition .lead h1{font-size:clamp(32px,9.2vw,42px);margin-bottom:16px}
+ .edition .lead p,.setup .setup-hero p{font-size:17px;line-height:1.4}
+ .edition .lead p{margin-bottom:20px}
+ .edition .lead .call-flow{font-size:13px;padding-block:4px}
+ .setup .setup-hero>svg{max-height:28dvh}
+ .setup .setup-hero p{margin-top:12px}
 }

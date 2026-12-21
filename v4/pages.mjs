@@ -7,7 +7,7 @@ export function hero(path,title){
  const heads={
  '/solutions/':'Which task should you|automate?',
  '/services/':'How we work|with your team',
- '/industries/':'Where does the work|slow down?',
+ '/industries/':'How AI fits|your industry',
  '/workflows/':'Free n8n|templates',
  '/assessment/':'Find my|opportunities',
  '/contact/':'What does your team keep doing|by hand?',
