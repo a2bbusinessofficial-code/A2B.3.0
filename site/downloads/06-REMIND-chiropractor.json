@@ -1,0 +1,653 @@
+{
+  "name": "06 REMIND chiropractor",
+  "active": false,
+  "nodes": [
+    {
+      "id": "setup",
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -710
+      ],
+      "parameters": {
+        "content": "## Setup | 06-REMIND-chiropractor\n1. Create **Appointments** with headers\n`id, phone, date, time, status, sms_ok, reschedule_url, sent_for, reply, call_list`\nUse one row per booking. Example input: A1, +15550101234, 2026-12-18, 14:30, booked, yes, a private HTTPS link for changing this booking. Leave the last three blank. Use a new ID for a changed booking. Keep status and SMS consent current.\n2. Connect Twilio and replace From on both texts. Use a dedicated number. Have a trusted relay verify Twilio signatures and destination, acknowledge Twilio with empty TwiML and forward From and Body by POST to the production reply URL with the Header Auth credential you configure. Handle opt-outs upstream.\n3. At 10 am the workflow texts tomorrow's bookings. At 5 pm filter call_list for **call** and status for **booked**. Late C or R clears the flag. R sends a link, it does not cancel a booking. Sync changes from your scheduler. Review shared numbers and unclear replies manually. Replies match tomorrow only.\n\nSet the workflow timezone (default America/New_York). Use plain text cells, unique IDs and local dates. Connect every Sheets node to the same spreadsheet. Keep the mapped columns. Test with dummy rows before publishing. Run one execution at a time. Check provider logs before retrying a failed write.",
+        "width": 980,
+        "height": 650,
+        "color": 5
+      }
+    },
+    {
+      "id": "10 am reminders",
+      "name": "10 am reminders",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 10 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "Read tomorrow",
+      "name": "Read tomorrow",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Appointments",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "Prepare reminders",
+      "name": "Prepare reminders",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json).filter(r => r.id);\nconst today = $now.startOf('day');\nconst clean = x => String(x ?? '').trim();\nconst smsOK = r => clean(r.sms_ok).toLowerCase() === 'yes' && /^\\+[1-9]\\d{7,14}$/.test(clean(r.phone));\nconst date = today.plus({days:1}).toISODate();\nconst booked = rows.filter(r => r.date === date && r.status === 'booked' && !clean(r.reply));\nreturn booked.filter(r => smsOK(r) && !r.sent_for && r.time).map(r => ({json:{\n id:r.id, phone:clean(r.phone), sent_for:date,\n message:'Your appointment is tomorrow at '+r.time+'. Reply C to confirm or R to reschedule.'\n}}));"
+      }
+    },
+    {
+      "id": "Text reminder",
+      "name": "Text reminder",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "from": "+15550100000",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "Log reminder",
+      "name": "Log reminder",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Appointments",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('Prepare reminders').all()[$itemIndex].json.id }}",
+            "sent_for": "={{ $('Prepare reminders').all()[$itemIndex].json.sent_for }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sent_for",
+              "displayName": "sent_for",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "chiro-reply-06",
+      "name": "Incoming reply",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        380
+      ],
+      "parameters": {
+        "path": "chiro-reply-06",
+        "httpMethod": "POST",
+        "options": {
+          "noResponseBody": true
+        },
+        "authentication": "headerAuth",
+        "responseMode": "onReceived"
+      },
+      "webhookId": "43a86ee0-a346-4879-8e2b-e9f96f681f39"
+    },
+    {
+      "id": "Find bookings",
+      "name": "Find bookings",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        380
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Appointments",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "Match reply",
+      "name": "Match reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        380
+      ],
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json).filter(r => r.id);\nconst today = $now.startOf('day');\nconst clean = x => String(x ?? '').trim();\nconst smsOK = r => clean(r.sms_ok).toLowerCase() === 'yes' && /^\\+[1-9]\\d{7,14}$/.test(clean(r.phone));\nconst date = today.plus({days:1}).toISODate();\nconst booked = rows.filter(r => r.date === date && r.status === 'booked' && !clean(r.reply));\nconst b = $('Incoming reply').first().json.body || {};\nconst reply = clean(b.Body).toUpperCase();\nconst matches = booked.filter(r => r.sent_for === date && clean(r.phone) === clean(b.From));\nif (!['C','R'].includes(reply) || matches.length !== 1) return [];\nconst r = matches[0];\nif (reply === 'R' && (!smsOK(r) || !/^https:\\/\\/\\S+$/.test(clean(r.reschedule_url)))) return [];\nreturn [{json:{id:r.id,reply,call_list:'',phone:clean(r.phone),message:'Pick a new time here: '+r.reschedule_url}}];"
+      }
+    },
+    {
+      "id": "Reschedule?",
+      "name": "Reschedule?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        380
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "Reschedule?",
+              "leftValue": "={{ $json.reply === 'R' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "Send booking link",
+      "name": "Send booking link",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        960,
+        280
+      ],
+      "parameters": {
+        "from": "+15550100000",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "Log reschedule",
+      "name": "Log reschedule",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1200,
+        280
+      ],
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Appointments",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('Match reply').all()[$itemIndex].json.id }}",
+            "reply": "={{ $('Match reply').all()[$itemIndex].json.reply }}",
+            "call_list": "={{ $('Match reply').all()[$itemIndex].json.call_list }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reply",
+              "displayName": "reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "call_list",
+              "displayName": "call_list",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "Record confirmation",
+      "name": "Record confirmation",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        960,
+        500
+      ],
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Appointments",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $json.id }}",
+            "reply": "={{ $json.reply }}",
+            "call_list": "={{ $json.call_list }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reply",
+              "displayName": "reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "call_list",
+              "displayName": "call_list",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "5 pm call list",
+      "name": "5 pm call list",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        760
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 17 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "Check responses",
+      "name": "Check responses",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        760
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Appointments",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "Still waiting",
+      "name": "Still waiting",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        760
+      ],
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json).filter(r => r.id);\nconst today = $now.startOf('day');\nconst clean = x => String(x ?? '').trim();\nconst smsOK = r => clean(r.sms_ok).toLowerCase() === 'yes' && /^\\+[1-9]\\d{7,14}$/.test(clean(r.phone));\nconst date = today.plus({days:1}).toISODate();\nconst booked = rows.filter(r => r.date === date && r.status === 'booked' && !clean(r.reply));\nreturn booked.filter(r => r.sent_for === date && !r.call_list).map(r => ({json:{id:r.id,call_list:'call'}}));"
+      }
+    },
+    {
+      "id": "Flag front desk calls",
+      "name": "Flag front desk calls",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        760
+      ],
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Appointments",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $json.id }}",
+            "call_list": "={{ $json.call_list }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "call_list",
+              "displayName": "call_list",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "10 am reminders": {
+      "main": [
+        [
+          {
+            "node": "Read tomorrow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read tomorrow": {
+      "main": [
+        [
+          {
+            "node": "Prepare reminders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare reminders": {
+      "main": [
+        [
+          {
+            "node": "Text reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text reminder": {
+      "main": [
+        [
+          {
+            "node": "Log reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Incoming reply": {
+      "main": [
+        [
+          {
+            "node": "Find bookings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find bookings": {
+      "main": [
+        [
+          {
+            "node": "Match reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match reply": {
+      "main": [
+        [
+          {
+            "node": "Reschedule?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reschedule?": {
+      "main": [
+        [
+          {
+            "node": "Send booking link",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send booking link": {
+      "main": [
+        [
+          {
+            "node": "Log reschedule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5 pm call list": {
+      "main": [
+        [
+          {
+            "node": "Check responses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check responses": {
+      "main": [
+        [
+          {
+            "node": "Still waiting",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Still waiting": {
+      "main": [
+        [
+          {
+            "node": "Flag front desk calls",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

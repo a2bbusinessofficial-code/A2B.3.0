@@ -1,0 +1,128 @@
+{
+  "name": "26 REMIND physio",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Setup",
+      "id": "ebca56c5-305d-4a15-a9ef-e2bc2c5de526",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -940
+      ],
+      "parameters": {
+        "content": "## Setup | 26-REMIND-physio\nSync one row per scheduled session. Use an opaque ID, the clinician's approved exercise instruction for tonight, its video and a private change link scoped to this appointment. Confirm permission to include the exercise by SMS. Keep names, diagnoses and patient details out of URLs. Limit database access and retention.\nThe workflow checks tomorrow's bookings from 6 pm through 9:55 pm local time. Set booked false on cancellation. It owns reminded_for. A changed start time qualifies for a new reminder. Review incomplete rows manually. Keep exercise and both links current and verify the booking system confirms changes.\n\nRun this once in PostgreSQL. Sync your source records before publishing. Preserve workflow columns on updates.\n```sql\nCREATE TABLE physio_sessions (\n id text PRIMARY KEY, phone text NOT NULL CHECK(phone ~ '^\\+[1-9][0-9]{7,14}$'), sms_ok boolean DEFAULT false,\n starts timestamptz NOT NULL, booked boolean NOT NULL,\n exercise text, video_url text, change_url text, reminded_for timestamptz\n);\n```\nConnect each Postgres and Twilio node. Replace From with your SMS number. Use E.164 phone numbers, timestamp offsets and current consent. Process STOP and suppress opted-out numbers upstream. Runs every five minutes. For evening messages set the workflow timezone and replace America/New_York in SQL together.\nTest one opted-in number first. Each query marks rows before sending to prevent repeats. Check execution failures and Twilio logs for unsent messages, including later rows in a failed batch. Clear the marker only for verified failures still due.",
+        "height": 850,
+        "width": 1080,
+        "color": 5
+      }
+    },
+    {
+      "name": "Every five minutes",
+      "id": "7fd48df6-6fe9-4f70-b629-6a909e12bc1a",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Claim tomorrow’s sessions",
+      "id": "04acb419-b86e-42e7-9b6f-8e71528a6e68",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH clock AS (SELECT now() AT TIME ZONE 'America/New_York' AS local_time)\nUPDATE physio_sessions SET reminded_for=starts FROM clock\nWHERE sms_ok AND booked AND reminded_for IS DISTINCT FROM starts\n AND extract(hour FROM local_time) BETWEEN 18 AND 21\n AND (starts AT TIME ZONE 'America/New_York')::date=local_time::date+1\n AND exercise ~ '[^[:space:]]' AND video_url ~ '^https://[^[:space:]]+$'\n AND change_url ~ '^https://[^[:space:]]+$' AND video_url<>change_url\nRETURNING phone,'See you tomorrow at ' || to_char(starts AT TIME ZONE 'America/New_York','FMHH12:MI AM')\n || '. Tonight: ' || trim(exercise) || ' Video: ' || video_url || ' Tap to move your time: ' || change_url AS message",
+        "options": {}
+      }
+    },
+    {
+      "name": "Check outbound texts",
+      "id": "b89a50d5-1f4b-4e9e-9338-d6d0883f8c8a",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        550,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().filter(({json}) => /^\\+[1-9]\\d{7,14}$/.test(json.phone) && json.message?.trim());"
+      }
+    },
+    {
+      "name": "Send REMIND text",
+      "id": "a8c1a4d1-5959-4436-ad41-941f324e9f07",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        810,
+        0
+      ],
+      "parameters": {
+        "from": "YOUR_TWILIO_NUMBER",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Every five minutes": {
+      "main": [
+        [
+          {
+            "node": "Claim tomorrow’s sessions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim tomorrow’s sessions": {
+      "main": [
+        [
+          {
+            "node": "Check outbound texts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check outbound texts": {
+      "main": [
+        [
+          {
+            "node": "Send REMIND text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

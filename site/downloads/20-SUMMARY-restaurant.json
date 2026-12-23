@@ -1,0 +1,128 @@
+{
+  "name": "20 SUMMARY restaurant",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Setup",
+      "id": "87c75bcf-6acb-4ae5-9183-6ce48068843a",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -940
+      ],
+      "parameters": {
+        "content": "## Setup | 20-SUMMARY-restaurant\nFor one owner and one local timezone. Insert one owner row with sms_ok true and one site row per restaurant with manager contact. Sync a snapshot per site and local day before 9 pm from POS, bookings, reviews and shift notes. Enter gross takings and refund amounts in the same currency, new review count and a brief issue or NULL for none. Use explicit zeros for quiet days. Missing snapshots show as missing.\nAt 9 pm one SMS lists each location and who to call. Keep names and notes short. Above 1500 characters the text is shortened. Review full notes separately. The workflow owns restaurant_sends. Delete only a failed day's row before a same-day manual retry.\n\nRun this once in PostgreSQL. Sync your source records before publishing. Preserve workflow columns on updates.\n```sql\nCREATE TABLE restaurant_owner (\n singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton), phone text NOT NULL CHECK(phone ~ '^\\+[1-9][0-9]{7,14}$'), sms_ok boolean DEFAULT false,\n currency char(3) NOT NULL\n);\nCREATE TABLE restaurant_sites (site text PRIMARY KEY, manager text NOT NULL);\nCREATE TABLE restaurant_daily (\n site text REFERENCES restaurant_sites, day date, served int NOT NULL,\n takings numeric(12,2) NOT NULL, no_shows int NOT NULL, refunds numeric(12,2) NOT NULL,\n reviews int NOT NULL, issue text, PRIMARY KEY(site,day)\n);\nCREATE TABLE restaurant_sends (day date PRIMARY KEY);\n```\nConnect each Postgres and Twilio node. Replace From with your SMS number. Use E.164 phone numbers, timestamp offsets and current consent. Process STOP and suppress opted-out numbers upstream. Set workflow timezone and replace America/New_York in SQL together.\nTest one opted-in number first. Each query marks rows before sending to prevent repeats. Check execution failures and Twilio logs for unsent messages, including later rows in a failed batch. Clear the marker only for verified failures still due.",
+        "height": 900,
+        "width": 1150,
+        "color": 5
+      }
+    },
+    {
+      "name": "Check schedule",
+      "id": "49dc954f-99ed-47b2-a89e-eba7c4542add",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 21 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Combine location reports",
+      "id": "befaeb28-1f11-463a-83c3-51b58196d082",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH report AS (\n SELECT (now() AT TIME ZONE 'America/New_York')::date AS today\n), summary AS (\n SELECT today,phone, '9 pm ' || today || ' (' || currency || ')' || chr(10) ||\n string_agg(s.site || ' / ' || manager || ': ' ||\n CASE WHEN d.site IS NULL THEN 'MISSING REPORT' ELSE\n served || ' tables, ' || takings || ' takings, ' || no_shows || ' no-shows, ' ||\n refunds || ' refunded, ' || reviews || ' new reviews. ' ||\n coalesce(nullif(trim(issue),''),'No issues reported.') END,chr(10) ORDER BY s.site) AS body\n FROM report CROSS JOIN restaurant_owner CROSS JOIN restaurant_sites s\n LEFT JOIN restaurant_daily d ON d.site=s.site AND d.day=today\n WHERE sms_ok GROUP BY today,phone,currency\n), claimed AS (\n INSERT INTO restaurant_sends SELECT today FROM summary ON CONFLICT DO NOTHING RETURNING day\n)\nSELECT phone,CASE WHEN length(body)>1500 THEN left(body,1460) || '... Check full reports.' ELSE body END AS message\nFROM summary JOIN claimed ON day=today",
+        "options": {}
+      }
+    },
+    {
+      "name": "Check outbound texts",
+      "id": "9b7620f2-d30e-4562-8f14-c52fb05205fb",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        550,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().filter(({json}) => /^\\+[1-9]\\d{7,14}$/.test(json.phone) && json.message?.trim());"
+      }
+    },
+    {
+      "name": "Send SUMMARY text",
+      "id": "ce1d6430-1729-4d0a-8ebf-bafa2a5bb8a2",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        810,
+        0
+      ],
+      "parameters": {
+        "from": "YOUR_TWILIO_NUMBER",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Check schedule": {
+      "main": [
+        [
+          {
+            "node": "Combine location reports",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine location reports": {
+      "main": [
+        [
+          {
+            "node": "Check outbound texts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check outbound texts": {
+      "main": [
+        [
+          {
+            "node": "Send SUMMARY text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

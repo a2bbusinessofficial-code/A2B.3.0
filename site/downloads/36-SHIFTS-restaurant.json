@@ -1,0 +1,312 @@
+{
+  "name": "36 SHIFTS restaurant",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "nodes": [
+    {
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -1080
+      ],
+      "parameters": {
+        "content": "## Setup | 36-SHIFTS-restaurant\nConnect Header Auth and PostgreSQL. Have your trusted backend verify the source and POST one JSON event with the secret header to the production webhook. Keep the secret off public forms. Use stable event IDs for retries. Receipt does not guarantee processing. Monitor failed executions and check provider logs before resending. Run once in PostgreSQL.\n~~~sql\nCREATE TABLE shift_staff (\n phone text PRIMARY KEY, first_name text NOT NULL, sms_ok boolean DEFAULT false\n);\nCREATE TABLE shift_roster (\n id text PRIMARY KEY, starts timestamptz NOT NULL, label text NOT NULL,\n assigned text REFERENCES shift_staff NOT NULL, eligible text[] NOT NULL,\n status text DEFAULT 'scheduled', candidate text REFERENCES shift_staff\n);\n~~~\nLoad one row per shift. Use uppercase IDs like S1, a role and end time in label, and an eligible array of qualified, available phone numbers. Keep eligibility current. A verified SMS relay must check signatures and destination, acknowledge Twilio and forward From and Body to the production webhook.\n~~~json\n{\"From\":\"+15550101001\",\"Body\":\"COVER S1\"}\n{\"From\":\"+15550101002\",\"Body\":\"YES S1\"}\n~~~\nThe assigned worker requests coverage. Everyone eligible receives a separate text. The first eligible YES holds the shift. Connect SMTP, replace both email addresses and set a reachable HTTPS n8n webhook URL for the manager buttons. Approval changes assigned in shift_roster. Sync this to your external rota. Declines or invalid eligibility leave the assignment unchanged for manual cover. Monitor open and pending shifts. Use a fresh ID for a new round. Mark withdrawn shifts cancelled.\nConnect Twilio and replace From on every SMS node. Use E.164 numbers. Enforce consent and STOP upstream. Set the workflow timezone and replace America/New_York in SQL together. Test with dummy records. Database updates precede SMS. Check failed batches against provider logs before retrying.",
+        "height": 940,
+        "width": 1250,
+        "color": 5
+      },
+      "id": "ad285cb7-8604-401d-b075-0e4762e8fe8e"
+    },
+    {
+      "name": "Receive event",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "reel-36-shifts",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "f226cece-5faf-48bc-b22f-99093bf3dd05",
+      "webhookId": "6c85e03e-111c-4d03-ac27-39abe1cbea3b"
+    },
+    {
+      "name": "Parse staff text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        225,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const b=$json.body||{},m=String(b.Body||'').trim().toUpperCase().match(/^(COVER|YES)\\s+([A-Z0-9_-]{1,40})$/);\nif(!m||!/^\\+[1-9]\\d{7,14}$/.test(b.From))return [];\nreturn [{json:{action:m[1],id:m[2],phone:b.From}}];",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "c63f3b54-d684-4a36-a700-39765df7a2f6"
+    },
+    {
+      "name": "Open or reserve shift",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        450,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH input AS (SELECT $1::jsonb j), changed AS (\n UPDATE shift_roster r SET status=CASE WHEN j->>'action'='COVER' THEN 'open' ELSE 'pending' END,\n candidate=CASE WHEN j->>'action'='YES' THEN j->>'phone' END\n FROM input,shift_staff s WHERE r.id=j->>'id' AND r.starts>now()\n AND s.phone=j->>'phone' AND s.sms_ok AND\n ((j->>'action'='COVER' AND r.status='scheduled' AND r.assigned=s.phone) OR\n (j->>'action'='YES' AND r.status='open' AND r.assigned<>s.phone AND s.phone=ANY(r.eligible)))\n RETURNING r.*,to_char(r.starts AT TIME ZONE 'America/New_York','Dy Mon DD FMHH12:MI AM')||' '||r.label AS details\n)\nSELECT c.id,c.status,c.assigned,c.candidate,s.phone,\n CASE WHEN c.status='open' THEN 'Can you cover '||details||'? Reply YES '||c.id||' for manager approval.'\n ELSE owner.first_name||' to '||s.first_name||' for '||details||' ('||c.id||'). Approve this change?' END AS message\nFROM changed c JOIN shift_staff owner ON owner.phone=c.assigned\nJOIN shift_staff s ON s.sms_ok AND s.phone<>c.assigned AND s.phone=ANY(c.eligible)\nAND (c.status='open' OR s.phone=c.candidate)",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json)] }}"
+        }
+      },
+      "id": "871efa47-8935-4f31-a44b-83ea872470b8"
+    },
+    {
+      "name": "Keep matched shifts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        690,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().filter(i=>i.json.message && i.json.status);",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "2383a432-d9dc-4ad3-a778-3038c0e6fbfa"
+    },
+    {
+      "name": "First volunteer?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        920,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f37b0a23-f2c4-4dc8-ab00-8cf798755dc4",
+              "leftValue": "={{ $json.status === 'pending' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "074edca9-a27a-4c6d-a7b3-8ac000d0cad8"
+    },
+    {
+      "name": "Ask available staff",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        1180,
+        205
+      ],
+      "parameters": {
+        "from": "YOUR_TWILIO_NUMBER",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      },
+      "id": "1f401fd6-ae3a-48df-bb06-da3f2d87baf3"
+    },
+    {
+      "name": "Manager approval",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1180,
+        0
+      ],
+      "parameters": {
+        "operation": "sendAndWait",
+        "fromEmail": "rota@example.invalid",
+        "toEmail": "manager@example.invalid",
+        "subject": "Approve shift cover?",
+        "message": "={{ $json.message }}",
+        "responseType": "approval",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "38d68ecc-4c1e-4a8c-8e81-4702cfe0ade4"
+    },
+    {
+      "name": "Recheck and confirm rota",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1430,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH input AS (SELECT $1::jsonb j), result AS (\n UPDATE shift_roster r SET status=CASE WHEN (j->>'approved')::boolean AND candidate=ANY(eligible) AND s.sms_ok THEN 'approved' ELSE 'declined' END,\n assigned=CASE WHEN (j->>'approved')::boolean AND candidate=ANY(eligible) AND s.sms_ok THEN candidate ELSE assigned END\n FROM input,shift_staff s WHERE r.id=j->>'id' AND r.status='pending' AND r.starts>now()\n AND r.candidate=j->>'candidate' AND s.phone=r.candidate AND r.assigned=j->>'assigned'\n RETURNING r.id,r.status,r.candidate,j->>'assigned' AS original\n)\nSELECT phone,'Shift '||id||CASE WHEN status='approved' THEN ' cover approved. Rota updated.' ELSE ' cover not approved. Contact your manager.' END AS message\nFROM result JOIN shift_staff ON phone IN (original,candidate) WHERE sms_ok",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify({...$('Keep matched shifts').first().json, approved:$json.data?.approved === true})] }}"
+        }
+      },
+      "id": "9e007d75-6f8a-457f-a20b-12edc84e5fe3"
+    },
+    {
+      "name": "Skip stale decisions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1670,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().filter(i=>i.json.phone && i.json.message);",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "70bacd99-af53-45ed-ba83-60d4f2429fc0"
+    },
+    {
+      "name": "Notify both workers",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        1910,
+        0
+      ],
+      "parameters": {
+        "from": "YOUR_TWILIO_NUMBER",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      },
+      "id": "36598486-63e5-4dbb-9e0d-587fb3e8ef71"
+    }
+  ],
+  "connections": {
+    "Receive event": {
+      "main": [
+        [
+          {
+            "node": "Parse staff text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse staff text": {
+      "main": [
+        [
+          {
+            "node": "Open or reserve shift",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open or reserve shift": {
+      "main": [
+        [
+          {
+            "node": "Keep matched shifts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep matched shifts": {
+      "main": [
+        [
+          {
+            "node": "First volunteer?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "First volunteer?": {
+      "main": [
+        [
+          {
+            "node": "Manager approval",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask available staff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manager approval": {
+      "main": [
+        [
+          {
+            "node": "Recheck and confirm rota",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recheck and confirm rota": {
+      "main": [
+        [
+          {
+            "node": "Skip stale decisions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip stale decisions": {
+      "main": [
+        [
+          {
+            "node": "Notify both workers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

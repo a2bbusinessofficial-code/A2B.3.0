@@ -1,0 +1,249 @@
+{
+  "name": "34 STOCK cafe",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "nodes": [
+    {
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -950
+      ],
+      "parameters": {
+        "content": "## Setup | 34-STOCK-cafe\nConnect Header Auth and PostgreSQL. Have your trusted backend verify the source and POST one JSON event with the secret header to the production webhook. Keep the secret off public forms. Use stable event IDs for retries. Receipt does not guarantee processing. Monitor failed executions and check provider logs before resending. Run once in PostgreSQL.\n~~~sql\nCREATE TABLE cafe_stock (\n sku text PRIMARY KEY, remaining_ml bigint NOT NULL, crate_ml int NOT NULL CHECK(crate_ml>0),\n order_crates int NOT NULL CHECK(order_crates>0), pending text, ordered boolean DEFAULT false\n);\nCREATE TABLE cafe_recipes (drink text PRIMARY KEY, ml int NOT NULL CHECK(ml>0));\nCREATE TABLE cafe_events (id text PRIMARY KEY, body jsonb, recorded timestamptz DEFAULT now());\n~~~\nSeed cafe_stock with ('oat',30000,12000,4) for sku, remaining_ml, crate_ml and order_crates. Replace sample quantities. Add a recipe per oat drink, e.g. oat_latte and 200 ml. Send one event per sale line or full delivery.\n~~~json\n{\"id\":\"S1\",\"event\":\"sale\",\"drink\":\"oat_latte\",\"qty\":2}\n{\"id\":\"D1\",\"event\":\"delivery\",\"qty\":4}\n~~~\nDelivery qty counts crates. Connect SMTP and replace sender, owner and supplier addresses. Set a reachable HTTPS n8n webhook URL for approval links. Test with your own inbox. One pending request below two crates blocks repeats. Declining allows another request on the next sale. Delivery clears pending and ordered. A draft marked ordered before SMTP failure needs manual reconciliation. Review stale approvals and account for waste or corrections in remaining_ml.",
+        "height": 800,
+        "width": 1100,
+        "color": 5
+      },
+      "id": "f97b452c-a9aa-4d2d-8c70-88f327e6d338"
+    },
+    {
+      "name": "Receive event",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "reel-34-oat-stock",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "501de80a-3a2f-4f25-b8da-8202bc9de699",
+      "webhookId": "815ec75a-59d8-456d-b2a2-7e08bf28fd48"
+    },
+    {
+      "name": "Check till event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const b=$json.body||{};\nif(!/^[\\w-]{1,100}$/.test(String(b.id??''))||!['sale','delivery'].includes(b.event)||!Number.isInteger(b.qty)||b.qty<1||b.qty>10000|| (b.event==='sale'&&!b.drink))throw new Error('Invalid stock event');\nreturn [{json:{id:String(b.id),event:b.event,drink:b.drink,qty:b.qty}}];",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "7245a31e-d005-4689-a188-d16f60c7d3fd"
+    },
+    {
+      "name": "Apply movement once",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        450,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH incoming AS (SELECT $1::jsonb j), movement AS (\n INSERT INTO cafe_events(id,body) SELECT j->>'id',j FROM incoming\n ON CONFLICT DO NOTHING RETURNING id,body\n), delta AS (\n SELECT id,body->>'event'='sale' AS sale,(body->>'qty')::bigint AS qty,\n (SELECT ml FROM cafe_recipes WHERE drink=body->>'drink') AS ml FROM movement\n)\nUPDATE cafe_stock SET\n remaining_ml=remaining_ml+CASE WHEN sale THEN -qty*ml ELSE qty*crate_ml END,\n ordered=CASE WHEN sale THEN ordered ELSE false END,\n pending=CASE WHEN NOT sale THEN NULL WHEN pending IS NULL AND NOT ordered\n AND remaining_ml-qty*ml<2::bigint*crate_ml THEN id ELSE pending END\nFROM delta WHERE sku='oat'\nRETURNING pending,id,remaining_ml,order_crates",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json)] }}"
+        }
+      },
+      "id": "0bdf47cc-90fd-48b0-9caf-bc6298fd01b8"
+    },
+    {
+      "name": "Draft only a new order",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        690,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().filter(i=>i.json.id && i.json.pending===i.json.id).map(i=>({json:{id:i.json.id,message:'Please deliver '+i.json.order_crates+' crates of oat milk on your next delivery. Order reference '+i.json.id+'.',stock:i.json.remaining_ml}}));",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "2ec112ac-3734-4a69-83af-a8290838173e"
+    },
+    {
+      "name": "Owner approval",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        930,
+        0
+      ],
+      "parameters": {
+        "operation": "sendAndWait",
+        "fromEmail": "cafe@example.invalid",
+        "toEmail": "owner@example.invalid",
+        "subject": "Approve oat milk order?",
+        "message": "=Estimated stock {{ $json.stock }} ml. Supplier draft follows. {{ $json.message }}",
+        "responseType": "approval",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "6812c792-9a87-4fed-bdb3-ff7a480de5a5"
+    },
+    {
+      "name": "Check approval and stock again",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1170,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH decision AS (SELECT $1::jsonb j)\nUPDATE cafe_stock SET pending=NULL,ordered=((j->>'approved')::boolean AND remaining_ml<2::bigint*crate_ml)\nFROM decision WHERE sku='oat' AND pending=j->>'id' AND NOT ordered\nRETURNING ordered,j->>'message' AS message",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify({id: $('Draft only a new order').first().json.id, message: $('Draft only a new order').first().json.message, approved: $json.data?.approved === true})] }}"
+        }
+      },
+      "id": "075f6546-b2a3-41fd-b15c-98da17a16d0e"
+    },
+    {
+      "name": "Approved and still needed",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1420,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().filter(i=>i.json.ordered===true && i.json.message);",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "334fa97f-68eb-432f-9fbf-4cca59108147"
+    },
+    {
+      "name": "Send supplier order",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1660,
+        0
+      ],
+      "parameters": {
+        "operation": "send",
+        "fromEmail": "cafe@example.invalid",
+        "toEmail": "supplier@example.invalid",
+        "subject": "Oat milk order",
+        "emailFormat": "text",
+        "text": "={{ $json.message }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "bf3ba97c-6190-412f-b1cc-c6e1ad604bf9"
+    }
+  ],
+  "connections": {
+    "Receive event": {
+      "main": [
+        [
+          {
+            "node": "Check till event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check till event": {
+      "main": [
+        [
+          {
+            "node": "Apply movement once",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply movement once": {
+      "main": [
+        [
+          {
+            "node": "Draft only a new order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft only a new order": {
+      "main": [
+        [
+          {
+            "node": "Owner approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Owner approval": {
+      "main": [
+        [
+          {
+            "node": "Check approval and stock again",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check approval and stock again": {
+      "main": [
+        [
+          {
+            "node": "Approved and still needed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved and still needed": {
+      "main": [
+        [
+          {
+            "node": "Send supplier order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

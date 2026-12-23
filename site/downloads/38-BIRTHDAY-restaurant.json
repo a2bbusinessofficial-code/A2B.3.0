@@ -1,0 +1,200 @@
+{
+  "name": "38 BIRTHDAY restaurant",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "nodes": [
+    {
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -1080
+      ],
+      "parameters": {
+        "content": "## Setup | 38-BIRTHDAY-restaurant\nConnect Header Auth and PostgreSQL. Have your trusted backend verify the source and POST one JSON event with the secret header to the production webhook. Keep the secret off public forms. Use stable event IDs for retries. Receipt does not guarantee processing. Monitor failed executions and check provider logs before resending. Run once in PostgreSQL.\n~~~sql\nCREATE TABLE birthday_guests (\n phone text PRIMARY KEY, birth_month int NOT NULL CHECK(birth_month BETWEEN 1 AND 12),\n sms_ok boolean NOT NULL, updated_at timestamptz NOT NULL, sent_year int\n);\n~~~\nAsk for birthday month and separate promotional SMS permission on your reservation form. Forward the latest guest profile, including withdrawals with sms_ok false. Use the original change timestamp with offset for retries. One profile per phone. No birth year required.\n~~~json\n{\"phone\":\"+15550101001\",\"month\":2,\"sms_ok\":true,\"updated_at\":\"2026-01-18T14:00:00-05:00\"}\n~~~\nReplace the demo booking URL in the query and confirm your dessert offer before publishing. At 10 am on the first local day of each month, text matching guests once per year. Preserve sent_year during imports. Guests added after the run wait until next year. For a missed run, execute manually within that birthday month.\nConnect Twilio and replace From on every SMS node. Use E.164 numbers. Enforce consent and STOP upstream. Set the workflow timezone and replace America/New_York in SQL together. Test with dummy records. Database updates precede SMS. Check failed batches against provider logs before retrying.",
+        "height": 940,
+        "width": 1250,
+        "color": 5
+      },
+      "id": "a701266b-252e-4c2b-ae05-2706a2c9a02f"
+    },
+    {
+      "name": "Receive event",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "reel-38-birthdays",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "da9a3f4b-8e0e-4008-92ec-e1ef911d06bf",
+      "webhookId": "13cb982a-40c6-4c35-a979-611b78df1321"
+    },
+    {
+      "name": "Validate birthday month",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        250,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const b=$json.body||{};\nif(!/^\\+[1-9]\\d{7,14}$/.test(b.phone)||!Number.isInteger(b.month)||b.month<1||b.month>12||typeof b.sms_ok!=='boolean'||!/(Z|[+-]\\d\\d:\\d\\d)$/.test(b.updated_at)||!Number.isFinite(Date.parse(b.updated_at)))throw new Error('Invalid birthday profile');\nreturn [{json:{phone:b.phone,month:b.month,ok:b.sms_ok,time:b.updated_at}}];",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "97fe197f-5b99-43d0-8931-9656df878567"
+    },
+    {
+      "name": "Keep latest guest consent",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        515,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH input AS (SELECT $1::jsonb j)\nINSERT INTO birthday_guests(phone,birth_month,sms_ok,updated_at)\nSELECT j->>'phone',(j->>'month')::int,(j->>'ok')::boolean,(j->>'time')::timestamptz FROM input\nON CONFLICT(phone) DO UPDATE SET birth_month=excluded.birth_month,sms_ok=excluded.sms_ok,updated_at=excluded.updated_at\nWHERE excluded.updated_at>birthday_guests.updated_at OR (excluded.updated_at=birthday_guests.updated_at AND NOT excluded.sms_ok)\nRETURNING phone",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json)] }}"
+        }
+      },
+      "id": "1a6b9f81-7611-45b7-ae26-bf4258f99617"
+    },
+    {
+      "name": "First day at 10 am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        280
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 10 1 * *"
+            }
+          ]
+        }
+      },
+      "id": "16c741aa-f731-40e7-a6f6-10897c3c1e0a"
+    },
+    {
+      "name": "Claim birthday invitations",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        260,
+        280
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH local_clock AS (SELECT now() AT TIME ZONE 'America/New_York' AS local_now)\nUPDATE birthday_guests SET sent_year=extract(year FROM local_now)::int FROM local_clock\nWHERE sms_ok AND birth_month=extract(month FROM local_now) AND sent_year IS DISTINCT FROM extract(year FROM local_now)::int\nRETURNING phone,'Happy birthday month! Dessert is on us. Tap to book a table: https://example.com/reservations' AS message",
+        "options": {}
+      },
+      "id": "1385870a-e9ec-4a83-b4c9-846e098c119b"
+    },
+    {
+      "name": "Only valid texts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        550,
+        280
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().filter(i=>/^\\+[1-9]\\d{7,14}$/.test(i.json.phone) && i.json.message);",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "a1800f29-7216-4ef4-9d93-479dab41d15e"
+    },
+    {
+      "name": "Send invitation",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        820,
+        280
+      ],
+      "parameters": {
+        "from": "YOUR_TWILIO_NUMBER",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      },
+      "id": "34d75b3c-ec66-4a16-a2ee-e478e7963302"
+    }
+  ],
+  "connections": {
+    "Receive event": {
+      "main": [
+        [
+          {
+            "node": "Validate birthday month",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate birthday month": {
+      "main": [
+        [
+          {
+            "node": "Keep latest guest consent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "First day at 10 am": {
+      "main": [
+        [
+          {
+            "node": "Claim birthday invitations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim birthday invitations": {
+      "main": [
+        [
+          {
+            "node": "Only valid texts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only valid texts": {
+      "main": [
+        [
+          {
+            "node": "Send invitation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,221 @@
+{
+  "name": "05-REVIEWS-auto-repair",
+  "nodes": [
+    {
+      "name": "Setup",
+      "id": "645488bc-6548-4b75-8a3e-2fd72593f14f",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -720,
+        -200
+      ],
+      "parameters": {
+        "content": "# Setup | REVIEWS\n1. Run this once in PostgreSQL. Connect every Postgres node.\n\n~~~sql\nCREATE TABLE reel_reviews (id text PRIMARY KEY, phone text, payload jsonb, state text, due timestamptz, created timestamptz DEFAULT now());\n~~~\n\n2. Edit Settings and routing. Connect Twilio and select Header Auth on the webhook. Use opted-in numbers, a dedicated sender and one current conversation per phone. Use unique IDs.\n\n3. POST JSON from your trusted backend to the production URL after activation.\n\n~~~json\n{\"event\":\"done\",\"id\":\"A123\",\"phone\":\"+15550100123\",\"vehicle\":\"Civic\"}\n~~~\n\n4. Forward incoming SMS via a relay that verifies Twilio signatures, checks the destination, returns empty TwiML and adds the auth header. Send the caller number and MessageSid.\n\n~~~json\n{\"event\":\"reply\",\"phone\":\"+15550100123\",\"sid\":\"SM123\",\"text\":\"2\"}\n~~~\n\nTrigger after each completed repair. Set reviewUrl to the public link. Everyone gets it immediately. The first score from 1 to 3 triggers an immediate owner text. Scores 4 and 5 get a thank-you with the same link.\n\nTest with your number first. Monitor failed executions. State changes before delivery, so reconcile failed sends manually.",
+        "width": 650,
+        "height": 960,
+        "color": 5
+      }
+    },
+    {
+      "name": "Receive done or reply",
+      "id": "b36392eb-35b7-451e-b389-79346480660c",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "reel-reviews",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "2eef51d2-42c3-4c69-813e-ade625fbfe35"
+    },
+    {
+      "name": "Settings and routing",
+      "id": "3088506e-3a40-444a-9663-4b66c58a129c",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const sender='SET_TWILIO_NUMBER', owner='SET_OWNER_NUMBER', business='SET_BUSINESS_NAME';\nconst b=$input.first().json.body;\nif (![sender,owner,b.phone].every(v=>/^\\+[1-9]\\d{7,14}$/.test(v)) || business.startsWith('SET_')) throw Error('Check Settings and E.164 numbers');\nconst reply=b.event==='reply', text=String(b.text??'').trim();\nconst data={sender,owner,business,phone:b.phone,id:b.id,sid:b.sid,event:b.event,text};\nif (reply && !b.sid) throw Error('Missing MessageSid');\nif (!reply && (!b.id || ![\"done\"].includes(b.event))) throw Error('Check event and id');\nconst reviewUrl='SET_PUBLIC_REVIEW_URL';\nif (!/^https:\\/\\/\\S+$/.test(reviewUrl)) throw Error('Set public link');\ndata.reviewUrl=reviewUrl;\nif (reply) {\n  const score=text.match(/^([1-5])(?:\\s*\\/\\s*5)?(?:[.! ,]|$)/);\n  if (!score || /^[1-5][.,]\\d/.test(text)) return [];\n  data.score=Number(score[1]);\n} else data.message=business+' | How did we do? Reply 1 to 5. You can also leave an honest public review here: '+reviewUrl;\nreturn [{json:data}];"
+      }
+    },
+    {
+      "name": "New done?",
+      "id": "814f98c7-357c-4c89-8505-81b16c74f449",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b2047e3c-1b24-4844-b433-01a95ff799a0",
+              "leftValue": "={{ $json.event === 'done' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Record once",
+      "id": "f35b48fe-6382-40f3-9104-dfda5b9dfc43",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        720,
+        -200
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH saved AS (\n INSERT INTO reel_reviews (id,phone,payload,state,due)\n SELECT j->>'id',j->>'phone',j,'open',(j->>'due')::timestamptz FROM (SELECT $1::jsonb j) x\n ON CONFLICT DO NOTHING RETURNING *)\nSELECT payload->>'sender' sender,phone,payload->>'message' message FROM saved",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json)] }}"
+        }
+      }
+    },
+    {
+      "name": "Ask everyone",
+      "id": "a254b96c-b90c-4f37-b4ce-4fbea4cd04c7",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        960,
+        -200
+      ],
+      "parameters": {
+        "from": "={{ $json.sender }}",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    },
+    {
+      "name": "Route first score",
+      "id": "8371d9e1-23a9-4c5a-a613-508d69434bab",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        720,
+        200
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH input AS (SELECT $1::jsonb j), scored AS (\n UPDATE reel_reviews SET state='scored',payload=payload||jsonb_build_object('score',j->'score')\n FROM input WHERE id=(SELECT id FROM reel_reviews WHERE phone=j->>'phone' ORDER BY created DESC LIMIT 1) AND state='open' RETURNING phone,id,j,(j->>'score')::int AS score)\nSELECT j->>'sender' sender,CASE WHEN score<=3 THEN j->>'owner' ELSE phone END phone,\nCASE WHEN score<=3 THEN concat('Repair ',id,' rated ',score,'/5. Call ',phone,' | ',j->>'text')\n ELSE concat('Thanks for your feedback! Share an honest review here: ',j->>'reviewUrl') END message FROM scored",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json)] }}"
+        }
+      }
+    },
+    {
+      "name": "Alert owner or thank driver",
+      "id": "fb9825cf-c66a-418e-a4bd-fb9b9801b6e1",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        960,
+        200
+      ],
+      "parameters": {
+        "from": "={{ $json.sender }}",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Receive done or reply": {
+      "main": [
+        [
+          {
+            "node": "Settings and routing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings and routing": {
+      "main": [
+        [
+          {
+            "node": "New done?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New done?": {
+      "main": [
+        [
+          {
+            "node": "Record once",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Route first score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record once": {
+      "main": [
+        [
+          {
+            "node": "Ask everyone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route first score": {
+      "main": [
+        [
+          {
+            "node": "Alert owner or thank driver",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

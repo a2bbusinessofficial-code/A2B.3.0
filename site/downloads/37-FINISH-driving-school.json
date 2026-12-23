@@ -1,0 +1,200 @@
+{
+  "name": "37 FINISH driving school",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "nodes": [
+    {
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -1080
+      ],
+      "parameters": {
+        "content": "## Setup | 37-FINISH-driving-school\nConnect Header Auth and PostgreSQL. Have your trusted backend verify the source and POST one JSON event with the secret header to the production webhook. Keep the secret off public forms. Use stable event IDs for retries. Receipt does not guarantee processing. Monitor failed executions and check provider logs before resending. Run once in PostgreSQL.\n~~~sql\nCREATE TABLE lesson_slots (\n id text PRIMARY KEY, starts timestamptz NOT NULL, available boolean NOT NULL\n);\nCREATE TABLE lesson_drafts (\n id text PRIMARY KEY, phone text NOT NULL, slot text NOT NULL,\n resume_url text NOT NULL, captured timestamptz NOT NULL,\n sms_ok boolean NOT NULL, state text NOT NULL, reminded_at timestamptz\n);\n~~~\nSync lesson_slots from the live calendar. As soon as a valid phone is captured, send one draft per booking attempt with a private HTTPS resume link tied to the selected slot. Keep the same ID across retries. On completion, opt-out or slot change close the old attempt immediately. Send events in order.\n~~~json\n{\"event\":\"start\",\"id\":\"B1\",\"phone\":\"+15550101001\",\"slot\":\"L1\",\"url\":\"https://example.com/resume/B1\",\"sms_ok\":true}\n{\"event\":\"complete\",\"id\":\"B1\"}\n~~~\nUse cancel instead of complete for abandoned selections that must not be contacted. Every minute check open drafts aged 60 to 74 minutes. Only an available future slot gets one reminder. Recheck availability and link expiry in the booking system at checkout. Monitor unmatched completion events.\nConnect Twilio and replace From on every SMS node. Use E.164 numbers. Enforce consent and STOP upstream. Set the workflow timezone and replace America/New_York in SQL together. Test with dummy records. Database updates precede SMS. Check failed batches against provider logs before retrying.",
+        "height": 940,
+        "width": 1250,
+        "color": 5
+      },
+      "id": "109f452f-29b3-410f-8dff-8ce9aff29194"
+    },
+    {
+      "name": "Receive event",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "reel-37-lesson",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "5b168d01-11a1-438f-9c88-db62c7b39ef5",
+      "webhookId": "dd71448c-ae66-435f-b6e7-2ed7162b00e3"
+    },
+    {
+      "name": "Validate booking event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        245,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const b=$json.body||{};\nif(!/^[\\w-]{1,100}$/.test(String(b.id??''))||!['start','complete','cancel'].includes(b.event)) throw new Error('Invalid booking event');\nif(b.event==='start'&&(!/^\\+[1-9]\\d{7,14}$/.test(b.phone)||!b.slot||!/^https:\\/\\/\\S+$/.test(b.url)))throw new Error('Missing lesson details');\nreturn [{json:{event:b.event,id:String(b.id),phone:b.phone,slot:b.slot,url:b.url,ok:b.sms_ok===true}}];",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "eb9d0f33-c0f2-444f-96a3-62dd28cd4abb"
+    },
+    {
+      "name": "Save or close attempt",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        510,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH input AS (SELECT $1::jsonb j), added AS (\n INSERT INTO lesson_drafts(id,phone,slot,resume_url,captured,sms_ok,state)\n SELECT j->>'id',j->>'phone',j->>'slot',j->>'url',now(),(j->>'ok')::boolean,'open'\n FROM input WHERE j->>'event'='start' ON CONFLICT DO NOTHING RETURNING id\n), closed AS (\n UPDATE lesson_drafts SET state=j->>'event' FROM input\n WHERE id=j->>'id' AND j->>'event' IN ('complete','cancel') RETURNING id\n)\nSELECT id FROM added UNION ALL SELECT id FROM closed",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json)] }}"
+        }
+      },
+      "id": "8d7a6d94-e829-4dcf-85b2-82f3c6a0d235"
+    },
+    {
+      "name": "Every minute",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        280
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "* * * * *"
+            }
+          ]
+        }
+      },
+      "id": "8b83894f-e4d7-44cf-88fe-81342ece17e9"
+    },
+    {
+      "name": "Check lesson availability",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        260,
+        280
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE lesson_drafts d SET reminded_at=now() FROM lesson_slots s\nWHERE d.slot=s.id AND s.available AND s.starts>now() AND d.sms_ok AND d.state='open'\n AND d.reminded_at IS NULL AND d.captured<=now()-interval '60 minutes' AND d.captured>now()-interval '75 minutes'\nRETURNING d.phone,'Looks like you didn''t finish booking. '||to_char(s.starts AT TIME ZONE 'America/New_York','FMDay Mon DD HH12:MI AM')||\n ' is still free. Tap to finish: '||d.resume_url AS message",
+        "options": {}
+      },
+      "id": "8e14db82-c3f0-479b-acf7-995f1ab07158"
+    },
+    {
+      "name": "Only valid texts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        550,
+        280
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().filter(i=>/^\\+[1-9]\\d{7,14}$/.test(i.json.phone) && i.json.message);",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "9e760b07-8972-442b-bab2-2775dec3b588"
+    },
+    {
+      "name": "Send invitation",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        820,
+        280
+      ],
+      "parameters": {
+        "from": "YOUR_TWILIO_NUMBER",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      },
+      "id": "615e3f07-b230-48a0-9c41-0ef753ad516b"
+    }
+  ],
+  "connections": {
+    "Receive event": {
+      "main": [
+        [
+          {
+            "node": "Validate booking event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate booking event": {
+      "main": [
+        [
+          {
+            "node": "Save or close attempt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every minute": {
+      "main": [
+        [
+          {
+            "node": "Check lesson availability",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check lesson availability": {
+      "main": [
+        [
+          {
+            "node": "Only valid texts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only valid texts": {
+      "main": [
+        [
+          {
+            "node": "Send invitation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

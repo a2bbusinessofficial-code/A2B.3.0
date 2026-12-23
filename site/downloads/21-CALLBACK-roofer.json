@@ -1,0 +1,524 @@
+{
+  "name": "CALLBACK | Roofer missed call to inspection (A2B)",
+  "nodes": [
+    {
+      "id": "d311c238-7e72-49e6-a49e-dfe1ab3ce0a0",
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -520,
+        -160
+      ],
+      "parameters": {
+        "content": "## Setup | Roof inspection booking\nConnect Twilio to the SMS and duty call nodes. Set the business number and duty phone in both Settings nodes. Configure Header Auth on both webhooks.\n\nUse a trusted relay. Verify Twilio signatures and destination, deduplicate CallSid and MessageSid, enforce consent and opt-outs, and return valid TwiML to Twilio. Forward the original caller's E.164 From and DialCallStatus from the Dial action to callback-roofer-missed-call by POST. Forward incoming From and Body to callback-roofer-sms-reply. Use the production paths and send your auth header. Enable only one copy of these routes.\n\nReplace all three sample times and URLs in Settings with live inspection slots. Update them as bookings change. Each link must open the matching appointment. The scheduler must recheck availability and confirm the booking. Set booking_link to the full calendar in both nodes.\n\nTest a missed call, a successful call and an urgent reply before activation. Monitor replies manually for urgency the keyword list misses.",
+        "height": 870,
+        "width": 490
+      }
+    },
+    {
+      "id": "099f304e-c200-4272-9795-b9e5f37918f9",
+      "name": "Missed call",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "b21255f6-876f-424d-9272-1b78904e008b",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "callback-roofer-missed-call",
+        "options": {},
+        "authentication": "headerAuth"
+      }
+    },
+    {
+      "id": "659be6f0-776e-43bd-ac67-def051b44663",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "business_name",
+              "name": "business_name",
+              "value": "Kate's Roofing",
+              "type": "string"
+            },
+            {
+              "id": "business_phone",
+              "name": "business_phone",
+              "value": "+15550100000",
+              "type": "string"
+            },
+            {
+              "id": "tech_on_duty_phone",
+              "name": "tech_on_duty_phone",
+              "value": "+15550100001",
+              "type": "string"
+            },
+            {
+              "id": "booking_link",
+              "name": "booking_link",
+              "value": "https://example.com/inspections",
+              "type": "string"
+            },
+            {
+              "id": "time1",
+              "name": "time1",
+              "value": "Tue 9 AM",
+              "type": "string"
+            },
+            {
+              "id": "link1",
+              "name": "link1",
+              "value": "https://example.com/inspections/1",
+              "type": "string"
+            },
+            {
+              "id": "time2",
+              "name": "time2",
+              "value": "Wed 1 PM",
+              "type": "string"
+            },
+            {
+              "id": "link2",
+              "name": "link2",
+              "value": "https://example.com/inspections/2",
+              "type": "string"
+            },
+            {
+              "id": "time3",
+              "name": "time3",
+              "value": "Thu 3 PM",
+              "type": "string"
+            },
+            {
+              "id": "link3",
+              "name": "link3",
+              "value": "https://example.com/inspections/3",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "648bd2bc-a990-438b-b7f7-a03838d42b96",
+      "name": "Not answered?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "na",
+              "leftValue": "={{ /^\\+[1-9]\\d{7,14}$/.test($json.body.From) && ['no-answer','busy','failed','canceled'].includes($json.body.DialCallStatus || $json.body.CallStatus) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "66869964-6229-4b3a-83a3-2530e8b6e5ea",
+      "name": "Text back",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        660,
+        -20
+      ],
+      "parameters": {
+        "from": "={{ $('Settings').item.json.business_phone }}",
+        "to": "={{ $json.body.From }}",
+        "message": "=Sorry I missed you, I'm on a roof. Here are three inspection times, tap one.\n{{ $('Settings').item.json.time1 }} {{ $('Settings').item.json.link1 }}\n{{ $('Settings').item.json.time2 }} {{ $('Settings').item.json.link2 }}\n{{ $('Settings').item.json.time3 }} {{ $('Settings').item.json.link3 }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "256ae295-7013-445c-b071-80f31a5817ad",
+      "name": "Text reply",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "bdb556ba-67b7-44b7-8fc8-24ec3968be75",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "callback-roofer-sms-reply",
+        "responseMode": "responseNode",
+        "options": {},
+        "authentication": "headerAuth"
+      }
+    },
+    {
+      "id": "a14a044a-23b3-4f33-b841-81045e4b8d25",
+      "name": "Reply to Twilio",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        480
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<Response></Response>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/xml"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "44c81915-bb3b-4b02-a961-b8d4ba1de8cc",
+      "name": "Settings (reply)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f",
+              "name": "from",
+              "value": "={{ $json.body.From }}",
+              "type": "string"
+            },
+            {
+              "id": "x",
+              "name": "text",
+              "value": "={{ $json.body.Body }}",
+              "type": "string"
+            },
+            {
+              "id": "business_name",
+              "name": "business_name",
+              "value": "Kate's Roofing",
+              "type": "string"
+            },
+            {
+              "id": "business_phone",
+              "name": "business_phone",
+              "value": "+15550100000",
+              "type": "string"
+            },
+            {
+              "id": "tech_on_duty_phone",
+              "name": "tech_on_duty_phone",
+              "value": "+15550100001",
+              "type": "string"
+            },
+            {
+              "id": "booking_link",
+              "name": "booking_link",
+              "value": "https://example.com/inspections",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1eaee77c-67cb-4ac2-a707-23ea5ba44cd5",
+      "name": "Sort reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const EMERGENCY = ['leak','drip','water coming','collapsed','urgent','emergency','tarp','flood'];\nconst QUOTE = ['quote','estimate','replace','cost','price','install'];\nreturn $input.all().filter(({json}) => /^\\+[1-9]\\d{7,14}$/.test(json.from) && !/^(stop|stopall|unsubscribe|cancel|end|quit|revoke|optout|help|start|unstop)$/i.test(String(json.text || '').trim())).map(item => {\n  const text = String(item.json.text || '').toLowerCase();\n  const has = list => list.find(w => text.includes(w));\n  const e = has(EMERGENCY);\n  const q = has(QUOTE);\n  const category = e ? 'emergency' : q ? 'quote' : 'repair';\n  return { json: { ...item.json, category, matched: e || q || null } };\n});\n"
+      }
+    },
+    {
+      "id": "6b2caba5-cf24-4198-9929-c5e97451dad9",
+      "name": "Route",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c-emergency",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "emergency",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Emergency"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c-repair",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "repair",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Repair"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c-quote",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "quote",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Quote"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e66aa21a-5476-4bc8-aa05-c2be3a6d6211",
+      "name": "Call tech on duty",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        900,
+        180
+      ],
+      "parameters": {
+        "resource": "call",
+        "from": "={{ $('Settings (reply)').item.json.business_phone }}",
+        "to": "={{ $('Settings (reply)').item.json.tech_on_duty_phone }}",
+        "message": "=Urgent job. {{ $json.from }} says: {{ $json.text }}. Call them back on {{ $json.from }}.",
+        "operation": "make",
+        "twiml": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "448b5bc8-18b4-403a-a41f-8b54ae3959a6",
+      "name": "Send booking link (repair)",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        900,
+        320
+      ],
+      "parameters": {
+        "from": "={{ $('Settings (reply)').item.json.business_phone }}",
+        "to": "={{ $json.from }}",
+        "message": "=Choose a roof inspection here {{ $('Settings (reply)').item.json.booking_link }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "c8a71ff6-28cb-4997-a60d-8ecf3a381a53",
+      "name": "Send booking link (quote)",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        900,
+        460
+      ],
+      "parameters": {
+        "from": "={{ $('Settings (reply)').item.json.business_phone }}",
+        "to": "={{ $json.from }}",
+        "message": "=Choose a roof inspection here {{ $('Settings (reply)').item.json.booking_link }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Missed call": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Not answered?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Not answered?": {
+      "main": [
+        [
+          {
+            "node": "Text back",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Text reply": {
+      "main": [
+        [
+          {
+            "node": "Settings (reply)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Reply to Twilio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings (reply)": {
+      "main": [
+        [
+          {
+            "node": "Sort reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sort reply": {
+      "main": [
+        [
+          {
+            "node": "Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route": {
+      "main": [
+        [
+          {
+            "node": "Call tech on duty",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send booking link (repair)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send booking link (quote)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "active": false
+}

@@ -1,0 +1,88 @@
+/* Desktop disclosure and the phone drawer */
+header.topbar{position:relative;z-index:12}
+.topbar .explore{display:flex;align-items:center;position:relative}
+.topbar nav .explore a:after{content:none}
+.topbar .explore button{width:28px;display:grid;place-content:center;color:#00df81}
+.topbar .explore button:after{content:none}
+.explore button[aria-expanded=true] svg{transform:rotate(180deg)}
+/* Solutions menu: five plain links. The gap above still counts as the menu, so it doesn't close on the way down. */
+.topbar #shortcuts{position:absolute;z-index:20;top:calc(100% + 6px);left:-18px;width:264px;padding:8px;border-radius:16px;background:white;box-shadow:0 16px 36px #0006;text-align:left}
+.topbar #shortcuts:not([hidden]){animation:menu-in .16s ease-out}
+#shortcuts:before{content:"";position:absolute;inset:-12px 0 auto;height:12px}
+.topbar #shortcuts a{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;color:#101713;font:450 15.5px/1.25 Inter;letter-spacing:-.02em;text-decoration:none}
+.topbar #shortcuts a:is(:hover,:focus-visible){color:#006b4e;background:#eef7f3}
+.topbar #shortcuts a[aria-current]{color:#006b4e;font-weight:560}
+@keyframes menu-in{from{opacity:0;transform:translateY(-6px)}}
+#drawer summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;min-height:52px;font:410 22px Inter;letter-spacing:-.035em;border-top:1px solid #ffffff24}
+#drawer summary:after{content:'+';color:#00df81}
+#drawer details[open] summary:after{content:'−'}
+#drawer details a{font-size:18px;padding-left:16px;color:#aff1d3}
+/* Two logged calls resolve to a single assigned callback. */
+.edition .lead:has(.call-flow){grid-template-columns:52% 44%}
+.call-flow{position:relative;width:min(100%,496px);margin:auto;isolation:isolate;font:440 clamp(16px,1.4vw,22px)/1.4 Inter;letter-spacing:-.025em;padding:1em 0}
+.incoming,.assigned{display:flex;align-items:center;gap:.8em;padding:1.05em 1.1em;width:81%;border:1px solid #91ae9f88;border-radius:.8em;background:linear-gradient(125deg,#253832,#0e1815 80%);box-shadow:inset 1px 1px 1px #fff2,0 4px #172c21,0 5px #769a89,0 15px 30px #0004}
+.incoming+.incoming{margin-top:.9em}
+.incoming time{margin-left:auto;color:#bfcec7;font-size:.82em}
+.incoming svg{color:#55efac;flex:none}
+.wire{position:absolute;z-index:-1;left:80%;top:2.75em;width:19%;height:9.2em;color:#00df81;overflow:visible}
+.assigned{position:relative;margin:2.35em 0 0 auto;color:#04281b;background:linear-gradient(110deg,#00e78b,#abffce);border-color:#aeffda;box-shadow:0 4px #037c50,0 5px #54f9a6,0 12px 48px #08d27830}
+.assigned span{display:grid;place-content:center;width:2.25em;height:2.25em;border-radius:50%;background:#07291f;color:#60ffb6;flex:none}
+.assigned div{font-size:.82em}
+.assigned strong{display:block;font-size:1.42em;font-weight:560;letter-spacing:-.04em}
+/* Choosing a task and testing an exception */
+.compare>div:first-child>p{margin-top:20px}
+.compare article{justify-content:flex-start;padding:clamp(28px,3.2vw,46px)}
+.compare article h3{margin:0 0 12px}
+.compare .trial{width:100%;margin-top:26px;padding-top:22px;border-top:1px solid #ffffff36}
+.trial strong{display:block;font:490 20px/1.25 Inter;letter-spacing:-.025em;color:#80efbb;margin-bottom:12px}
+.compare .trial p,.compare article>p{font-size:clamp(17px,1.3vw,19px)}
+.compare .trial details{margin-top:18px;border-color:#ffffff42}
+.compare .trial summary{font-size:16px;color:white;padding:12px 0;gap:8px}
+.compare .trial summary:after{color:#00df81}
+.compare .trial details[open] p{color:#abffda}
+.compare article .more{margin:24px 0 0}
+.evidence,.buying{padding-block:clamp(72px,7vw,112px);border-top:1px solid var(--rule);display:grid;grid-template-columns:46fr 46fr;gap:8%}
+.edition :is(.evidence,.buying) h2{font-size:clamp(36px,4vw,60px);letter-spacing:-.05em;line-height:1.09}
+.edition :is(.evidence,.buying) em{color:var(--green)}
+.evidence p,.evidence .more{margin-top:20px}
+.evidence>div:last-child{border-left:2px solid #00ce80;padding-left:10%;align-self:center}
+.evidence strong{font:390 clamp(38px,4vw,60px)/1.06 Inter;letter-spacing:-.055em;color:var(--green)}
+.buying summary{font-size:clamp(18px,1.6vw,22px);letter-spacing:-.025em}
+.buying details:first-child summary{padding-top:0}
+.buying details .more{margin:0 0 20px}
+@media(max-width:800px){
+ .edition .lead:has(.call-flow),.evidence,.buying{grid-template-columns:1fr;gap:34px}
+ .call-flow{font-size:clamp(14px,3.8vw,19px);max-width:420px;padding-block:.4em 1em}
+ .incoming,.assigned{width:87%;padding:1em .85em;gap:.65em}
+ .call-flow .wire{top:2.1em;left:86%;width:14%;height:9.2em}
+ .evidence>div:last-child{padding-left:20px}
+ .compare article{padding:28px 22px}
+ .compare .trial summary{font-size:16px;padding:14px 0}
+ .compare .trial strong{font-size:19px}
+}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes arrive-task{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+ @keyframes trace-task{from{stroke-dashoffset:320}to{stroke-dashoffset:0}}
+ @keyframes answer-task{0%{opacity:0;transform:translateX(-12px) scale(.96)}75%{transform:translateX(2px) scale(1.01)}100%{opacity:1;transform:none}}
+ .incoming{animation:arrive-task .42s ease-out backwards}
+ .incoming+.incoming{animation-delay:.45s}
+ .wire path{stroke-dasharray:320;animation:trace-task .65s .85s ease-out backwards}
+ .assigned{animation:answer-task .58s 1.4s ease-out backwards}
+ .assigned span{animation:arrive-task .34s 1.83s backwards}
+ .trial details[open] p,.picker article:not([hidden]) .trial,.picker article:not([hidden]) img{animation:arrive-task .32s ease-out}
+ .diary span:nth-of-type(2),.quote span,.timer span{animation:notice .6s .5s ease-out backwards}
+ @keyframes notice{from{opacity:0;transform:translateX(0)}}
+ .blueprint span{animation:arrive-task .46s ease-out backwards}
+ .blueprint span:nth-of-type(2){animation-delay:.24s}
+ .blueprint span:nth-of-type(3){animation-delay:.48s}
+ .edition .places .active use[href="#van"]{animation:drive 1.25s ease-out backwards}
+ @keyframes drive{from{transform:translateX(-70px)}}
+ .edition .places .active path[fill="#9afeda"],.edition .places .active path[fill="url(#windows)"]{animation:lights 1.8s ease-out}
+ @keyframes lights{0%,28%{opacity:.12}100%{opacity:1}}
+ .render.discover img{animation:look 1.7s ease-in-out}
+ .render.gears img{animation:turn 1.2s ease-out}
+ .render.connect img,.render.plan img,.render.run img{animation:assemble-item .88s ease-out}
+ @keyframes look{0%,100%{transform:none}40%{transform:translate(-6%,3%) rotate(-9deg)}75%{transform:translate(6%,-3%) rotate(5deg)}}
+ @keyframes turn{from{transform:rotate(-24deg)}}
+ @keyframes assemble-item{from{opacity:.2;transform:translateY(14px) rotate(-6deg)}}
+}

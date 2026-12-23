@@ -1,0 +1,133 @@
+{
+  "name": "30 SUMMARY estate agency",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "nodes": [
+    {
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -950
+      ],
+      "parameters": {
+        "content": "## Setup | 30-SUMMARY-estate-agency\nConnect PostgreSQL and SMTP. Replace both email addresses with an approved sender and the agency manager. Set the workflow timezone and replace America/New_York in SQL together. Run once in PostgreSQL.\n~~~sql\nCREATE TABLE agency_leads (\n id text PRIMARY KEY, buyer text NOT NULL, agent text, created timestamptz NOT NULL,\n active boolean DEFAULT true\n);\nCREATE TABLE agency_viewings (\n id text PRIMARY KEY, starts timestamptz NOT NULL, property_ref text NOT NULL,\n agent text, cancelled boolean DEFAULT false\n);\nCREATE TABLE agency_questions (\n id text PRIMARY KEY, lead_id text REFERENCES agency_leads NOT NULL,\n asked timestamptz NOT NULL, answered timestamptz\n);\nCREATE TABLE agency_reports (day date PRIMARY KEY);\n~~~\nSync CRM records before 8 am with stable IDs and timezone offsets. Store one row per question. Set answered only for a real reply to that question. Use short buyer labels and property references. The email lists today's viewings, leads since yesterday at 8 am, and active buyers whose oldest open question is at least 48 hours old. Each buyer appears once on the red list. Route follow-up to agents.\nTest with dummy rows. The query claims the local day before email delivery. Delete that day from agency_reports only after confirming failed delivery before retrying.",
+        "height": 800,
+        "width": 1100,
+        "color": 5
+      },
+      "id": "23ddfad9-ef5a-4274-8617-efba51539801"
+    },
+    {
+      "name": "Every morning at eight",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      },
+      "id": "affa052c-fbf1-45b8-8083-7b0e41bae3ba"
+    },
+    {
+      "name": "Compile viewings leads and red list",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH cfg AS (SELECT 'America/New_York'::text AS zone),\nclock AS (SELECT zone,(now() AT TIME ZONE zone)::date AS today FROM cfg),\nclaim AS (INSERT INTO agency_reports SELECT today FROM clock ON CONFLICT DO NOTHING RETURNING day),\nred AS (\n SELECT l.id,l.buyer,l.agent,min(q.asked) AS oldest\n FROM agency_leads l JOIN agency_questions q ON l.id=q.lead_id\n WHERE l.active AND q.answered IS NULL AND q.asked<=now()-interval '48 hours'\n GROUP BY l.id,l.buyer,l.agent\n)\nSELECT 'Morning brief | ' || today || chr(10) || chr(10) ||\n'Viewings today' || chr(10) ||\ncoalesce((SELECT string_agg(to_char(starts AT TIME ZONE zone,'HH24:MI') || ' | ' || property_ref || ' | ' || coalesce(nullif(trim(agent),''),'Unassigned'),chr(10) ORDER BY starts)\n FROM agency_viewings WHERE NOT cancelled AND (starts AT TIME ZONE zone)::date=today),'None') ||\nchr(10) || chr(10) || 'New leads since yesterday at 8 am' || chr(10) ||\ncoalesce((SELECT string_agg(buyer || ' | ' || coalesce(nullif(trim(agent),''),'Unassigned'),chr(10) ORDER BY created)\n FROM agency_leads WHERE created>=((today-1+time '08:00') AT TIME ZONE zone) AND created<((today+time '08:00') AT TIME ZONE zone)),'None') ||\nchr(10) || chr(10) || 'Red list | unanswered for 48 hours or more' || chr(10) ||\ncoalesce((SELECT string_agg(buyer || ' | ' || coalesce(nullif(trim(agent),''),'Unassigned') || ' | since ' || to_char(oldest AT TIME ZONE zone,'Mon DD HH24:MI'),chr(10) ORDER BY oldest) FROM red),'None') AS message\nFROM clock JOIN claim ON day=today",
+        "options": {}
+      },
+      "id": "009787ff-8f00-407f-823b-b7b7164072e8"
+    },
+    {
+      "name": "Skip duplicate report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        540,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().filter(i=>i.json.message);"
+      },
+      "id": "d6c0fc5d-e68f-463d-b9a9-b48095afd49a"
+    },
+    {
+      "name": "Email agency manager",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        790,
+        0
+      ],
+      "parameters": {
+        "operation": "send",
+        "fromEmail": "alerts@example.invalid",
+        "toEmail": "owner@example.invalid",
+        "subject": "Daily viewings, leads and unanswered questions",
+        "emailFormat": "text",
+        "text": "={{ $json.message }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "260177c2-1b11-4530-80eb-6fe406e797d7"
+    }
+  ],
+  "connections": {
+    "Every morning at eight": {
+      "main": [
+        [
+          {
+            "node": "Compile viewings leads and red list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compile viewings leads and red list": {
+      "main": [
+        [
+          {
+            "node": "Skip duplicate report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip duplicate report": {
+      "main": [
+        [
+          {
+            "node": "Email agency manager",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

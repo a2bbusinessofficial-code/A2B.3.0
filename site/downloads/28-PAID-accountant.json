@@ -1,0 +1,225 @@
+{
+  "name": "28 PAID accountant",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Setup",
+      "id": "056b038b-3b29-4763-b363-6f82d39607e8",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -940
+      ],
+      "parameters": {
+        "content": "## Setup | 28-PAID-accountant\nBefore job completion, sync one row per invoice with a private hosted invoice link that includes a Pay button. Use Header Auth on the webhook. Have your trusted backend verify source signatures and POST JSON to the production webhook when the job is done, e.g. {\"invoice_id\":\"A1\",\"event\":\"completed\"}. Send paid on full payment or void on cancellation using the same ID. Reconcile missing IDs and delayed events against billing to avoid stale reminders.\nCompletion sends the link immediately. Every five minutes, check open invoices for the first reminder after 72 hours and the second seven days after the first. Preserve sent_at, first_at and second_at. For a verified failed initial send, clear sent_at and replay completed only while unpaid.\n\nRun this once in PostgreSQL. Sync your source records before publishing. Preserve workflow columns on updates.\n```sql\nCREATE TABLE accountant_invoices (\n invoice_id text PRIMARY KEY, phone text NOT NULL CHECK(phone ~ '^\\+[1-9][0-9]{7,14}$'), sms_ok boolean DEFAULT false, url text NOT NULL CHECK(url ~ '^https://[^[:space:]]+$'),\n state text NOT NULL DEFAULT 'open' CHECK(state IN ('open','paid','void')),\n sent_at timestamptz, first_at timestamptz, second_at timestamptz\n);\n```\nConnect each Postgres and Twilio node. Replace From with your SMS number. Use E.164 phone numbers, timestamp offsets and current consent. Process STOP and suppress opted-out numbers upstream. Set workflow timezone. Where used, replace America/New_York in SQL to match.\nTest one opted-in number first. Each query marks rows before sending to prevent repeats. Check execution failures and Twilio logs for unsent messages, including later rows in a failed batch. Clear the marker only for verified failures still due.",
+        "height": 900,
+        "width": 1150,
+        "color": 5
+      }
+    },
+    {
+      "name": "Check schedule",
+      "id": "72539f78-45a4-4d1f-83e9-e320d75e6b81",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "*/5 * * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Claim unpaid reminders",
+      "id": "09b33f11-44e6-4bd0-923c-24fde4d062df",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE accountant_invoices SET\n first_at=coalesce(first_at,now()),\n second_at=CASE WHEN first_at IS NOT NULL THEN now() END\nWHERE sms_ok AND state='open' AND sent_at<=now()-interval '72 hours'\n AND second_at IS NULL AND (first_at IS NULL OR first_at<=now()-interval '168 hours')\nRETURNING phone, CASE WHEN second_at IS NULL THEN 'A friendly reminder that your invoice is open. Pay here: '\n ELSE 'Just checking in on your outstanding invoice. Please reply with any questions or pay here: ' END || url AS message",
+        "options": {}
+      }
+    },
+    {
+      "name": "Check outbound texts",
+      "id": "50b51173-f571-459e-80bc-fa3268551d49",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        550,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().filter(({json}) => /^\\+[1-9]\\d{7,14}$/.test(json.phone) && json.message?.trim());"
+      }
+    },
+    {
+      "name": "Send PAID text",
+      "id": "978a3071-a758-4605-a3c0-9f2f3d77ced6",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        810,
+        0
+      ],
+      "parameters": {
+        "from": "YOUR_TWILIO_NUMBER",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    },
+    {
+      "name": "Billing event",
+      "id": "555f3a73-9da8-40f2-8952-0402e1636a84",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        260
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "reel-28-accountant-events",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "7bce766f-debe-4a8b-b471-5a7eb2aa8934"
+    },
+    {
+      "name": "Apply event and claim invoice",
+      "id": "e8bab46e-9cd8-4d01-a998-14a8ae46b2c5",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        260,
+        260
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH input AS (SELECT $1::jsonb j), changed AS (\n UPDATE accountant_invoices SET\n state=CASE WHEN j->>'event'='completed' THEN state ELSE j->>'event' END,\n sent_at=CASE WHEN j->>'event'='completed' THEN now() ELSE sent_at END\n FROM input WHERE invoice_id=j->>'id' AND state='open'\n AND (j->>'event' IN ('paid','void') OR (j->>'event'='completed' AND sent_at IS NULL AND sms_ok))\n RETURNING phone,url,state\n)\nSELECT phone,'Your work is complete. View your invoice and pay here: ' || url AS message\nFROM changed WHERE state='open'",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify({id: $json.body.invoice_id, event: $json.body.event})] }}"
+        }
+      }
+    },
+    {
+      "name": "Check response texts",
+      "id": "1c66ebf0-75b4-46a1-aae8-ce9ba72ca336",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        550,
+        260
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().filter(({json}) => /^\\+[1-9]\\d{7,14}$/.test(json.phone) && json.message?.trim());"
+      }
+    },
+    {
+      "name": "Text invoice",
+      "id": "c5cf49df-bfcf-4933-9392-1f1a7b4dd3b7",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        810,
+        260
+      ],
+      "parameters": {
+        "from": "YOUR_TWILIO_NUMBER",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Check schedule": {
+      "main": [
+        [
+          {
+            "node": "Claim unpaid reminders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim unpaid reminders": {
+      "main": [
+        [
+          {
+            "node": "Check outbound texts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check outbound texts": {
+      "main": [
+        [
+          {
+            "node": "Send PAID text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Billing event": {
+      "main": [
+        [
+          {
+            "node": "Apply event and claim invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply event and claim invoice": {
+      "main": [
+        [
+          {
+            "node": "Check response texts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check response texts": {
+      "main": [
+        [
+          {
+            "node": "Text invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

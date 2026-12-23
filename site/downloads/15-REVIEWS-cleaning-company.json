@@ -1,0 +1,128 @@
+{
+  "name": "15 REVIEWS cleaning company",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Setup",
+      "id": "41bab55e-9de3-4b88-925a-8973fc64dd51",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -940
+      ],
+      "parameters": {
+        "content": "## Setup | 15-REVIEWS-cleaning-company\nUse one row per clean. Set home_at to the customer's expected return and completed_at only after the team finishes. Supply your public review URL on each row. Set cancelled for cancelled jobs. Everyone eligible gets the same request after both times pass, within two hours of the later time. The workflow owns claimed_at.\n\nRun this once in PostgreSQL. Sync your source records before publishing. Preserve workflow columns on updates.\n```sql\nCREATE TABLE cleaning_jobs (\n id text PRIMARY KEY, phone text NOT NULL CHECK(phone ~ '^\\+[1-9][0-9]{7,14}$'), sms_ok boolean DEFAULT false,\n home_at timestamptz NOT NULL, completed_at timestamptz,\n cancelled boolean DEFAULT false, url text NOT NULL CHECK(url ~ '^https://[^[:space:]]+$'), claimed_at timestamptz\n);\n```\nConnect each Postgres and Twilio node. Replace From with your SMS number. Use E.164 phone numbers, timestamp offsets and current consent. Process STOP and suppress opted-out numbers upstream. Set workflow timezone and replace America/New_York in SQL together. Runs every five minutes.\nTest one opted-in number first. Each query marks rows before sending to prevent repeats. Check execution failures and Twilio logs for unsent messages, including later rows in a failed batch. Clear the marker only for verified failures still due.",
+        "height": 850,
+        "width": 1080,
+        "color": 5
+      }
+    },
+    {
+      "name": "Every five minutes",
+      "id": "544e247c-6a85-413e-80ef-4817aa168b5b",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Claim completed cleans",
+      "id": "978cc74d-383a-4f08-a4d6-039ba316f776",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE cleaning_jobs SET claimed_at=now()\nWHERE sms_ok AND NOT cancelled AND claimed_at IS NULL AND completed_at IS NOT NULL\n AND greatest(home_at,completed_at) BETWEEN now()-interval '2 hours' AND now()\nRETURNING phone, 'Hope you love coming home to it. Got thirty seconds to tell others? ' || url AS message",
+        "options": {}
+      }
+    },
+    {
+      "name": "Check outbound texts",
+      "id": "9994cc7d-96cb-47e4-b8db-e99eeea2a396",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        550,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().filter(({json}) => /^\\+[1-9]\\d{7,14}$/.test(json.phone) && json.message?.trim());"
+      }
+    },
+    {
+      "name": "Send REVIEWS text",
+      "id": "e5d7ed9b-b424-4065-a215-0848e93770eb",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        810,
+        0
+      ],
+      "parameters": {
+        "from": "YOUR_TWILIO_NUMBER",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Every five minutes": {
+      "main": [
+        [
+          {
+            "node": "Claim completed cleans",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim completed cleans": {
+      "main": [
+        [
+          {
+            "node": "Check outbound texts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check outbound texts": {
+      "main": [
+        [
+          {
+            "node": "Send REVIEWS text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

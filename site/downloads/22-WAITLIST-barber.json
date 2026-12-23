@@ -1,0 +1,178 @@
+{
+  "name": "22 WAITLIST barber",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Setup",
+      "id": "0f79e428-f1e5-4b0b-84d7-6968592565cf",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -1070
+      ],
+      "parameters": {
+        "content": "## Setup | 22-WAITLIST-barber\nFor one walk-in line served in arrival order. Set the workflow and both SQL timezones together. Run once in PostgreSQL.\n~~~sql\nCREATE TABLE barber_queue (\n ticket text PRIMARY KEY, day date NOT NULL, joined bigint GENERATED ALWAYS AS IDENTITY,\n first_name text NOT NULL, phone text NOT NULL, sms_ok boolean NOT NULL,\n state text DEFAULT 'waiting', alerted_at timestamptz\n);\n~~~\nSend one event per staff action. Use a new ticket per visit. Example JSON\n~~~json\n{\"event\":\"join\",\"ticket\":\"T1\",\"name\":\"Sam\",\"phone\":\"+15550101234\",\"sms_ok\":true}\n{\"event\":\"serving\",\"ticket\":\"T1\"}\n{\"event\":\"done\",\"ticket\":\"T1\"}\n~~~\nUse leave for departures and optout to suppress this ticket. Include non-consenting walk-ins with sms_ok false so they count. Mark the customer in the chair serving and finish them with done. A cut in progress counts. Three ahead sends a 15-minute heads-up. Shorter lines get one adjusted alert. Change ahead*5 to your average minutes between chairs. Only today's tickets count. For a verified failed send clear alerted_at and replay the latest event.\nConnect Header Auth, PostgreSQL and Twilio. Replace From with your SMS number. POST JSON from a trusted server to the production webhook with its secret header. Keep the secret off public forms. Authenticate staff or validate and rate-limit leads upstream. Supply E.164 numbers and enforce opt-outs before sending. Use dummy data first. Invalid inputs produce no SMS. A webhook acknowledgement only confirms receipt.\nRows are marked before SMS delivery. Check failed executions and provider logs before retrying.",
+        "height": 1000,
+        "width": 1210,
+        "color": 5
+      }
+    },
+    {
+      "name": "Receive walkins",
+      "id": "354c9bfe-cbc8-47ec-a62b-9ccbd83214af",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "path": "reel-22-walkins",
+        "httpMethod": "POST",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "1d4ecb60-6291-4649-a65b-2c972075b349"
+    },
+    {
+      "name": "Validate walk-in event",
+      "id": "052ed5d4-5ed0-40c3-9474-025f75ddde69",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        245,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const b=$json.body || {};\nif(!/^[a-zA-Z0-9_-]{1,80}$/.test(String(b.ticket??'')) || !['join','serving','done','leave','optout'].includes(b.event)) return [];\nif(b.event==='join' && (!/^\\+[1-9]\\d{7,14}$/.test(b.phone)||typeof b.sms_ok!=='boolean'||typeof b.name!=='string'||!b.name.trim())) return [];\nreturn [{json:{ticket:String(b.ticket),event:b.event,name:String(b.name||'').trim().slice(0,40),phone:b.phone,sms_ok:b.sms_ok}}];"
+      }
+    },
+    {
+      "name": "Update walk-in list",
+      "id": "2f35c946-288e-4bdb-89cb-050da383a9c8",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        500,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH input AS (SELECT $1::jsonb j), added AS (\n INSERT INTO barber_queue(ticket,day,first_name,phone,sms_ok)\n SELECT j->>'ticket',(now() AT TIME ZONE 'America/New_York')::date,j->>'name',j->>'phone',(j->>'sms_ok')::boolean\n FROM input WHERE j->>'event'='join' ON CONFLICT DO NOTHING RETURNING ticket\n), changed AS (\n UPDATE barber_queue SET state=CASE WHEN j->>'event'='optout' THEN state ELSE j->>'event' END,\n sms_ok=CASE WHEN j->>'event'='optout' THEN false ELSE sms_ok END\n FROM input WHERE ticket=j->>'ticket' AND state IN ('waiting','serving') AND j->>'event'<>'join'\n RETURNING ticket\n)\nSELECT (SELECT count(*) FROM added)+(SELECT count(*) FROM changed) AS changes",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json)] }}"
+        }
+      }
+    },
+    {
+      "name": "Count cuts ahead and claim alerts",
+      "id": "c941d4d0-e5ee-4a82-8d0e-201adc8731bf",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        760,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH line AS (\n SELECT ticket,row_number() OVER (ORDER BY joined,ticket)-1 AS ahead\n FROM barber_queue WHERE state IN ('waiting','serving')\n AND day=(now() AT TIME ZONE 'America/New_York')::date\n), alerts AS (\n UPDATE barber_queue q SET alerted_at=now() FROM line l\n WHERE q.ticket=l.ticket AND q.state='waiting' AND q.sms_ok AND q.alerted_at IS NULL AND l.ahead<=3\n RETURNING q.phone,q.first_name,l.ahead\n)\nSELECT phone,first_name || CASE WHEN ahead=0 THEN ', your chair is ready. Come back now.'\n ELSE ', you are up in about ' || (ahead*5) || ' minutes. Please head back to the shop.' END AS message\nFROM alerts",
+        "options": {}
+      }
+    },
+    {
+      "name": "Keep outgoing texts",
+      "id": "52c3d515-35f9-4012-a1d0-088ffcd4c7e2",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1020,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().filter(({json}) => /^\\+[1-9]\\d{7,14}$/.test(json.phone) && json.message?.trim());"
+      }
+    },
+    {
+      "name": "Text customer",
+      "id": "3de3a7ab-8a1d-47b1-98e9-660dc96dce16",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        1260,
+        0
+      ],
+      "parameters": {
+        "from": "YOUR_TWILIO_NUMBER",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Receive walkins": {
+      "main": [
+        [
+          {
+            "node": "Validate walk-in event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate walk-in event": {
+      "main": [
+        [
+          {
+            "node": "Update walk-in list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update walk-in list": {
+      "main": [
+        [
+          {
+            "node": "Count cuts ahead and claim alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Count cuts ahead and claim alerts": {
+      "main": [
+        [
+          {
+            "node": "Keep outgoing texts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep outgoing texts": {
+      "main": [
+        [
+          {
+            "node": "Text customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

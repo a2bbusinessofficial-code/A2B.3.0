@@ -1,0 +1,387 @@
+{
+  "name": "14-QUOTE-landscaper",
+  "nodes": [
+    {
+      "name": "Setup",
+      "id": "746390bb-60f6-4635-a9c8-5cba7986e08a",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -720,
+        -200
+      ],
+      "parameters": {
+        "content": "# Setup | QUOTE\n1. Run once on PostgreSQL and connect all Postgres nodes.\n\n~~~sql\nCREATE TABLE garden_quotes (\n id text PRIMARY KEY, phone text, sender text, photo text,\n caption text, stage text, due timestamptz, sent_at timestamptz);\n~~~\n\n2. Edit Settings. Connect Twilio and select Header Auth on the webhook. Use a dedicated number and opted-in contacts. Send unique IDs from a trusted backend. Replace sample values and dates before testing.\n\n~~~json\n{\"event\":\"quote\",\"id\":\"A123\",\"phone\":\"+15550100123\",\"sentAt\":\"2030-06-12T09:00:00-04:00\",\"kind\":\"garden\",\"tags\":[\"shed\",\"fence\"],\"projects\":[{\"kind\":\"garden\",\"tags\":[\"shed\"],\"photo\":\"https://example.org/garden.jpg\",\"caption\":\"A garden we finished last spring.\"}]}\n~~~\n\n3. Use a relay that verifies Twilio signatures and the receiving number, returns empty TwiML and forwards the caller and message with your auth header. Use the same POST endpoint.\n\n~~~json\n{\"event\":\"reply\",\"phone\":\"+15550100124\",\"text\":\"Thanks\"}\n~~~\n\nSend the actual issue time and a catalog of approved projects. Use a public HTTPS image URL for one finished project or a before/after composite. Same kind is required. Shared tags break ties. Check records marked unmatched manually. The poll runs every five minutes. The photo goes after 72 hours and the question seven days after Twilio accepts the photo. Pass event closed with id and phone for signed or declined quotes. Any inbound reply stops all pending quotes for that phone. A claimed send may still go out.\n\nSet the Account SID in the MMS URL. Select HTTP Basic Auth with the SID and Twilio token and use an MMS-capable sender. Check records stuck in sending or claimed before retrying.\n\nTest on your own numbers before enabling. Reconcile failed sends manually. Database changes can precede delivery.",
+        "width": 660,
+        "height": 1140,
+        "color": 5
+      }
+    },
+    {
+      "name": "Receive quote or reply",
+      "id": "c41ec899-1563-488b-808c-dd2c3191fa21",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "reel-14-quote",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "45589d95-aefd-4f0d-b8a3-1ad44f914edb"
+    },
+    {
+      "name": "Settings",
+      "id": "3b868bc3-f679-4d2e-b798-120e2abcd89f",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const sender='SET_TWILIO_NUMBER', business='SET_BUSINESS_NAME';\nconst b=$input.first().json.body;\nconst valid=v=>/^\\+[1-9]\\d{7,14}$/.test(v);\nconst reply=b.event==='reply', text=String(b.text??'').trim();\nif (!valid(sender) || business.startsWith('SET_') || (b.event!=='opening' && !valid(b.phone))) throw Error('Check Settings and E.164 numbers');\nif (!reply && (!/^[A-Za-z0-9_-]{1,48}$/.test(b.id||'') || ![\"quote\", \"closed\"].includes(b.event))) throw Error('Check event and id');\nconst data={sender,business,phone:b.phone,id:b.id,event:b.event};\nif (b.event==='quote') {\n  if (!Number.isFinite(Date.parse(b.sentAt)) || !b.kind || !Array.isArray(b.projects)) throw Error('Check issue time, kind and portfolio');\n  const norm=v=>String(v||'').trim().toLowerCase();\n  const tags=new Set((b.tags||[]).map(norm));\n  const score=p=>[...new Set((p.tags||[]).map(norm))].filter(t=>tags.has(t)).length;\n  const best=b.projects.filter(p=>norm(p.kind)===norm(b.kind) && /^https:\\/\\/\\S+$/.test(p.photo) && p.caption)\n    .sort((a,b)=>score(b)-score(a))[0];\n  data.sentAt=new Date(b.sentAt).toISOString();\n  if (best) Object.assign(data,{photo:best.photo,caption:business+' | '+best.caption});\n}\nreturn [{json:data}];"
+      }
+    },
+    {
+      "name": "New quote?",
+      "id": "4c2d04b2-2576-484a-a908-8d1bcdb919df",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6d109c8f-3107-485b-bd13-909838028ece",
+              "leftValue": "={{ $json.event === 'quote' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Queue matching project",
+      "id": "b8360db5-7d99-43ac-b2a2-a3c632f749c7",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        720,
+        -200
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO garden_quotes\n SELECT j->>'id',j->>'phone',j->>'sender',j->>'photo',j->>'caption',\n CASE WHEN j ? 'photo' THEN 'waiting' ELSE 'unmatched' END,\n (j->>'sentAt')::timestamptz+interval '72 hours',(j->>'sentAt')::timestamptz\n FROM (SELECT $1::jsonb j) x ON CONFLICT DO NOTHING RETURNING id,stage",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json)] }}"
+        }
+      }
+    },
+    {
+      "name": "Cancel pending messages",
+      "id": "fa7cdbef-c00e-47b1-9e41-a3e2c38a0a79",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        720,
+        200
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE garden_quotes SET stage='closed', due=NULL FROM (SELECT $1::jsonb j) x\n WHERE phone=j->>'phone' AND (j->>'event'='reply' OR id=j->>'id') RETURNING id",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json)] }}"
+        }
+      }
+    },
+    {
+      "name": "Every five minutes",
+      "id": "32657151-62a4-47be-abe9-6d1a3633bcda",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        600
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Claim due sends",
+      "id": "6acd2288-d725-41f6-8122-b2cb3ef17102",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        240,
+        600
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH claimed AS (\n UPDATE garden_quotes SET stage=CASE WHEN stage='waiting' THEN 'sending' ELSE 'claimed' END\n WHERE id IN (SELECT id FROM garden_quotes WHERE stage IN ('waiting','follow') AND due<=now()\n ORDER BY due LIMIT 30 FOR UPDATE SKIP LOCKED) RETURNING *)\nSELECT *, 'Any questions?' AS message FROM claimed",
+        "options": {}
+      }
+    },
+    {
+      "name": "Photo due?",
+      "id": "fae7785b-6c2d-4028-a75b-fe75b42a2359",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        600
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "87872fff-8114-43ed-b234-df3324f73b7a",
+              "leftValue": "={{ $json.stage === 'sending' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Send one photo",
+      "id": "7604357e-a133-42df-9e7a-78f0fdf136d9",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        400
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.twilio.com/2010-04-01/Accounts/SET_ACCOUNT_SID/Messages.json",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "From",
+              "value": "={{ $json.sender }}"
+            },
+            {
+              "name": "To",
+              "value": "={{ $json.phone }}"
+            },
+            {
+              "name": "Body",
+              "value": "={{ $json.caption }}"
+            },
+            {
+              "name": "MediaUrl",
+              "value": "={{ $json.photo }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Ask once",
+      "id": "05426669-cda8-490c-bf6d-1725e3255abd",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        720,
+        800
+      ],
+      "parameters": {
+        "from": "={{ $json.sender }}",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    },
+    {
+      "name": "Schedule seven days later",
+      "id": "02f3e655-0881-4470-bb2a-c6cd2f9358c2",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        960,
+        400
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE garden_quotes SET stage='follow',due=now()+interval '168 hours' WHERE id=$1 AND stage='sending' RETURNING id",
+        "options": {
+          "queryReplacement": "={{ [ $('Claim due sends').item.json.id ] }}"
+        }
+      }
+    },
+    {
+      "name": "Mark finished",
+      "id": "3cf3f846-7c7c-4319-892b-7c73baa91985",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        960,
+        800
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE garden_quotes SET stage='done',due=NULL WHERE id=$1 AND stage='claimed' RETURNING id",
+        "options": {
+          "queryReplacement": "={{ [ $('Claim due sends').item.json.id ] }}"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Receive quote or reply": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "New quote?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every five minutes": {
+      "main": [
+        [
+          {
+            "node": "Claim due sends",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim due sends": {
+      "main": [
+        [
+          {
+            "node": "Photo due?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Photo due?": {
+      "main": [
+        [
+          {
+            "node": "Send one photo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask once",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send one photo": {
+      "main": [
+        [
+          {
+            "node": "Schedule seven days later",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask once": {
+      "main": [
+        [
+          {
+            "node": "Mark finished",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New quote?": {
+      "main": [
+        [
+          {
+            "node": "Queue matching project",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cancel pending messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

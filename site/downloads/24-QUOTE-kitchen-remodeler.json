@@ -1,0 +1,128 @@
+{
+  "name": "24 QUOTE kitchen remodeler",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Setup",
+      "id": "f5946edc-bb28-44d5-88b0-7d75032e0357",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -940
+      ],
+      "parameters": {
+        "content": "## Setup | 24-QUOTE-kitchen-remodeler\nSync one row per sent kitchen quote from your CRM. Set sent_at to the actual send time. Use a stable quote ID. Set open_quote false on acceptance, rejection, expiry or replacement. Sync replied_at on any response. Monitor your two-way SMS inbox and answer questions there.\nThe workflow owns claimed_at. It sends one question 48 hours after sending, with a 24-hour catch-up window. Backfill only quotes you intend to follow up. A stale CRM feed can send reminders after a reply.\n\nRun this once in PostgreSQL. Sync your source records before publishing. Preserve workflow columns on updates.\n```sql\nCREATE TABLE kitchen_quotes (\n id text PRIMARY KEY, phone text NOT NULL CHECK(phone ~ '^\\+[1-9][0-9]{7,14}$'), sms_ok boolean DEFAULT false,\n sent_at timestamptz NOT NULL, open_quote boolean NOT NULL DEFAULT true,\n replied_at timestamptz, claimed_at timestamptz\n);\n```\nConnect each Postgres and Twilio node. Replace From with your SMS number. Use E.164 phone numbers, timestamp offsets and current consent. Process STOP and suppress opted-out numbers upstream. Runs every five minutes. For evening messages set the workflow timezone and replace America/New_York in SQL together.\nTest one opted-in number first. Each query marks rows before sending to prevent repeats. Check execution failures and Twilio logs for unsent messages, including later rows in a failed batch. Clear the marker only for verified failures still due.",
+        "height": 850,
+        "width": 1080,
+        "color": 5
+      }
+    },
+    {
+      "name": "Every five minutes",
+      "id": "8372e74e-3b42-4db2-823f-ce0e00fd8c78",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Claim unanswered quotes",
+      "id": "0591489e-a0ac-4b02-95a9-45f13cb0581f",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE kitchen_quotes SET claimed_at=now()\nWHERE sms_ok AND open_quote AND replied_at IS NULL AND claimed_at IS NULL\n AND sent_at <= now()-interval '48 hours' AND sent_at > now()-interval '72 hours'\nRETURNING phone, 'Anything in the quote I can explain? No question is too small.' AS message",
+        "options": {}
+      }
+    },
+    {
+      "name": "Check outbound texts",
+      "id": "28dfb365-2d74-48b2-836a-bb5211acafe0",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        550,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().filter(({json}) => /^\\+[1-9]\\d{7,14}$/.test(json.phone) && json.message?.trim());"
+      }
+    },
+    {
+      "name": "Send QUOTE text",
+      "id": "5a3c8f36-d14a-4673-9aad-79225ddcfd10",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        810,
+        0
+      ],
+      "parameters": {
+        "from": "YOUR_TWILIO_NUMBER",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Every five minutes": {
+      "main": [
+        [
+          {
+            "node": "Claim unanswered quotes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim unanswered quotes": {
+      "main": [
+        [
+          {
+            "node": "Check outbound texts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check outbound texts": {
+      "main": [
+        [
+          {
+            "node": "Send QUOTE text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

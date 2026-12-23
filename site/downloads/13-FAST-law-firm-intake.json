@@ -1,0 +1,223 @@
+{
+  "name": "13-FAST-law-firm-intake",
+  "nodes": [
+    {
+      "name": "Setup",
+      "id": "ff43038b-dda8-440f-9208-05733c9aecf4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -720,
+        -200
+      ],
+      "parameters": {
+        "content": "# Setup | FAST\n1. Run once on PostgreSQL and connect all Postgres nodes.\n\n~~~sql\nCREATE TABLE law_slots (\n starts timestamptz PRIMARY KEY, available boolean DEFAULT true,\n booked_by text UNIQUE);\nCREATE TABLE law_intake (\n id text PRIMARY KEY, phone text, choices timestamptz[],\n happened text, hurt text, created timestamptz DEFAULT now());\n~~~\n\n2. Edit Settings. Connect Twilio and select Header Auth on the webhook. Use a dedicated number and opted-in contacts. Send unique IDs from a trusted backend. Replace sample values and dates before testing.\n\n~~~json\n{\"event\":\"intake\",\"id\":\"A123\",\"phone\":\"+15550100123\",\"name\":\"Daniel\"}\n~~~\n\n3. Use a relay that verifies Twilio signatures and the receiving number, returns empty TwiML and forwards the caller and message with your auth header. Use the same POST endpoint.\n\n~~~json\n{\"event\":\"reply\",\"phone\":\"+15550100123\",\"text\":\"2 | yesterday | yes\"}\n~~~\n\nLoad law_slots with nonoverlapping consultation start times reserved for this workflow. Mark withdrawn times unavailable. booked_by holds the intake ID and is the booking record. Sync to the firm's calendar. Set the office time zone. The next three openings tomorrow appear with both questions. Reply in one text like \"2 | yesterday | yes\". Staff should monitor unbooked records, including days without openings. Restrict database access, minimize saved execution data and set a deletion schedule.\n\nTest on your own numbers before enabling. Reconcile failed sends manually. Database changes can precede delivery.",
+        "width": 660,
+        "height": 1140,
+        "color": 5
+      }
+    },
+    {
+      "name": "Receive intake or reply",
+      "id": "b6a4969e-4615-4afc-94f8-1e57c1942e9a",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "reel-13-fast",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "c75d68b9-46e8-47a9-99e6-e8eb2706382a"
+    },
+    {
+      "name": "Settings",
+      "id": "c2ffde63-9660-4f8e-92c3-04687c744e5d",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const sender='SET_TWILIO_NUMBER', business='SET_BUSINESS_NAME';\nconst b=$input.first().json.body;\nconst valid=v=>/^\\+[1-9]\\d{7,14}$/.test(v);\nconst reply=b.event==='reply', text=String(b.text??'').trim();\nif (!valid(sender) || business.startsWith('SET_') || (b.event!=='opening' && !valid(b.phone))) throw Error('Check Settings and E.164 numbers');\nif (!reply && (!/^[A-Za-z0-9_-]{1,48}$/.test(b.id||'') || ![\"intake\"].includes(b.event))) throw Error('Check event and id');\nconst data={sender,business,phone:b.phone,id:b.id,event:b.event};\ndata.zone='America/New_York';\nif (reply) {\n  const m=text.match(/^([123])\\s*\\|\\s*([^|]{1,60})\\s*\\|\\s*(yes|no|unsure|unknown)[.!]?$/i);\n  if (!m || !m[2].trim()) return [];\n  Object.assign(data,{choice:Number(m[1]),happened:m[2].trim(),hurt:m[3].toLowerCase()});\n} else data.name=String(b.name||'there').trim().split(/\\s+/)[0].slice(0,32);\nreturn [{json:data}];"
+      }
+    },
+    {
+      "name": "New intake?",
+      "id": "8dcf74f0-8b4d-453a-920f-ebda3647c04d",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b0c57068-e05b-45bd-ae8b-706f855d90fb",
+              "leftValue": "={{ $json.event === 'intake' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Find tomorrow openings",
+      "id": "a7cd23a4-168d-4e19-8d7c-205cd0cccba0",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        720,
+        -200
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH input AS (SELECT $1::jsonb j), saved AS (\n INSERT INTO law_intake(id,phone,choices)\n SELECT j->>'id',j->>'phone',ARRAY(\n SELECT starts FROM law_slots WHERE available AND booked_by IS NULL\n AND (starts AT TIME ZONE (j->>'zone'))::date=(now() AT TIME ZONE (j->>'zone'))::date+1\n ORDER BY starts LIMIT 3) FROM input ON CONFLICT DO NOTHING RETURNING *)\nSELECT j->>'sender' sender,phone,concat(j->>'business',' | Thanks, ',j->>'name',\n '. When did it happen, and was anyone hurt? ',\n CASE WHEN cardinality(choices)=0 THEN 'No openings tomorrow. Please call our office.'\n ELSE concat('Tomorrow (',j->>'zone','): ',(\n SELECT string_agg(n||') '||to_char(s AT TIME ZONE (j->>'zone'),'HH12:MI AM'),', ' ORDER BY n)\n FROM unnest(choices) WITH ORDINALITY slots(s,n)),\n '. Reply with number | when | yes/no/unsure. Example: 1 | yesterday | no') END) message\nFROM saved CROSS JOIN input",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json)] }}"
+        }
+      }
+    },
+    {
+      "name": "Book chosen consultation",
+      "id": "2d224ebf-a458-4ea2-96bd-5f1affada054",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        720,
+        200
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH input AS (SELECT $1::jsonb j), answered AS (\n UPDATE law_intake SET happened=j->>'happened',hurt=j->>'hurt' FROM input\n WHERE id=(SELECT id FROM law_intake WHERE phone=j->>'phone' ORDER BY created DESC LIMIT 1)\n AND happened IS NULL AND choices[(j->>'choice')::int] IS NOT NULL\n RETURNING id,phone,choices[(j->>'choice')::int] AS chosen),\n booked AS (\n UPDATE law_slots SET booked_by=a.id FROM answered a\n WHERE starts=a.chosen AND available AND starts>now() AND booked_by IS NULL RETURNING starts)\nSELECT j->>'sender' sender,phone,concat(j->>'business',' | ',\n CASE WHEN starts IS NULL THEN 'That time is unavailable. Please call our office.'\n ELSE 'Consultation booked for '||to_char(starts AT TIME ZONE (j->>'zone'),'Mon DD, HH12:MI AM')||' '||(j->>'zone') END) message\nFROM answered CROSS JOIN input LEFT JOIN booked ON true",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json)] }}"
+        }
+      }
+    },
+    {
+      "name": "Ask and offer times",
+      "id": "d51bdbb2-7dc6-4db7-b5b5-4c0e5a0c2217",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        960,
+        -200
+      ],
+      "parameters": {
+        "from": "={{ $json.sender }}",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    },
+    {
+      "name": "Send booking result",
+      "id": "e6dfea81-3851-4b4f-9ea0-26c09de71cf9",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        960,
+        200
+      ],
+      "parameters": {
+        "from": "={{ $json.sender }}",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Receive intake or reply": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "New intake?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find tomorrow openings": {
+      "main": [
+        [
+          {
+            "node": "Ask and offer times",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Book chosen consultation": {
+      "main": [
+        [
+          {
+            "node": "Send booking result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New intake?": {
+      "main": [
+        [
+          {
+            "node": "Find tomorrow openings",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Book chosen consultation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none"
+  },
+  "pinData": {}
+}

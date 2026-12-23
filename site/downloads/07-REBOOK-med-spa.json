@@ -1,0 +1,360 @@
+{
+  "name": "07 REBOOK med spa",
+  "active": false,
+  "nodes": [
+    {
+      "id": "setup",
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -710
+      ],
+      "parameters": {
+        "content": "## Setup | 07-REBOOK-med-spa\n1. Create **Visits** with headers\n`id, client_id, date, status, sms_ok, phone, token, offer`\nUse one row per appointment. Mark missed visits no_show after the appointment. Example: V1, C1, 2026-12-17, no_show, yes, +15550101234, unique random 32 character hex token, blank. Generate tokens securely upstream. Keep a month of history. Change status to rebooked_no_show after booking to retire the link and retain the count.\n2. Sync **Slots** from your scheduler with headers\n`id, start, status, booking_url, deposit_url`\nUse ISO timestamps with offsets, e.g. 2026-12-18T14:30:00-05:00, and open for available slots. Both HTTPS links must reserve only that exact slot and recheck availability. Configure a small required deposit on the second link. Use trusted links only.\n3. Paste the production GET webhook URL into Choose offer. Connect Twilio and replace From. Every 15 minutes today's new misses get one text per client. Two or more misses in the trailing month require a deposit. Links expire Sunday night. Test public access and protect token logs. If no slots remain, the page asks clients to contact the desk.\n\nSet the workflow timezone (default America/New_York). Use plain text cells, unique IDs and local dates. Connect every Sheets node to the same spreadsheet. Keep the mapped columns. Test with dummy rows before publishing. Run one execution at a time. Check provider logs before retrying a failed write.",
+        "width": 980,
+        "height": 650,
+        "color": 5
+      }
+    },
+    {
+      "id": "Every 15 minutes",
+      "name": "Every 15 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "*/15 * * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "Read visits",
+      "name": "Read visits",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Visits",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "Choose offer",
+      "name": "Choose offer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json).filter(r => r.id);\nconst today = $now.startOf('day');\nconst clean = x => String(x ?? '').trim();\nconst smsOK = r => clean(r.sms_ok).toLowerCase() === 'yes' && /^\\+[1-9]\\d{7,14}$/.test(clean(r.phone));\nconst page = 'https://REPLACE.invalid/webhook/spa-week-07';\nconst start = today.minus({months:1}).toISODate();\nconst date = today.toISODate();\nconst misses = rows.filter(r => r.client_id && ['no_show','rebooked_no_show'].includes(r.status) && r.date > start && r.date <= date);\nconst seen = new Set(misses.filter(r => r.date === date && r.offer).map(r => r.client_id));\nconst result = [];\nfor (const r of misses) {\n if (r.date !== date || r.status !== 'no_show' || seen.has(r.client_id) || !smsOK(r) || !/^[a-f0-9]{32}$/i.test(r.token)) continue;\n if (page.includes('REPLACE.invalid')) throw new Error('Set the production slot page URL first');\n seen.add(r.client_id);\n const deposit = misses.filter(m => m.client_id === r.client_id).length >= 2;\n result.push({json:{id:r.id,phone:clean(r.phone),offer:deposit?'deposit':'standard',\n message:\"We missed you today. Want to find another time this week? \"+(deposit?\"A small deposit holds your spot. \":\"\")+page+'?t='+r.token}});\n}\nreturn result;"
+      }
+    },
+    {
+      "id": "Invite to rebook",
+      "name": "Invite to rebook",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "from": "+15550100000",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "Save offer",
+      "name": "Save offer",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Visits",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('Choose offer').all()[$itemIndex].json.id }}",
+            "offer": "={{ $('Choose offer').all()[$itemIndex].json.offer }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "offer",
+              "displayName": "offer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "spa-week-07",
+      "name": "Open link",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        380
+      ],
+      "parameters": {
+        "path": "spa-week-07",
+        "httpMethod": "GET",
+        "options": {},
+        "responseMode": "responseNode"
+      },
+      "webhookId": "280c8dd3-75e3-4816-a094-d54812eb2738"
+    },
+    {
+      "id": "Check invitation",
+      "name": "Check invitation",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        380
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Visits",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "Live availability",
+      "name": "Live availability",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        380
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Slots",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "This week only",
+      "name": "This week only",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        380
+      ],
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json).filter(r => r.id);\nconst today = $now.startOf('day');\nconst clean = x => String(x ?? '').trim();\nconst smsOK = r => clean(r.sms_ok).toLowerCase() === 'yes' && /^\\+[1-9]\\d{7,14}$/.test(clean(r.phone));\nconst t = $('Open link').first().json.query?.t;\nconst visits = $('Check invitation').all().map(i=>i.json).filter(r=>r.token === t);\nconst v = visits[0];\nconst monday = today.startOf('week');\nconst valid = typeof t === 'string' && /^[a-f0-9]{32}$/i.test(t) && visits.length === 1 && v.status === 'no_show' &&\n v.date >= monday.toISODate() && v.date <= today.toISODate() && ['standard','deposit'].includes(v.offer);\nlet html = '<p>This invitation is unavailable. Please contact the front desk.</p>';\nif (valid) {\n const deposit = v.offer === 'deposit';\n const slots = rows.map(r=>({time:DateTime.fromISO(r.start,{zone:today.zoneName}), status:r.status,\n url:clean(deposit?r.deposit_url:r.booking_url)})).filter(s=>s.status==='open' && s.time > $now &&\n s.time < monday.plus({weeks:1}) && /^https:\\/\\/[a-z0-9.-]+\\/[^\\s<>\"']*$/i.test(s.url)).sort((a,b)=>a.time-b.time);\n html = '<h2>Open times this week</h2>'+(slots.length ?\n (deposit?'<p>A small deposit holds your spot.</p>':'')+slots.map(s=>'<p><a target=\"_blank\" rel=\"noopener noreferrer\" href=\"'+s.url.replace(/&/g,'&amp;')+'\">'+s.time.toFormat('ccc LLL d, h:mm a ZZZZ')+'</a></p>').join('') :\n '<p>No openings left this week. Please contact the front desk.</p>');\n}\nreturn [{json:{html}}];"
+      }
+    },
+    {
+      "id": "respond",
+      "name": "Show open slots",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        960,
+        380
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              },
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every 15 minutes": {
+      "main": [
+        [
+          {
+            "node": "Read visits",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read visits": {
+      "main": [
+        [
+          {
+            "node": "Choose offer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Choose offer": {
+      "main": [
+        [
+          {
+            "node": "Invite to rebook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Invite to rebook": {
+      "main": [
+        [
+          {
+            "node": "Save offer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open link": {
+      "main": [
+        [
+          {
+            "node": "Check invitation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check invitation": {
+      "main": [
+        [
+          {
+            "node": "Live availability",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Live availability": {
+      "main": [
+        [
+          {
+            "node": "This week only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "This week only": {
+      "main": [
+        [
+          {
+            "node": "Show open slots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

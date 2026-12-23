@@ -1,0 +1,104 @@
+{
+  "name": "32 DM hair salon",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "nodes": [
+    {
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -950
+      ],
+      "parameters": {
+        "content": "## Setup | 32-DM-hair-salon\nConnect Header Auth to the POST webhook. Use a trusted relay that handles Meta verification and signatures, validates the destination account, acknowledges Meta, filters echoes and self events, enforces messaging permissions, and deduplicates by platform event ID. Forward one normalized event per request with the secret header. Keep IDs as strings. Use sender for the Instagram-scoped user ID or WhatsApp digits. Set eligible true only for permitted replies.\nConnect separate HTTP Header Auth credentials for each outbound account (Authorization with its Bearer token). Replace account IDs and API version in the HTTP URLs with your supported values. Instagram uses Instagram Login. Test with your own accounts before publishing. Monitor failures in n8n and the native inbox.\nForward Instagram comments and DMs. For comments use the comment ID for a private reply. For DMs use the sender ID. Example\n~~~json\n{\"channel\":\"instagram\",\"kind\":\"comment\",\"comment_id\":\"12345\",\"sender\":\"67890\",\"text\":\"Free on Friday?\",\"eligible\":true,\"slots\":[{\"start\":\"2030-06-07T14:00:00-04:00\",\"url\":\"https://example.com/slot\"}]}\n~~~\nFor a direct message set kind to dm. Replace the sample prices and live booking calendar in Settings and routing. Set the salon timezone. Supply optional slots from the scheduler for this service with ISO offsets and direct links. Without matching times the live calendar shows availability. Keep links short. The scheduler must confirm bookings and prevent double booking. Monitor unmatched messages manually.",
+        "height": 800,
+        "width": 1100,
+        "color": 5
+      },
+      "id": "2417408b-978d-49e0-ba71-a7f2efe0e818"
+    },
+    {
+      "name": "Verified inbox event",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "reel-32-inbox",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "0503b27a-aa4d-48d7-96de-1fc4b1781800",
+      "webhookId": "ff5e8113-0f18-4a72-b6d9-6bf18d1d0b61"
+    },
+    {
+      "name": "Settings and routing",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        250,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const prices='Hi! Full colour from $90, cuts from $40. Price list: https://example.com/prices';\nconst calendar='https://example.com/book';\nconst b=$json.body||{}, comment=b.kind==='comment', t=String(b.text||'').toLowerCase();\nif(b.channel!=='instagram'||b.eligible!==true||b.echo||(!comment&&b.kind!=='dm'))return [];\nif(!/\\b(prices?|pricing|how much|costs?|book(?:ing)?|free|available|availability|appointments?|openings?|slots?)\\b/.test(t))return [];\nconst id=comment?b.comment_id:b.sender;\nif(typeof id!=='string'||!/^\\d+$/.test(id))return [];\nconst day=t.match(/\\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b/)?.[0];\nconst seen=new Set();\nconst slots=(Array.isArray(b.slots)?b.slots:[]).filter(s=>s && /(?:Z|[+-]\\d\\d:\\d\\d)$/.test(s.start) && Date.parse(s.start)>$now.toMillis() && /^https:\\/\\/\\S+$/.test(s.url))\n.sort((a,b)=>Date.parse(a.start)-Date.parse(b.start)).filter(s=>{\nconst dt=$now.plus({milliseconds:Date.parse(s.start)-$now.toMillis()}).setLocale('en');\nif((day&&dt.toFormat('cccc').toLowerCase()!==day)||seen.has(dt.toMillis()))return false;\nseen.add(dt.toMillis());return true;\n}).slice(0,3);\nlet text=prices+'\\nCheck live times and book: '+calendar;\nfor(const s of slots){\nconst label=$now.plus({milliseconds:Date.parse(s.start)-$now.toMillis()}).setLocale('en').toFormat('ccc d LLL h:mm a');\nif(text.length+label.length+s.url.length<900)text+='\\n'+label+' '+s.url;\n}\nreturn [{json:{payload:{recipient:comment?{comment_id:id}:{id},message:{text}}}}];"
+      },
+      "id": "691b0314-6301-427e-b829-70f954006a05"
+    },
+    {
+      "name": "Send Instagram private reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        525,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.instagram.com/v25.0/IG_ACCOUNT_ID/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {}
+      },
+      "id": "be33817d-e5be-4288-8e9d-7b17c1406185"
+    }
+  ],
+  "connections": {
+    "Verified inbox event": {
+      "main": [
+        [
+          {
+            "node": "Settings and routing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings and routing": {
+      "main": [
+        [
+          {
+            "node": "Send Instagram private reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
