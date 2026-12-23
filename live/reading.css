@@ -171,17 +171,13 @@
 @keyframes example-trace{from{stroke-dasharray:0 1}to{stroke-dasharray:1 1}}
 @keyframes example-lift{from{translate:0 10px;opacity:.45}}
 .journey #home .hero{
- display:block;position:relative;container-type:inline-size;padding:clamp(20px,4svh,60px) 0 clamp(38px,6svh,88px);
+ display:block;position:relative;container-type:inline-size;padding:clamp(40px,8svh,112px) 0 clamp(12px,2svh,36px);
  h1,p,figure,blockquote{margin:0}
  .btn-label{background:var(--highlight)}
  .btn-arrow:hover .btn-label{background:white}
  .choice,.meta,.stamp,.demo-reply b{display:flex;align-items:center}
  .choice button{padding:0}
  .choice[hidden]{display:flex!important;visibility:hidden}
- .choice .rotation{display:grid;place-items:center;width:40px;margin-inline:-10px;color:#b5c8bf}
- .choice .rotation:hover{color:var(--highlight)}
- .rotation .play-icon,.rotation.paused .pause-icon{display:none}
- .rotation.paused .play-icon{display:block}
 
 h1{width:fit-content}
 .demo-intro p{display:grid}

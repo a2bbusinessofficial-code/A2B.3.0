@@ -19,7 +19,6 @@ const motionPreference=matchMedia('(prefers-reduced-motion: reduce)')
 function mountExamples(hero){
  const get=selector=>hero.querySelector(selector)
  const choices=[...hero.querySelectorAll('.choice [aria-pressed]')]
- const toggle=get('.rotation')
  const flow=get('#example')
  const interval=10000
  let current=0
@@ -64,8 +63,6 @@ function mountExamples(hero){
  }
  function setPaused(value){
   paused=value
-  toggle.classList.toggle('paused',paused)
-  toggle.setAttribute('aria-label',paused?'Play examples':'Pause examples')
   flow.setAttribute('aria-live',paused?'polite':'off')
   schedule()
  }
@@ -83,7 +80,6 @@ function mountExamples(hero){
    select(next)
   })
  })
- toggle.addEventListener('click',()=>setPaused(!paused))
  motionPreference.addEventListener('change',event=>{
   if(event.matches)setPaused(true)
  })
