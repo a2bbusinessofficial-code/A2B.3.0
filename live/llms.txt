@@ -1,0 +1,90 @@
+# A2B AI Technologies
+
+> A2B builds, connects and maintains AI systems for the jobs small teams repeat every week. Four founders, based in Thiruvananthapuram, Kerala, India. Contact: a2b.business.official@gmail.com
+
+## Services and solutions
+
+- [AI solutions for everyday business tasks](https://a2baitech.com/solutions/): Missed calls, quiet quotes, late reports. Pick the one that costs you most and see what we’d hand back.
+- [Claude setup and training for teams](https://a2baitech.com/solutions/claude-team-setup/): Set up Claude for three weekly tasks with approved documents, live training, a playbook and a day-14 check-in.
+- [Automated client reporting: GA4 and Search Console](https://a2baitech.com/solutions/automated-client-reporting/): Turn Search Console and GA4 figures into a scheduled draft for your analyst. Inspect a sample week and see what happens when data is missing.
+- [Missed call recovery for home service teams](https://a2baitech.com/solutions/missed-call-recovery/): See how a missed call becomes one assigned callback. Try repeat calls, answered calls and opt-outs in a one-line pilot for dispatch teams.
+- [Lead reactivation for old quotes and enquiries](https://a2baitech.com/solutions/lead-reactivation/): We find the quotes worth another conversation and draft the follow-up. Reminders stop as soon as someone replies.
+- [Fill cancelled appointments from your waitlist](https://a2baitech.com/solutions/appointment-recovery/): We help reception offer the empty hour to your waitlist and confirm one person. Reception always has the final say.
+- [AI automation services for small businesses](https://a2baitech.com/services/): Tell us what slows your team down. You’ll see what we’d build, what you’d receive and when a simpler fix will do.
+- [Workflow assessment and AI strategy](https://a2baitech.com/services/ai-strategy/): You don’t need an AI plan for everything. You need one job that’s worth changing, and proof that it is.
+- [Workflow automation services](https://a2baitech.com/services/ai-automation/): We connect the tools you already use, so an enquiry reaches the right person without anyone copying it across.
+- [AI agents that answer from your documents](https://a2baitech.com/services/ai-agents/): It reads your documents, drafts the answer and points to the page it came from. Your team decides what gets sent.
+- [Shared AI workspace setup for teams](https://a2baitech.com/services/workspace/): Your guides, examples and instructions in one place, so nobody has to ask which file is the latest.
+- [Custom AI development for small teams](https://a2baitech.com/services/custom-ai/): Some jobs don’t fit any app. We build a small tool around the one decision your team makes all day.
+- [Automation repair, maintenance and monitoring](https://a2baitech.com/services/maintenance/): We fix the automations you already have, then make sure the right person hears when one stops.
+- [AI workflows for six industries](https://a2baitech.com/industries/): Six ordinary working days, with the busywork already handled. Find the one that looks like yours.
+- [AI automation for home service businesses](https://a2baitech.com/industries/home-services/): How a home services team turns missed calls and repeat messages into one clear callback for dispatch.
+- [AI automation for clinics: fill cancelled slots](https://a2baitech.com/industries/clinics/): How a clinic can fill a cancelled appointment without promising the same time twice, with reception in control.
+- [AI automation for real estate agents](https://a2baitech.com/industries/real-estate/): How an estate agent gets the area, budget and viewing time from a new buyer in one brief, and checks the listing before confirming.
+- [AI client reporting for marketing agencies](https://a2baitech.com/industries/marketing-agencies/): How a marketing agency gets client report drafts ready to check, with the figures already filled in.
+- [AI for property managers: tenant messages sorted](https://a2baitech.com/industries/property-managers/): Tenants write at all hours. You open one list where every request is sorted, has a reply drafted and is ready for your yes.
+- [AI enquiry replies for wedding venues](https://a2baitech.com/industries/wedding-venues/): Couples write to you while you’re hosting someone else’s big day. You come back to replies in your voice, ready to send.
+
+## Proof
+
+- [AI automation case studies](https://a2baitech.com/case-studies/): Three real projects in plain words. What was slow, what we built and what changed. Each film takes 30 seconds.
+- [SEO reporting automation case study](https://a2baitech.com/case-studies/seo-reporting/): Melvin prepared his monthly client report by hand. We built a system that writes the first draft and sends it to him.
+- [Teaching AI a brand’s own look](https://a2baitech.com/case-studies/brand-image-system/): The agency had a style people could recognise. We built a system that learns that style and checks new images against it.
+- [A 1,500-page sacred text, made into short videos](https://a2baitech.com/case-studies/sacred-text-publishing/): The aim was to bring a sacred text to younger people through social media. Making each video by hand would have taken months.
+
+## Guides
+
+- [AI and automation guides for small teams](https://a2baitech.com/guides/): Short guides for small teams: pick the first task to automate, compare GA4 with Search Console and handle repeat missed calls.
+- [Which recurring task should you automate first?](https://a2baitech.com/guides/first-recurring-task/): How to choose the first task to automate: follow three recent examples, separate the rule from the decision, then run a one-week comparison.
+- [How to compare GA4 and Search Console for the same week](https://a2baitech.com/guides/reporting-periods/): How to compare the same week in Search Console and Google Analytics, so your client report doesn’t show a drop that never happened.
+- [How to handle repeat missed calls](https://a2baitech.com/guides/repeat-missed-calls/): What to do when one customer rings three times: keep one open callback per job, spot repeat events and test opt-outs.
+
+## Free n8n workflows
+
+- [38 free n8n workflow templates to download](https://a2baitech.com/workflows/): Every workflow from our reels, open from the first step to the last. Find the one you came for and make it your own. We won’t ask for your email.
+- [Reply to a missed HVAC call: free n8n workflow](https://a2baitech.com/workflows/01-callback-hvac/): Route a repair request to a booking link and flag urgent words for the on-call technician.
+- [Fill a dental cancellation: free n8n workflow](https://a2baitech.com/workflows/02-waitlist-dentist/): Offer an opening to eligible waitlist members, using a short-notice list for slots less than two hours away.
+- [Arrange a property viewing: free n8n workflow](https://a2baitech.com/workflows/03-fast-real-estate-agent/): Match area and budget against listings and check the agent’s calendar before confirming.
+- [Follow up on a roofing quote: free n8n workflow](https://a2baitech.com/workflows/04-quote-roofer/): Check for a reply after 48 hours and route price questions to the roofer.
+- [Request an auto repair review: free n8n workflow](https://a2baitech.com/workflows/05-reviews-auto-repair/): Send the review link to everyone eligible and alert the owner to low scores.
+- [Confirm tomorrow’s chiropractic visits: free n8n workflow](https://a2baitech.com/workflows/06-remind-chiropractor/): Handle confirmation or rescheduling replies and flag unanswered reminders at 5 pm.
+- [Rebook a missed med spa visit: free n8n workflow](https://a2baitech.com/workflows/07-rebook-med-spa/): Offer this week’s available times and use a deposit link for repeat misses.
+- [Check unpaid electrical invoices: free n8n workflow](https://a2baitech.com/workflows/08-paid-electrician/): Check balances on days seven and fourteen and email a list of calls for the owner.
+- [Reconnect with seasonal HVAC customers: free n8n workflow](https://a2baitech.com/workflows/09-revive-hvac/): Limit April outreach to 20 texts a day and check availability before a later offer.
+- [Get a plumber’s evening summary: free n8n workflow](https://a2baitech.com/workflows/10-summary-plumber/): At 6 pm, text the owner the jobs, payments, missed calls and next day’s first visit.
+- [Route plumbing calls and photos: free n8n workflow](https://a2baitech.com/workflows/11-callback-plumber/): Sort repair and quote replies and pass images to the plumber for a manual response.
+- [Offer a med spa opening: free n8n workflow](https://a2baitech.com/workflows/12-waitlist-med-spa/): Reserve a cancellation for the first eligible person who replies YES.
+- [Arrange a law firm intake call: free n8n workflow](https://a2baitech.com/workflows/13-fast-law-firm-intake/): Ask two intake questions and offer a consultation time.
+- [Send a landscaping example after a quote: free n8n workflow](https://a2baitech.com/workflows/14-quote-landscaper/): Match a project photo to an unanswered quote and ask one follow-up question.
+- [Request a review after a clean: free n8n workflow](https://a2baitech.com/workflows/15-reviews-cleaning-company/): Wait for the job to finish and the customer’s expected return home before texting.
+- [Confirm a vet appointment: free n8n workflow](https://a2baitech.com/workflows/16-remind-vet/): Include the pet’s name and let owners confirm or ask for alternatives.
+- [Rebook a personal training session: free n8n workflow](https://a2baitech.com/workflows/17-rebook-personal-trainer/): Offer three times the morning after a second missed session.
+- [Send a kitchen project invoice: free n8n workflow](https://a2baitech.com/workflows/18-paid-kitchen-contractor/): Send a hosted invoice at stage approval and remind once if unpaid after 72 hours.
+- [Invite pest control customers back: free n8n workflow](https://a2baitech.com/workflows/19-revive-pest-control/): Invite eligible customers from last ant season once in May.
+- [Combine restaurant closing reports: free n8n workflow](https://a2baitech.com/workflows/20-summary-restaurant/): Send one 9 pm summary across locations and identify missing returns.
+- [Offer roofing inspection times: free n8n workflow](https://a2baitech.com/workflows/21-callback-roofer/): Reply to missed calls with three inspection links and route urgent replies.
+- [Notify barber shop walk-ins: free n8n workflow](https://a2baitech.com/workflows/22-waitlist-barber/): Alert a customer once when three or fewer cuts remain ahead of them.
+- [Prepare a solar enquiry estimate: free n8n workflow](https://a2baitech.com/workflows/23-fast-solar-installer/): Use roof area and the electricity bill for an illustrative estimate and offer a call.
+- [Follow up on a kitchen quote: free n8n workflow](https://a2baitech.com/workflows/24-quote-kitchen-remodeler/): Invite questions after 48 hours if the quote is still open and unanswered.
+- [Send a dental review link: free n8n workflow](https://a2baitech.com/workflows/25-reviews-dentist/): Send one review invitation after checkout that evening.
+- [Send a physio appointment reminder: free n8n workflow](https://a2baitech.com/workflows/26-remind-physio/): Send tomorrow’s time with an existing staff-approved exercise link and a change option.
+- [Offer dental check-up times: free n8n workflow](https://a2baitech.com/workflows/27-rebook-dental-clinic/): Check for an existing booking five months after a visit before offering three times.
+- [Follow up on accounting invoices: free n8n workflow](https://a2baitech.com/workflows/28-paid-accountant/): Send a hosted invoice at completion and check for payment before two reminders.
+- [Schedule pool openings: free n8n workflow](https://a2baitech.com/workflows/29-revive-pool-service/): Invite last autumn’s customers four weeks before the season starts.
+- [Prepare an estate agency morning brief: free n8n workflow](https://a2baitech.com/workflows/30-summary-estate-agency/): Email each agent their viewings, leads and unresolved buyer questions at 8 am.
+- [Answer bakery opening hours: free n8n workflow](https://a2baitech.com/workflows/31-hours-bakery/): Answer routine WhatsApp and Instagram questions and email the owner anything unfamiliar.
+- [Reply to salon enquiries on Instagram: free n8n workflow](https://a2baitech.com/workflows/32-dm-hair-salon/): Send a private reply with prices and a booking link after a comment or direct message.
+- [Offer a gym trial class: free n8n workflow](https://a2baitech.com/workflows/33-leads-gym/): Save a sign-up and send an available trial or a link to the timetable.
+- [Reorder café oat milk: free n8n workflow](https://a2baitech.com/workflows/34-stock-cafe/): Deduct stock per drink and ask the owner before ordering below two crates.
+- [File shop invoices from email: free n8n workflow](https://a2baitech.com/workflows/35-books-shop-owner/): Save PDF attachments to Drive, log labelled totals in Sheets and email uncertain cases for review.
+- [Cover a restaurant shift: free n8n workflow](https://a2baitech.com/workflows/36-shifts-restaurant/): Hold a shift for the first eligible reply and ask a manager to approve.
+- [Resume a driving lesson booking: free n8n workflow](https://a2baitech.com/workflows/37-finish-driving-school/): Send one private link after an hour if the lesson is still available.
+- [Invite guests for a birthday dessert: free n8n workflow](https://a2baitech.com/workflows/38-birthday-restaurant/): Send a reservation link to opted-in guests on the first day of their birthday month.
+
+## Company
+
+- [Contact A2B AI Technologies | Show us one job](https://a2baitech.com/contact/): Show us one job. We’ll tell you what we’d build, or whether you need us at all.
+- [How an AI automation project works, step by step](https://a2baitech.com/how-it-works/): We start with one job your team repeats. Here’s each step, how long it takes and what you walk away with.
+- [About A2B AI Technologies | Thiruvananthapuram, Kerala](https://a2baitech.com/about/): A2B designs, builds and maintains AI systems that take repetitive work off your team. We are four founders, based in Thiruvananthapuram, India.
+- [Company details](https://a2baitech.com/company/): We build and maintain AI tools and workflows in Thiruvananthapuram, Kerala, India.
+- [AI automation project questions answered](https://a2baitech.com/faq/): What to bring, how we scope a project and what happens after delivery.
