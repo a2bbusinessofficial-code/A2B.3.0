@@ -27,6 +27,7 @@
 .edition .byline{margin:42px 0 0}
 .edition .slice{grid-template-columns:38fr 54fr;gap:8%}
 .edition .slice .more{margin-top:8px}
+.edition .slice p a:not(.more){color:var(--green);text-decoration:underline;text-underline-offset:3px}
 .edition .directory a{grid-template-columns:40fr 50fr 40px;padding:36px 0}
 .edition .directory i{border-radius:50%;border:1px solid var(--rule);width:40px;text-align:center;line-height:38px;font-style:normal}
 .edition .directory a:hover i{background:var(--highlight);color:#101713}
