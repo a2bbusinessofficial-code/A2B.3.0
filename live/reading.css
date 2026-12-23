@@ -180,6 +180,7 @@
  .choice[hidden]{display:flex!important;visibility:hidden}
 
 h1{width:fit-content}
+@media(min-width:761px){h1 .stack{display:none}}
 .demo-intro p{display:grid}
 .demo-intro p span{grid-area:1/1}
 .demo-intro p [aria-hidden]{visibility:hidden}
@@ -248,13 +249,17 @@ mark{color:inherit;background:linear-gradient(175deg,transparent 12%,#64f2ac 12%
   blockquote{font-size:2cqw}
  }
  @media(max-width:760px){
-  max-width:520px;padding:44px 0 56px;
+  max-width:520px;padding:0 0 56px;
   /* A and B sit on one rail; all three steps share one text edge. */
   --rail:40px;--inset:32px;
 
- h1{font-size:9.45cqw;line-height:1.14}
- .demo-intro p{max-width:100%;font-size:17px;line-height:1.5;margin:22px 0 14px}
- .choice{display:grid;grid-template-columns:repeat(3,1fr);gap:0;width:100%;margin:56px 0 32px}
+ /* The headline gets the whole first screen; the examples start on scroll. */
+ .demo-intro{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;min-height:calc(100svh - var(--bar));padding-bottom:7svh}
+ /* Short, large lines suit a tall screen; svh keeps them inside a short one. */
+ h1{font-size:min(15.5cqw,7.9svh);line-height:1.08}
+ h1 em{font-size:1.28em;line-height:1.1}
+ .demo-intro p{max-width:30ch;font-size:18px;line-height:1.5;margin:26px 0 22px;text-wrap:balance}
+ .choice{display:grid;grid-template-columns:repeat(3,1fr);gap:0;width:100%;margin:24px 0 32px}
  .choice button:hover{text-decoration:none}
 
  .message{width:auto;margin-left:var(--rail);padding:20px 20px 20px var(--inset);border-radius:18px 18px 18px 4px}
