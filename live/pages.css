@@ -165,3 +165,34 @@
  .route ol{flex-direction:column;margin-block:32px}
  .route li:not(:last-child):after{content:' ↓'}
 }
+/* Long articles: one readable column */
+.longread{max-width:780px;margin-inline:auto}
+.edition .longread+.byline{max-width:780px;margin-inline:auto}
+.longread section{padding-block:clamp(26px,3vw,42px);scroll-margin-top:24px}
+.longread section:first-child{padding-top:0}
+.edition .longread h2{font-size:clamp(28px,2.7vw,40px);line-height:1.15;letter-spacing:-.04em;margin:0 0 18px;text-wrap:balance}
+.edition .longread :is(p,li){font-size:clamp(17px,1.25vw,19px);line-height:1.65;max-width:none}
+.edition .longread p{margin:0 0 16px}
+.longread :is(ol,ul){margin:0 0 20px;padding-left:1.35em}
+.longread li{margin-bottom:12px;padding-left:.3em}
+.longread li::marker{color:var(--green);font-weight:600}
+.longread :is(p,li,td,figcaption) a{color:var(--green);text-decoration:underline;text-underline-offset:3px}
+.longread .scroll{overflow-x:auto;margin:8px 0 22px;border-block:1px solid var(--rule)}
+.longread table{width:100%;border-collapse:collapse;font:450 16px/1.5 Inter}
+.longread :is(th,td){text-align:left;vertical-align:top;padding:14px 16px 14px 0;border-top:1px solid var(--rule)}
+.longread thead th{border-top:0;font-weight:560}
+.longread tbody th{font-weight:560}
+.longread .shot{margin:26px 0}
+.longread .shot img{display:block;width:100%;height:auto;border-radius:14px}
+.longread figcaption{font:450 15px/1.5 Inter;margin-top:10px;color:inherit}
+.edition .longread .faq summary{font-size:clamp(18px,1.4vw,21px);padding-block:18px}
+.longread .ask{border-top:1px solid var(--rule);margin-top:20px}
+.longread .ask .more{display:inline-flex;align-items:center;min-height:44px;margin-left:22px}
+@media(max-width:640px){
+ .longread table,.longread :is(tbody,tr,td,tbody th){display:block}
+ .longread thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .longread tr{padding-block:14px;border-top:1px solid var(--rule)}
+ .longread tbody tr:first-child{border-top:0}
+ .longread :is(td,tbody th){border:0;padding:3px 0}
+ .longread .ask .more{margin-left:0;margin-top:10px}
+}
