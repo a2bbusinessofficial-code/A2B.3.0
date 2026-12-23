@@ -1,0 +1,128 @@
+{
+  "name": "17 REBOOK personal trainer",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Setup",
+      "id": "e2105633-1542-446c-8ae2-4b9a5ad6e7c5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -940
+      ],
+      "parameters": {
+        "content": "## Setup | 17-REBOOK-personal-trainer\nFor one trainer, sync clients and at least 30 days of sessions. Use missed, attended, booked or cancelled. Keep missed history. From 8 am until noon, invite clients whose second miss in 30 local calendar days was yesterday. Skip anyone already back or booked ahead. The workflow sets invited_at on the second miss.\nKeep trainer_slots limited to open times with distinct short booking links. The scheduler must recheck availability and prevent double booking. With fewer than three openings before Monday, follow up manually.\n\nRun this once in PostgreSQL. Sync your source records before publishing. Preserve workflow columns on updates.\n```sql\nCREATE TABLE trainer_clients (id text PRIMARY KEY, phone text NOT NULL CHECK(phone ~ '^\\+[1-9][0-9]{7,14}$'), sms_ok boolean DEFAULT false);\nCREATE TABLE trainer_sessions (\n id text PRIMARY KEY, client_id text REFERENCES trainer_clients,\n starts timestamptz NOT NULL, status text NOT NULL, invited_at timestamptz\n);\nCREATE TABLE trainer_slots (slot timestamptz PRIMARY KEY, url text NOT NULL CHECK(url ~ '^https://[^[:space:]]+$') UNIQUE);\n```\nConnect each Postgres and Twilio node. Replace From with your SMS number. Use E.164 phone numbers, timestamp offsets and current consent. Process STOP and suppress opted-out numbers upstream. Set workflow timezone and replace America/New_York in SQL together. Runs every five minutes.\nTest one opted-in number first. Each query marks rows before sending to prevent repeats. Check execution failures and Twilio logs for unsent messages, including later rows in a failed batch. Clear the marker only for verified failures still due.",
+        "height": 850,
+        "width": 1080,
+        "color": 5
+      }
+    },
+    {
+      "name": "Every five minutes",
+      "id": "6b142427-8e4d-4574-abc8-77ea558e0c52",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Find second misses and three openings",
+      "id": "549659d3-4258-4816-8d1a-99574735c403",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH missed AS (\n SELECT client_id,max(starts) AS last_miss FROM trainer_sessions\n WHERE status='missed' AND (starts AT TIME ZONE 'America/New_York')::date BETWEEN (now() AT TIME ZONE 'America/New_York')::date-30 AND (now() AT TIME ZONE 'America/New_York')::date-1\n GROUP BY client_id HAVING count(*)=2 AND (max(starts) AT TIME ZONE 'America/New_York')::date=(now() AT TIME ZONE 'America/New_York')::date-1\n), openings AS (\n SELECT string_agg(to_char(slot AT TIME ZONE 'America/New_York','Dy FMHH12:MI AM') || ' ' || url,' / ' ORDER BY slot) AS choices\n FROM (SELECT * FROM trainer_slots WHERE slot>now()\n AND slot AT TIME ZONE 'America/New_York' < date_trunc('week',now() AT TIME ZONE 'America/New_York') + interval '1 week'\n ORDER BY slot LIMIT 3) s HAVING count(*)=3\n)\nUPDATE trainer_sessions t SET invited_at=now()\nFROM missed m JOIN trainer_clients c ON c.id=m.client_id CROSS JOIN openings\nWHERE t.client_id=m.client_id AND t.starts=m.last_miss AND t.status='missed' AND invited_at IS NULL AND c.sms_ok\n AND extract(hour FROM now() AT TIME ZONE 'America/New_York') BETWEEN 8 AND 11\n AND NOT EXISTS(SELECT 1 FROM trainer_sessions b WHERE b.client_id=c.id AND b.starts>m.last_miss AND b.status IN ('attended','booked','missed'))\nRETURNING c.phone, 'Missed you! Here are three slots this week. Pick one and I''ll go easy on you. ' || choices AS message",
+        "options": {}
+      }
+    },
+    {
+      "name": "Check outbound texts",
+      "id": "6e6e5435-12d8-4b47-b8b4-464aa585d086",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        550,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().filter(({json}) => /^\\+[1-9]\\d{7,14}$/.test(json.phone) && json.message?.trim());"
+      }
+    },
+    {
+      "name": "Send REBOOK text",
+      "id": "1678749e-48b1-49d9-b887-33b342aecb78",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        810,
+        0
+      ],
+      "parameters": {
+        "from": "YOUR_TWILIO_NUMBER",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Every five minutes": {
+      "main": [
+        [
+          {
+            "node": "Find second misses and three openings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find second misses and three openings": {
+      "main": [
+        [
+          {
+            "node": "Check outbound texts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check outbound texts": {
+      "main": [
+        [
+          {
+            "node": "Send REBOOK text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

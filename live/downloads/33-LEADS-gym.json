@@ -1,0 +1,154 @@
+{
+  "name": "33 LEADS gym",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "nodes": [
+    {
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -950
+      ],
+      "parameters": {
+        "content": "## Setup | 33-LEADS-gym\nConnect Header Auth and PostgreSQL. Have your trusted backend verify the source and POST one JSON event with the secret header to the production webhook. Keep the secret off public forms. Use stable event IDs for retries. Receipt does not guarantee processing. Monitor failed executions and check provider logs before resending. Run once in PostgreSQL.\n~~~sql\nCREATE TABLE gym_leads (\n id text PRIMARY KEY, first_name text NOT NULL, phone text NOT NULL,\n sms_ok boolean NOT NULL, joined timestamptz DEFAULT now()\n);\nCREATE TABLE gym_classes (\n starts timestamptz PRIMARY KEY, title text NOT NULL,\n url text UNIQUE NOT NULL CHECK(url ~ '^https://[^[:space:]]+$')\n);\n~~~\nExample form submission\n~~~json\n{\"id\":\"F1\",\"name\":\"Mike\",\"phone\":\"+15550101234\",\"sms_ok\":true}\n~~~\nConnect Twilio, replace From and the fallback schedule URL in the SQL. Set the workflow and SQL timezone together. Sync only open trial classes with direct links and offset timestamps. Tomorrow's earliest opening comes first, then the next opening within seven days. Your scheduler must confirm availability. The lead list is gym_leads. Consent must be a boolean. Enforce opt-outs upstream. Rows without consent stay on the list without an SMS. A duplicate ID cannot send again. Check failed sends manually.",
+        "height": 800,
+        "width": 1100,
+        "color": 5
+      },
+      "id": "4aabb680-5a62-4fb3-8c48-4ad74aa4a6a9"
+    },
+    {
+      "name": "Receive event",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "reel-33-gym-signup",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "1e5f30ec-790e-4a52-8059-837ea15dfebf",
+      "webhookId": "ada554b0-09dd-49d5-8f1c-27d4c7754052"
+    },
+    {
+      "name": "Check signup",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        235,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const b=$json.body||{};\nif(!/^[\\w-]{1,100}$/.test(String(b.id??''))||typeof b.name!=='string'||!b.name.trim()||!/^\\+[1-9]\\d{7,14}$/.test(b.phone))throw new Error('Check signup ID, name and E.164 phone');\nreturn [{json:{id:String(b.id),name:b.name.trim().split(/\\s+/)[0].slice(0,50),phone:b.phone,ok:b.sms_ok===true}}];",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "c88f2465-1532-4f7d-b86d-244f8a545c33"
+    },
+    {
+      "name": "Save signup and choose trial class",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        470,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH input AS (SELECT $1::jsonb j), lead AS (\n INSERT INTO gym_leads(id,first_name,phone,sms_ok)\n SELECT j->>'id',j->>'name',j->>'phone',(j->>'ok')::boolean FROM input\n ON CONFLICT DO NOTHING RETURNING *\n), choice AS (\n SELECT title,starts AT TIME ZONE 'America/New_York' AS local_start,url\n FROM gym_classes WHERE starts>now() AND starts<now()+interval '168 hours'\n ORDER BY ((starts AT TIME ZONE 'America/New_York')::date=(now() AT TIME ZONE 'America/New_York')::date+1) DESC,starts LIMIT 1\n)\nSELECT phone,'Hi '||first_name||', welcome! Your free week starts now. '||\ncoalesce((SELECT title||' on '||to_char(local_start,'Dy Mon DD FMHH12:MI AM')||'? Tap to book: '||url FROM choice),\n'Choose a class: https://example.com/trial') AS message FROM lead WHERE sms_ok",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json)] }}"
+        }
+      },
+      "id": "e41c7fc3-4a28-47b4-9880-bea05053b061"
+    },
+    {
+      "name": "Only consented new leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        750,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().filter(i=>i.json.phone && i.json.message);",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "c25695b8-66d3-43ff-bec3-b7e3b3d4c618"
+    },
+    {
+      "name": "Text trial invitation",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        1000,
+        0
+      ],
+      "parameters": {
+        "from": "YOUR_TWILIO_NUMBER",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      },
+      "id": "fe46a269-d7d7-4cbc-8839-5324a8280fc0"
+    }
+  ],
+  "connections": {
+    "Receive event": {
+      "main": [
+        [
+          {
+            "node": "Check signup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check signup": {
+      "main": [
+        [
+          {
+            "node": "Save signup and choose trial class",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save signup and choose trial class": {
+      "main": [
+        [
+          {
+            "node": "Only consented new leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only consented new leads": {
+      "main": [
+        [
+          {
+            "node": "Text trial invitation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

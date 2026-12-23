@@ -1,0 +1,249 @@
+{
+  "name": "31 HOURS bakery",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "nodes": [
+    {
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -950
+      ],
+      "parameters": {
+        "content": "## Setup | 31-HOURS-bakery\nConnect Header Auth to the POST webhook. Use a trusted relay that handles Meta verification and signatures, validates the destination account, acknowledges Meta, filters echoes and self events, enforces messaging permissions, and deduplicates by platform event ID. Forward one normalized event per request with the secret header. Keep IDs as strings. Use sender for the Instagram-scoped user ID or WhatsApp digits. Set eligible true only for permitted replies.\nConnect separate HTTP Header Auth credentials for each outbound account (Authorization with its Bearer token). Replace account IDs and API version in the HTTP URLs with your supported values. Instagram uses Instagram Login. Test with your own accounts before publishing. Monitor failures in n8n and the native inbox.\nUse WhatsApp Cloud API and Instagram direct messages. Example relay body\n~~~json\n{\"channel\":\"whatsapp\",\"kind\":\"dm\",\"sender\":\"15550101234\",\"text\":\"When do you close?\",\"eligible\":true}\n~~~\nUse instagram for Instagram. Forward attachments with blank text. In Settings and routing replace the example hours (Sunday first), today's menu link, gluten-free key, parking and holiday overrides. Set the workflow timezone. Connect SMTP and replace both email addresses for owner handoff. Unclear, allergy, order and other questions go to the owner for a personal reply in the original inbox.",
+        "height": 800,
+        "width": 1100,
+        "color": 5
+      },
+      "id": "735d209d-ccfe-441b-918f-51f178b83122"
+    },
+    {
+      "name": "Verified inbox event",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "reel-31-inbox",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "b70fb05c-4928-421f-90e3-f19a301c5ec8",
+      "webhookId": "62ee4e1a-98bd-4009-a10e-fb286d5454ec"
+    },
+    {
+      "name": "Settings and routing",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        250,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const hours=['Closed today','Open 8 am to 6 pm','Open 8 am to 6 pm','Open 8 am to 6 pm','Open 8 am to 6 pm','Open 8 am to 6 pm','Open 8 am to 4 pm'];\nconst overrides={}; // local YYYY-MM-DD mapped to a full hours message\nconst menu=\"Today's menu: https://example.com/menu (gluten-free items in green).\";\nconst parking=\"You can park behind the church.\";\nconst b=$json.body||{}, wa=b.channel==='whatsapp';\nif ((!wa && b.channel!=='instagram') || b.kind!=='dm' || b.echo || !/^\\d+$/.test(b.sender)) return [];\nconst raw=String(b.text||'').trim(), t=raw.toLowerCase().replace(/[-?!.,'’]/g,' ').trim();\nconst faq=/\\b(hours?|open(?:ing)?|clos(?:e|ing|ed)|menu|gluten free|parking|park)\\b/.test(t);\nconst extra=t.replace(/\\b(hi|hello|hey|please|thanks|thank|you|your|yours|can|i|we|is|it|s|are|there|do|does|a|an|the|some|have|any|where|when|how|what|which|time|till|until|at|today|now|tonight|for|to|me|send|see|show|find|and|or|on|in|of|options?|items?|available|hours?|open(?:ing)?|clos(?:e|ing|ed)|menu|gluten free|parking|park)\\b/g,'').trim();\nif(!faq || extra || b.eligible!==true) return [{json:{handoff:true,message:'Please reply in '+b.channel+' to '+b.sender+'\\n'+(raw||'[Attachment or non-text message]')}}];\nconst text=(overrides[$now.toISODate()]||hours[$now.weekday%7])+'. '+menu+' '+parking;\nconst payload=wa?{messaging_product:'whatsapp',to:b.sender,type:'text',text:{body:text}}:{recipient:{id:b.sender},message:{text}};\nreturn [{json:{handoff:false,wa,payload}}];"
+      },
+      "id": "e42e3bb9-5085-4c6c-9ab7-e219fddef0b2"
+    },
+    {
+      "name": "Needs the owner?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        510,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7151b5eb-8394-49d6-b8b4-d3c3bcbc3d85",
+              "leftValue": "={{ $json.handoff }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fbb31e1d-dbd6-431c-9033-ce06d26dcd3a"
+    },
+    {
+      "name": "Notify bakery owner",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        780,
+        -150
+      ],
+      "parameters": {
+        "operation": "send",
+        "fromEmail": "alerts@example.invalid",
+        "toEmail": "owner@example.invalid",
+        "subject": "Bakery inbox needs a reply",
+        "emailFormat": "text",
+        "text": "={{ $json.message }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "bd2b1d7e-7804-4841-9568-862a84159b91"
+    },
+    {
+      "name": "WhatsApp?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        775,
+        145
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f6df6164-9e87-449f-90e7-ff822dc54b9b",
+              "leftValue": "={{ $json.wa }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "cfc00faa-57ae-4b6d-a69f-26641e67b295"
+    },
+    {
+      "name": "Reply on WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1030,
+        40
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v25.0/PHONE_NUMBER_ID/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {}
+      },
+      "id": "5639ab87-6709-4d57-9975-33ad9934237c"
+    },
+    {
+      "name": "Send Instagram private reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1030,
+        245
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.instagram.com/v25.0/IG_ACCOUNT_ID/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {}
+      },
+      "id": "a7ca0021-e7f3-4413-9740-df9ca5d7657f"
+    }
+  ],
+  "connections": {
+    "Verified inbox event": {
+      "main": [
+        [
+          {
+            "node": "Settings and routing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings and routing": {
+      "main": [
+        [
+          {
+            "node": "Needs the owner?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs the owner?": {
+      "main": [
+        [
+          {
+            "node": "Notify bakery owner",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "WhatsApp?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp?": {
+      "main": [
+        [
+          {
+            "node": "Reply on WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Instagram private reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

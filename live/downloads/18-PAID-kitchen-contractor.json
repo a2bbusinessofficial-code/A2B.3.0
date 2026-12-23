@@ -1,0 +1,225 @@
+{
+  "name": "18 PAID kitchen contractor",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Setup",
+      "id": "86f2281c-0bd9-4953-85dc-40a57c94a525",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -940
+      ],
+      "parameters": {
+        "content": "## Setup | 18-PAID-kitchen-contractor\nCreate one invoice per project stage before sign-off. Use your billing provider's private hosted invoice URL with its Pay button. Connect Header Auth to the webhook. Have a trusted relay verify signatures and POST JSON to its production URL on actual customer sign-off, e.g. {\"invoice_id\":\"K1\",\"event\":\"signed\"}. Send event \"paid\" on full payment, or \"void\" on cancellation. Use the same invoice_id. Monitor unmatched events and reconcile with billing before enabling reminders.\nA signed event sends the link immediately. Every five minutes, check for open invoices sent at least 72 hours ago. One reminder per invoice. The workflow owns signed_at, sent_at and reminded_at. Delayed payment events can cause stale reminders. For a failed initial send clear sent_at and replay signed only after checking billing.\n\nRun this once in PostgreSQL. Sync your source records before publishing. Preserve workflow columns on updates.\n```sql\nCREATE TABLE kitchen_invoices (\n invoice_id text PRIMARY KEY, project_id text NOT NULL,\n stage text NOT NULL CHECK(stage IN ('deposit','halfway','final')),\n phone text NOT NULL CHECK(phone ~ '^\\+[1-9][0-9]{7,14}$'), sms_ok boolean DEFAULT false, url text NOT NULL CHECK(url ~ '^https://[^[:space:]]+$'),\n state text DEFAULT 'open' CHECK(state IN ('open','paid','void')),\n signed_at timestamptz, sent_at timestamptz, reminded_at timestamptz,\n UNIQUE(project_id,stage)\n);\n```\nConnect each Postgres and Twilio node. Replace From with your SMS number. Use E.164 phone numbers, timestamp offsets and current consent. Process STOP and suppress opted-out numbers upstream. Set workflow timezone and replace America/New_York in SQL together.\nTest one opted-in number first. Each query marks rows before sending to prevent repeats. Check execution failures and Twilio logs for unsent messages, including later rows in a failed batch. Clear the marker only for verified failures still due.",
+        "height": 900,
+        "width": 1150,
+        "color": 5
+      }
+    },
+    {
+      "name": "Check schedule",
+      "id": "40939b50-2734-4da3-8315-c1adb7e3f403",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "*/5 * * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Claim overdue reminders",
+      "id": "de51fd45-248b-42f9-930e-20dfb590bb7d",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE kitchen_invoices SET reminded_at=now()\nWHERE sms_ok AND state='open' AND signed_at IS NOT NULL\n AND sent_at<=now()-interval '72 hours' AND reminded_at IS NULL\nRETURNING phone, 'A friendly reminder about your ' || stage || ' kitchen invoice. You can pay here: ' || url AS message",
+        "options": {}
+      }
+    },
+    {
+      "name": "Check outbound texts",
+      "id": "707ca3f6-76c1-4dfb-b2ba-3d0dd4c5208d",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        550,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().filter(({json}) => /^\\+[1-9]\\d{7,14}$/.test(json.phone) && json.message?.trim());"
+      }
+    },
+    {
+      "name": "Send PAID text",
+      "id": "a9000d7f-53d8-403a-b3e9-a7c8be1a2c86",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        810,
+        0
+      ],
+      "parameters": {
+        "from": "YOUR_TWILIO_NUMBER",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    },
+    {
+      "name": "Signed or paid",
+      "id": "58ef232c-7ba8-4dc4-a64d-4b7baa698ad3",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        260
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "reel-18-kitchen-events",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "2732b38f-df01-4883-97af-604797b7d028"
+    },
+    {
+      "name": "Apply event and claim invoice",
+      "id": "c36baf58-ad7a-4561-9134-9c3a2566e18d",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        260,
+        260
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH input AS (SELECT $1::jsonb AS j), changed AS (\n UPDATE kitchen_invoices SET\n state=CASE WHEN j->>'event'='signed' THEN state ELSE j->>'event' END,\n signed_at=CASE WHEN j->>'event'='signed' THEN coalesce(signed_at,now()) ELSE signed_at END,\n sent_at=CASE WHEN j->>'event'='signed' AND sms_ok THEN now() ELSE sent_at END\n FROM input WHERE invoice_id=j->>'id' AND state='open'\n AND (j->>'event' IN ('paid','void') OR (j->>'event'='signed' AND sent_at IS NULL))\n RETURNING phone,stage,url,state,sent_at\n)\nSELECT phone,'Thanks for signing off. Here is your ' || stage || ' kitchen invoice. Tap to pay: ' || url AS message\nFROM changed WHERE state='open' AND sent_at IS NOT NULL",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify({id: $json.body.invoice_id, event: $json.body.event})] }}"
+        }
+      }
+    },
+    {
+      "name": "Check response texts",
+      "id": "5a44d202-a1a2-453d-a4bc-18f12e65d478",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        550,
+        260
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().filter(({json}) => /^\\+[1-9]\\d{7,14}$/.test(json.phone) && json.message?.trim());"
+      }
+    },
+    {
+      "name": "Text invoice",
+      "id": "944cc179-2a21-47aa-88f7-96ddd2badf9d",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        810,
+        260
+      ],
+      "parameters": {
+        "from": "YOUR_TWILIO_NUMBER",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Check schedule": {
+      "main": [
+        [
+          {
+            "node": "Claim overdue reminders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim overdue reminders": {
+      "main": [
+        [
+          {
+            "node": "Check outbound texts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check outbound texts": {
+      "main": [
+        [
+          {
+            "node": "Send PAID text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signed or paid": {
+      "main": [
+        [
+          {
+            "node": "Apply event and claim invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply event and claim invoice": {
+      "main": [
+        [
+          {
+            "node": "Check response texts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check response texts": {
+      "main": [
+        [
+          {
+            "node": "Text invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

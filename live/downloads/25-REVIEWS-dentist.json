@@ -1,0 +1,128 @@
+{
+  "name": "25 REVIEWS dentist",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Setup",
+      "id": "afb5dfff-9cfb-42c1-b5d5-b9a940c87d50",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -940
+      ],
+      "parameters": {
+        "content": "## Setup | 25-REVIEWS-dentist\nSync completed checkouts from the practice system. Use opaque visit and patient IDs, the actual checkout time and one public practice review URL. Set completed false for cancelled or voided visits. Every eligible patient gets the same direct link regardless of feedback.\nAt 6 pm local time send once per patient seen today. Check again through 9:55 pm for late checkouts or delayed sync. After that, handle exceptions manually. The workflow owns dental_requests. Delete only a verified failed patient/day claim to retry. Limit access and retention for both tables.\n\nRun this once in PostgreSQL. Sync your source records before publishing. Preserve workflow columns on updates.\n```sql\nCREATE TABLE dental_visits (\n id text PRIMARY KEY, patient_id text NOT NULL, phone text NOT NULL CHECK(phone ~ '^\\+[1-9][0-9]{7,14}$'), sms_ok boolean DEFAULT false,\n checked_out timestamptz NOT NULL, completed boolean NOT NULL, url text NOT NULL CHECK(url ~ '^https://[^[:space:]]+$')\n);\nCREATE TABLE dental_requests (\n patient_id text, visit_day date, PRIMARY KEY(patient_id,visit_day)\n);\n```\nConnect each Postgres and Twilio node. Replace From with your SMS number. Use E.164 phone numbers, timestamp offsets and current consent. Process STOP and suppress opted-out numbers upstream. Runs every five minutes. For evening messages set the workflow timezone and replace America/New_York in SQL together.\nTest one opted-in number first. Each query marks rows before sending to prevent repeats. Check execution failures and Twilio logs for unsent messages, including later rows in a failed batch. Clear the marker only for verified failures still due.",
+        "height": 850,
+        "width": 1080,
+        "color": 5
+      }
+    },
+    {
+      "name": "Every five minutes",
+      "id": "520f1689-c4cc-491d-a0d5-3e105b88a695",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Claim patients seen today",
+      "id": "569125c1-3089-4e25-96f0-1d0e4edfcdfd",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH clock AS (SELECT now() AT TIME ZONE 'America/New_York' AS local_time),\nlatest AS (\n SELECT DISTINCT ON (patient_id) patient_id,local_time::date AS visit_day,phone,sms_ok,url\n FROM dental_visits CROSS JOIN clock\n WHERE completed AND checked_out<=now()\n AND (checked_out AT TIME ZONE 'America/New_York')::date=local_time::date\n AND extract(hour FROM local_time) BETWEEN 18 AND 21\n ORDER BY patient_id,checked_out DESC,id DESC\n), claimed AS (\n INSERT INTO dental_requests(patient_id,visit_day)\n SELECT patient_id,visit_day FROM latest WHERE sms_ok\n ON CONFLICT DO NOTHING RETURNING patient_id,visit_day\n)\nSELECT phone,'Thanks for coming in today. How did we do? Tap here to leave a review: ' || url AS message\nFROM latest JOIN claimed USING(patient_id,visit_day)",
+        "options": {}
+      }
+    },
+    {
+      "name": "Check outbound texts",
+      "id": "56575f49-9876-4a3f-ad10-0f5299bcbe84",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        550,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().filter(({json}) => /^\\+[1-9]\\d{7,14}$/.test(json.phone) && json.message?.trim());"
+      }
+    },
+    {
+      "name": "Send REVIEWS text",
+      "id": "cee4a193-7794-425c-9e1d-ad40f6409704",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        810,
+        0
+      ],
+      "parameters": {
+        "from": "YOUR_TWILIO_NUMBER",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Every five minutes": {
+      "main": [
+        [
+          {
+            "node": "Claim patients seen today",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim patients seen today": {
+      "main": [
+        [
+          {
+            "node": "Check outbound texts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check outbound texts": {
+      "main": [
+        [
+          {
+            "node": "Send REVIEWS text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

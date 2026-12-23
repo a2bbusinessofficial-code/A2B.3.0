@@ -1,0 +1,221 @@
+{
+  "name": "12-WAITLIST-med-spa",
+  "nodes": [
+    {
+      "name": "Setup",
+      "id": "16ce4f44-d95c-427c-87fd-2259dd42228e",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -720,
+        -200
+      ],
+      "parameters": {
+        "content": "# Setup | WAITLIST\n1. Run once on PostgreSQL and connect all Postgres nodes.\n\n~~~sql\nCREATE TABLE spa_waitlist (\n phone text, service text, opted_in boolean DEFAULT false,\n booked_for timestamptz, PRIMARY KEY(phone,service));\nCREATE TABLE spa_openings (\n id text PRIMARY KEY, starts timestamptz, service text,\n guests text[], winner text, created timestamptz DEFAULT now());\n~~~\n\n2. Edit Settings. Connect Twilio and select Header Auth on the webhook. Use a dedicated number and opted-in contacts. Send unique IDs from a trusted backend. Replace sample values and dates before testing.\n\n~~~json\n{\"event\":\"opening\",\"id\":\"A123\",\"start\":\"2030-06-15T10:45:00-04:00\",\"service\":\"facial\"}\n~~~\n\n3. Use a relay that verifies Twilio signatures and the receiving number, returns empty TwiML and forwards the caller and message with your auth header. Use the same POST endpoint.\n\n~~~json\n{\"event\":\"reply\",\"phone\":\"+15550100124\",\"text\":\"YES A123\"}\n~~~\n\nSync spa_waitlist with E.164 numbers, lowercase services, explicit earlier-slot consent and the client's later appointment (or NULL). POST a cancellation with a unique opening ID and a future start. Offer only slots reserved for this workflow. YES works for a single offer. For overlapping offers use YES plus the ID. The winner column is the booking record. Sync it to your diary and release the old appointment after checking it. Clear consent when a client leaves the list.\n\nTest on your own numbers before enabling. Reconcile failed sends manually. Database changes can precede delivery.",
+        "width": 660,
+        "height": 1140,
+        "color": 5
+      }
+    },
+    {
+      "name": "Receive opening or reply",
+      "id": "675fb528-0f22-44ed-8eb2-0eec965a4ea9",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "reel-12-waitlist",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "b01971a7-92f1-4e0d-b1bf-15026ba18958"
+    },
+    {
+      "name": "Settings",
+      "id": "d703d0de-6f79-43ed-ab93-7ecd630ec944",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const sender='SET_TWILIO_NUMBER', business='SET_BUSINESS_NAME';\nconst b=$input.first().json.body;\nconst valid=v=>/^\\+[1-9]\\d{7,14}$/.test(v);\nconst reply=b.event==='reply', text=String(b.text??'').trim();\nif (!valid(sender) || business.startsWith('SET_') || (b.event!=='opening' && !valid(b.phone))) throw Error('Check Settings and E.164 numbers');\nif (!reply && (!/^[A-Za-z0-9_-]{1,48}$/.test(b.id||'') || ![\"opening\"].includes(b.event))) throw Error('Check event and id');\nconst data={sender,business,phone:b.phone,id:b.id,event:b.event};\nif (reply) {\n  const m=text.match(/^yes(?:\\s+([a-z0-9_-]{1,48}))?[.!]?$/i);\n  if (!m) return [];\n  data.id=m[1]?.toUpperCase();\n} else {\n  data.id=b.id.toUpperCase();\n  if (!(Date.parse(b.start)>Date.now()) || !b.service?.trim() || !/(Z|[+-]\\d\\d:\\d\\d)$/.test(b.start)) throw Error('Check service and future start with offset');\n  data.start=b.start;\n  data.service=b.service.trim().toLowerCase();\n}\nreturn [{json:data}];"
+      }
+    },
+    {
+      "name": "New opening?",
+      "id": "d71d26ff-7aa1-4431-ad16-adc69cd7099c",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "45882fb8-7ef8-4eb3-879f-cd8cf7c90868",
+              "leftValue": "={{ $json.event === 'opening' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Offer to eligible clients",
+      "id": "61fdfc32-7659-4e56-925a-47364324306b",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        720,
+        -200
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH input AS (SELECT $1::jsonb j), saved AS (\n INSERT INTO spa_openings(id,starts,service,guests)\n SELECT j->>'id',(j->>'start')::timestamptz,j->>'service',ARRAY(\n SELECT phone FROM spa_waitlist WHERE opted_in AND service=j->>'service'\n AND (booked_for IS NULL OR booked_for>(j->>'start')::timestamptz))\n FROM input ON CONFLICT DO NOTHING RETURNING *)\nSELECT j->>'sender' sender,unnest(guests) phone,\n concat(j->>'business',' | A ',service,' just opened at ',j->>'start','. Want it? Reply YES ',id,'.') message\nFROM saved CROSS JOIN input",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json)] }}"
+        }
+      }
+    },
+    {
+      "name": "Claim first YES",
+      "id": "cf5e3dde-7026-45d7-a858-5c8693ebf8ba",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        720,
+        200
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH input AS (SELECT $1::jsonb j), eligible AS (\n SELECT o.id FROM spa_openings o CROSS JOIN input\n JOIN spa_waitlist w ON w.phone=j->>'phone'\n WHERE o.service=w.service AND w.opted_in AND w.phone=ANY(o.guests)\n AND (w.booked_for IS NULL OR w.booked_for>o.starts)\n AND o.winner IS NULL AND o.starts>now() AND (j->>'id' IS NULL OR o.id=j->>'id')),\n won AS (\n UPDATE spa_openings SET winner=j->>'phone' FROM input\n WHERE id=(SELECT min(id) FROM eligible HAVING count(*)=1)\n AND winner IS NULL AND starts>now() RETURNING *),\n removed AS (\n UPDATE spa_waitlist w SET opted_in=false FROM won\n WHERE w.phone=won.winner AND w.service=won.service)\nSELECT won.j->>'sender' sender,p.phone,\n concat(won.j->>'business',' | ',won.id,CASE WHEN p.phone=winner THEN ' is yours. See you at '||starts::text ELSE ' has been taken.' END) message\nFROM won JOIN LATERAL unnest(guests) p(phone) ON true\nJOIN spa_waitlist w ON w.phone=p.phone AND w.service=won.service AND w.opted_in",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json)] }}"
+        }
+      }
+    },
+    {
+      "name": "Text opening",
+      "id": "94a98a92-5ea5-40f3-8a11-e08fb47055a7",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        960,
+        -200
+      ],
+      "parameters": {
+        "from": "={{ $json.sender }}",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    },
+    {
+      "name": "Confirm winner and notify others",
+      "id": "fd376b00-5067-47dc-bcf5-e2215a39ddde",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        960,
+        200
+      ],
+      "parameters": {
+        "from": "={{ $json.sender }}",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Receive opening or reply": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "New opening?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Offer to eligible clients": {
+      "main": [
+        [
+          {
+            "node": "Text opening",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim first YES": {
+      "main": [
+        [
+          {
+            "node": "Confirm winner and notify others",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New opening?": {
+      "main": [
+        [
+          {
+            "node": "Offer to eligible clients",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Claim first YES",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

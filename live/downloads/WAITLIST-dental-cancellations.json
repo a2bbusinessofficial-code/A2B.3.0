@@ -1,0 +1,951 @@
+{
+  "name": "WAITLIST: fill dental cancellations (A2B)",
+  "nodes": [
+    {
+      "id": "setup",
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -520,
+        -160
+      ],
+      "parameters": {
+        "content": "## WAITLIST: fill dental cancellations (A2B)\n\n**1. Google Sheet** with two tabs, row 1 exactly as below:\n- `Waitlist`: name, phone, joined, travel_minutes, notice_hours, can_come_now, status\n- `Open slots`: slot_id, slot_time, slot_text, offered_to, status, booked_phone\n\nPhones with country code (+15551234567), `joined` as 2026-11-02, `can_come_now` yes or no, `status` = waiting.\n\n**2. Credentials:** Google Sheets on the 5 Sheets steps (pick your sheet in each), Twilio on the 4 text steps.\n\n**3. Settings** (both Settings nodes): practice name, your Twilio number, time zone, nearby minutes, minimum notice, offers per slot.\n\n**4. Hooks:** your booking system or a form POSTs to **Cancellation** with `slot_time` (like 2026-12-18T14:00:00-05:00) and optional `label`. In Twilio, set the number's incoming message webhook to the **Text reply** production URL.\n\nTwo yeses in the same second can both see the slot open. Fine for a front desk; move to a database if you send hundreds of offers a day.\n\nMade by A2B AI Technologies.",
+        "height": 640,
+        "width": 460
+      }
+    },
+    {
+      "id": "wh-cancel",
+      "name": "Cancellation",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "waitlist-cancellation",
+        "options": {}
+      },
+      "webhookId": "waitlist-cancellation"
+    },
+    {
+      "id": "settings",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "practice_name",
+              "name": "practice_name",
+              "value": "Bright Smile Dental",
+              "type": "string"
+            },
+            {
+              "id": "practice_phone",
+              "name": "practice_phone",
+              "value": "+15550100000",
+              "type": "string"
+            },
+            {
+              "id": "timezone",
+              "name": "timezone",
+              "value": "America/New_York",
+              "type": "string"
+            },
+            {
+              "id": "nearby_minutes",
+              "name": "nearby_minutes",
+              "value": "20",
+              "type": "string"
+            },
+            {
+              "id": "min_notice_hours",
+              "name": "min_notice_hours",
+              "value": "2",
+              "type": "string"
+            },
+            {
+              "id": "offers_per_slot",
+              "name": "offers_per_slot",
+              "value": "3",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "read-wait",
+      "name": "Read waitlist",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Waitlist",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "pick",
+      "name": "Pick who to ask",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Who gets the offer. Slots at least min_notice_hours away (version three): patients whose own\n// notice fits, nearby patients first, then longest on the list. Shorter notice (version four): only\n// patients who ticked \"I can come now\" and can get here in time.\nconst s = $('Settings').first().json;\nconst body = $('Cancellation').first().json.body || {};\nconst tz = s.timezone;\nconst slot = DateTime.fromISO(String(body.slot_time || ''), { zone: tz });\nif (!slot.isValid) throw new Error('slot_time must be a date and time like 2026-12-18T14:00:00-05:00');\nconst now = body.now ? DateTime.fromISO(String(body.now), { zone: tz }) : DateTime.now().setZone(tz); // \"now\" only for tests\nconst minutesUntil = slot.diff(now, 'minutes').minutes;\nconst digits = (v) => String(v || '').replace(/\\D/g, '');\nconst yes = (v) => /^(y|yes|true|1|x)$/i.test(String(v || '').trim());\nconst near = Number(s.nearby_minutes);\nconst waiting = $input.all().map((i) => i.json)\n  .filter((r) => String(r.status || '').trim().toLowerCase() === 'waiting' && digits(r.phone));\nlet mode, pool;\nif (minutesUntil >= Number(s.min_notice_hours) * 60) {\n  mode = 'planned';\n  pool = waiting.filter((r) => Number(r.notice_hours || 0) * 60 <= minutesUntil);\n} else {\n  mode = 'short notice';\n  pool = waiting.filter((r) => yes(r.can_come_now) && Number(r.travel_minutes) + 10 <= minutesUntil);\n}\npool.sort((a, b) => (Number(a.travel_minutes) > near) - (Number(b.travel_minutes) > near)\n  || String(a.joined).localeCompare(String(b.joined)));\nconst picked = pool.slice(0, Number(s.offers_per_slot));\nif (!picked.length) return [{ json: { none: true, mode, minutes_until: Math.round(minutesUntil) } }];\nconst slot_id = slot.toFormat('yyyyLLdd-HHmm') + (body.label ? '-' + String(body.label).replace(/\\W+/g, '') : '');\nconst slot_text = slot.toFormat(\"h:mm a 'on' cccc\");\nconst offered_to = picked.map((r) => '+' + digits(r.phone)).join(',');\nreturn picked.map((r) => ({ json: {\n  none: false, mode, name: String(r.name || '').trim().split(' ')[0], phone: '+' + digits(r.phone),\n  slot_id, slot_time: slot.toISO(), slot_text, offered_to,\n} }));\n"
+      }
+    },
+    {
+      "id": "any",
+      "name": "Anyone to ask?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "any",
+              "leftValue": "={{ $json.none === false }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "save-slot",
+      "name": "Save open slot",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1100,
+        -100
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Open slots",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "slot_id": "={{ $json.slot_id }}",
+            "slot_time": "={{ $json.slot_time }}",
+            "slot_text": "={{ $json.slot_text }}",
+            "offered_to": "={{ $json.offered_to }}",
+            "status": "open",
+            "booked_phone": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "slot_id",
+              "displayName": "slot_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "slot_time",
+              "displayName": "slot_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "slot_text",
+              "displayName": "slot_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "offered_to",
+              "displayName": "offered_to",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "booked_phone",
+              "displayName": "booked_phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "sms-offer",
+      "name": "Offer the slot",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        100
+      ],
+      "parameters": {
+        "from": "={{ $('Settings').first().json.practice_phone }}",
+        "to": "={{ $json.phone }}",
+        "message": "=Hi {{ $json.name }}, a {{ $json.slot_text }} appointment just opened at {{ $('Settings').first().json.practice_name }}. Reply YES to take it. First yes gets it.",
+        "options": {}
+      }
+    },
+    {
+      "id": "wh-reply",
+      "name": "Text reply",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        420
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "waitlist-sms-reply",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "waitlist-sms-reply"
+    },
+    {
+      "id": "twiml-ok",
+      "name": "Reply to Twilio",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        600
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<Response></Response>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/xml"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "settings2",
+      "name": "Settings (reply)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        420
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "from",
+              "name": "from",
+              "value": "={{ $json.body.From }}",
+              "type": "string"
+            },
+            {
+              "id": "text",
+              "name": "text",
+              "value": "={{ $json.body.Body }}",
+              "type": "string"
+            },
+            {
+              "id": "practice_name",
+              "name": "practice_name",
+              "value": "Bright Smile Dental",
+              "type": "string"
+            },
+            {
+              "id": "practice_phone",
+              "name": "practice_phone",
+              "value": "+15550100000",
+              "type": "string"
+            },
+            {
+              "id": "timezone",
+              "name": "timezone",
+              "value": "America/New_York",
+              "type": "string"
+            },
+            {
+              "id": "nearby_minutes",
+              "name": "nearby_minutes",
+              "value": "20",
+              "type": "string"
+            },
+            {
+              "id": "min_notice_hours",
+              "name": "min_notice_hours",
+              "value": "2",
+              "type": "string"
+            },
+            {
+              "id": "offers_per_slot",
+              "name": "offers_per_slot",
+              "value": "3",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "yes",
+      "name": "Said yes?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        420
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "yes",
+              "leftValue": "={{ /^\\s*(yes|y|yeah|yep|sure|ok|okay)\\b/i.test($json.text || '') }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "read-slots",
+      "name": "Read open slots",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        660,
+        420
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Open slots",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "find",
+      "name": "Find the slot",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        420
+      ],
+      "parameters": {
+        "jsCode": "// Which offer is this reply about? The newest slot offered to this number.\n// Still open: this patient gets it (version two, first yes wins). Already booked: tell them it went.\nconst from = String($('Settings (reply)').first().json.from || '');\nconst digits = (v) => String(v || '').replace(/\\D/g, '');\nconst me = digits(from);\nconst rows = $input.all().map((i) => i.json)\n  .filter((r) => String(r.offered_to || '').split(',').map(digits).includes(me));\nif (!rows.length) return [{ json: { result: 'none', from } }];\nconst r = rows[rows.length - 1];\nconst status = String(r.status || '').trim().toLowerCase();\nconst others = String(r.offered_to).split(',').map(digits).filter((p) => p && p !== me).map((p) => '+' + p);\nconst result = status === 'open' ? 'booked' : digits(r.booked_phone) === me ? 'already' : 'taken';\nreturn [{ json: { result, from: '+' + me, row_number: r.row_number, slot_id: r.slot_id, slot_text: r.slot_text, others } }];\n"
+      }
+    },
+    {
+      "id": "route",
+      "name": "Route",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1100,
+        420
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "r-booked",
+                    "leftValue": "={{ $json.result }}",
+                    "rightValue": "booked",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Booked"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "r-taken",
+                    "leftValue": "={{ $json.result }}",
+                    "rightValue": "taken",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Already taken"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "book-slot",
+      "name": "Mark slot booked",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1320,
+        340
+      ],
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Open slots",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $('Find the slot').first().json.row_number }}",
+            "status": "booked",
+            "booked_phone": "={{ $('Find the slot').first().json.from }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "booked_phone",
+              "displayName": "booked_phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "sms-confirm",
+      "name": "Confirm booking",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        260
+      ],
+      "parameters": {
+        "from": "={{ $('Settings (reply)').first().json.practice_phone }}",
+        "to": "={{ $('Find the slot').first().json.from }}",
+        "message": "=You're booked for {{ $('Find the slot').first().json.slot_text }} at {{ $('Settings (reply)').first().json.practice_name }}. See you then!",
+        "options": {}
+      }
+    },
+    {
+      "id": "others",
+      "name": "Each other patient",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        260
+      ],
+      "parameters": {
+        "jsCode": "// Everyone else who was offered this slot.\nreturn ($('Find the slot').first().json.others || []).map((to) => ({ json: { to } }));\n"
+      }
+    },
+    {
+      "id": "sms-others",
+      "name": "Tell others it's gone",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        1980,
+        260
+      ],
+      "parameters": {
+        "from": "={{ $('Settings (reply)').first().json.practice_phone }}",
+        "to": "={{ $json.to }}",
+        "message": "=Thanks for replying. That {{ $('Find the slot').first().json.slot_text }} spot has just been taken. You're still on our waitlist.",
+        "options": {}
+      }
+    },
+    {
+      "id": "read-wait2",
+      "name": "Read waitlist (reply)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1540,
+        440
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Waitlist",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "find-patient",
+      "name": "Find patient row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        440
+      ],
+      "parameters": {
+        "jsCode": "// The waitlist row of the patient who got the slot.\nconst me = String($('Find the slot').first().json.from).replace(/\\D/g, '');\nconst row = $input.all().map((i) => i.json).find((r) => String(r.phone || '').replace(/\\D/g, '') === me);\nreturn row ? [{ json: { row_number: row.row_number } }] : [];\n"
+      }
+    },
+    {
+      "id": "book-patient",
+      "name": "Mark patient booked",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1980,
+        440
+      ],
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Waitlist",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $json.row_number }}",
+            "status": "booked"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "sms-gone",
+      "name": "Tell them it's gone",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        560
+      ],
+      "parameters": {
+        "from": "={{ $('Settings (reply)').first().json.practice_phone }}",
+        "to": "={{ $('Find the slot').first().json.from }}",
+        "message": "=Thanks for replying. That {{ $('Find the slot').first().json.slot_text }} spot has just been taken. You're still on our waitlist.",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Cancellation": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read waitlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read waitlist": {
+      "main": [
+        [
+          {
+            "node": "Pick who to ask",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick who to ask": {
+      "main": [
+        [
+          {
+            "node": "Anyone to ask?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anyone to ask?": {
+      "main": [
+        [
+          {
+            "node": "Save open slot",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Offer the slot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Text reply": {
+      "main": [
+        [
+          {
+            "node": "Settings (reply)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Reply to Twilio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings (reply)": {
+      "main": [
+        [
+          {
+            "node": "Said yes?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Said yes?": {
+      "main": [
+        [
+          {
+            "node": "Read open slots",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Read open slots": {
+      "main": [
+        [
+          {
+            "node": "Find the slot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find the slot": {
+      "main": [
+        [
+          {
+            "node": "Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route": {
+      "main": [
+        [
+          {
+            "node": "Mark slot booked",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tell them it's gone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark slot booked": {
+      "main": [
+        [
+          {
+            "node": "Confirm booking",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Read waitlist (reply)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirm booking": {
+      "main": [
+        [
+          {
+            "node": "Each other patient",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Each other patient": {
+      "main": [
+        [
+          {
+            "node": "Tell others it's gone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read waitlist (reply)": {
+      "main": [
+        [
+          {
+            "node": "Find patient row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find patient row": {
+      "main": [
+        [
+          {
+            "node": "Mark patient booked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "active": false
+}

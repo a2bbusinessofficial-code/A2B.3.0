@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build-blog": "node scripts/build-blog.js",
-    "build": "node scripts/build-blog.js && vite build",
-    "preview": "vite preview"
+    "build": "node -e \"require('fs').cpSync('live','dist',{recursive:true})\"",
+    "preview": "vite preview",
+    "build:old-site": "node scripts/build-blog.js && vite build"
   },
   "devDependencies": {
     "playwright": "^1.60.0",

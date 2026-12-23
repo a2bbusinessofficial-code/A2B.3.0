@@ -1,0 +1,483 @@
+{
+  "name": "35 BOOKS shop owner",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "nodes": [
+    {
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -950
+      ],
+      "parameters": {
+        "content": "## Setup | 35-BOOKS-shop-owner\nConnect IMAP to a dedicated supplier invoice folder. Route supplier mail there, including scans. Set the mailbox name. Keep originals. Connect Google Drive and select a restricted archive folder. Connect Google Sheets and select the spreadsheet with a tab named Accounts and these exact headers\n~~~text\nkey | supplier | invoice | date | total | currency | file\n~~~\nUse separate columns. Keep key as text. The sheet matches supplier plus invoice number for retries. Set SMTP sender and owner addresses. Check folder permissions and test with sample invoices. Monitor failed executions and reconcile original messages, Drive and Sheets before replaying. Replays may create another archive copy.\nThis reads text PDFs with English Supplier or Vendor, Invoice number, Invoice date (YYYY-MM-DD or DD Month YYYY) and Total or Grand Total lines with a three-letter currency. Other layouts, scans, non-PDF attachments and conflicting fields go to the owner for manual entry. No OCR. Messages without attachments go to review. Check the original before relying on extracted values. Keep the mailbox restricted and monitor duplicates.",
+        "height": 800,
+        "width": 1100,
+        "color": 5
+      },
+      "id": "56e784f4-c2ed-4819-a768-84a20d0decd8"
+    },
+    {
+      "name": "Supplier inbox",
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "mailbox": "Invoices",
+        "postProcessAction": "nothing",
+        "format": "resolved",
+        "options": {}
+      },
+      "id": "05cb6454-2aa9-4e68-a82a-7f10ba9cb1b5"
+    },
+    {
+      "name": "Separate invoice files",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().flatMap((item,i)=>{\nconst files=Object.values(item.binary||{});\nconst subject=String(item.json.subject||'Untitled').slice(0,150);\nif(!files.length)return [{json:{hasFile:false,message:'Check supplier inbox. No attachment: '+subject},pairedItem:{item:i}}];\nreturn files.map((data,k)=>({json:{hasFile:true,subject,name:data.fileName||'invoice-'+k,pdf:data.mimeType==='application/pdf'||/\\.pdf$/i.test(data.fileName||'')},binary:{data},pairedItem:{item:i}}));\n});",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "fb64d6f8-d6ed-4683-9207-c0e6e0ce9993"
+    },
+    {
+      "name": "Has attachment?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        465,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3cb52cbe-ca23-4c06-9c9c-9e6520717bfc",
+              "leftValue": "={{ $json.hasFile }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a65ba4a0-af8c-47b3-b1d4-837f41909728"
+    },
+    {
+      "name": "Archive original",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        710,
+        -80
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "upload",
+        "inputDataFieldName": "data",
+        "name": "={{ $json.name }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_FOLDER_ID"
+        },
+        "options": {}
+      },
+      "id": "1791126f-43af-4931-acab-bf20f7788e07"
+    },
+    {
+      "name": "Restore archived attachment",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        940,
+        -80
+      ],
+      "parameters": {
+        "jsCode": "const src=$('Separate invoice files').item;\nif(!$json.id)throw new Error('Archive failed');\nconst file='https://drive.google.com/open?id='+$json.id;\nreturn {json:{...src.json,file,message:'Review non-PDF invoice: '+file},binary:src.binary};",
+        "mode": "runOnceForEachItem"
+      },
+      "id": "ecd9442c-2b51-4b0b-9b14-a14ba4aacb59"
+    },
+    {
+      "name": "Text PDF candidate?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1180,
+        -80
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "204c0c58-658f-49ff-a690-303ab02baa1b",
+              "leftValue": "={{ $json.pdf }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "dea7fc69-2802-43d0-bc39-3e056f0708c0"
+    },
+    {
+      "name": "Read PDF",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        1410,
+        -185
+      ],
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "data",
+        "options": {
+          "joinPages": true
+        }
+      },
+      "id": "a664a4f4-5fd7-40e6-9b85-c4ddd86300d2",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "name": "Validate invoice fields",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1650,
+        -185
+      ],
+      "parameters": {
+        "jsCode": "const file=$('Restore archived attachment').item.json.file;\nconst text=String($json.text||'').replace(/\\r/g,'');\nconst review=()=>({json:{ok:false,message:'Check supplier, invoice number, date and total. Enter manually if valid: '+file}});\nconst one=re=>{const hits=[...text.matchAll(re)];return hits.length===1?hits[0][1].trim():'';};\nconst supplier=one(/^[ \\t]*(?:supplier|vendor)[ \\t]*:[ \\t]*(.+)$/gim);\nconst invoice=one(/^[ \\t]*invoice[ \\t]*(?:no\\.?|number|#|id)[ \\t]*:?[ \\t]*([a-z0-9][a-z0-9._\\/-]*)[ \\t]*$/gim);\nconst dateRaw=one(/^[ \\t]*(?:invoice[ \\t]+)?date[ \\t]*:[ \\t]*(.+)$/gim);\nconst totalRaw=one(/^[ \\t]*(?:grand[ \\t]+|invoice[ \\t]+)?total[ \\t]*:?[ \\t]+(.+)$/gim);\nif($json.error||!supplier||/^[=+@-]/.test(supplier)||!invoice||!dateRaw||!totalRaw||/credit note|credit memo/i.test(text))return review();\nconst m=totalRaw.match(/^([A-Z]{3})[ \\t]+((?:\\d{1,3}(?:,\\d{3})+|\\d+)\\.\\d{2})$/);\nconst months='january february march april may june july august september october november december'.split(' ');\nconst d=dateRaw.match(/^(\\d{1,2}) ([a-z]+) (\\d{4})$/i);\nconst date=d?d[3]+'-'+String(months.indexOf(d[2].toLowerCase())+1).padStart(2,'0')+'-'+d[1].padStart(2,'0'):dateRaw;\nconst dt=new Date(date+'T00:00:00Z');\nif(!m||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||!Number.isFinite(dt.valueOf())||dt.toISOString().slice(0,10)!==date)return review();\nconst total=Number(m[2].replace(/,/g,''));\nif(!(total>0&&total<1e12))return review();\nreturn {json:{ok:true,key:supplier.toLowerCase()+'|'+invoice,supplier,invoice,date,total,currency:m[1],file}};",
+        "mode": "runOnceForEachItem"
+      },
+      "id": "c8162408-9009-489b-bba3-cd3ab0e546ee"
+    },
+    {
+      "name": "Fields complete?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1890,
+        -185
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5d198670-c6f5-46a6-8efa-afeccc2fd38b",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "4d532445-152b-4790-9866-209f9c61f9da"
+    },
+    {
+      "name": "Record invoice",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        2130,
+        -260
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Accounts",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "key": "={{ $json.key }}",
+            "supplier": "={{ $json.supplier }}",
+            "invoice": "={{ $json.invoice }}",
+            "date": "={{ $json.date }}",
+            "total": "={{ $json.total }}",
+            "currency": "={{ $json.currency }}",
+            "file": "={{ $json.file }}"
+          },
+          "matchingColumns": [
+            "key"
+          ],
+          "schema": [
+            {
+              "id": "key",
+              "displayName": "key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "supplier",
+              "displayName": "supplier",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice",
+              "displayName": "invoice",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "total",
+              "displayName": "total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "currency",
+              "displayName": "currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "file",
+              "displayName": "file",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "4d2a2335-4162-4f16-bbb2-be80eeb12ab6"
+    },
+    {
+      "name": "Ask owner to review",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2130,
+        165
+      ],
+      "parameters": {
+        "operation": "send",
+        "fromEmail": "alerts@example.invalid",
+        "toEmail": "owner@example.invalid",
+        "subject": "Supplier invoice needs review",
+        "emailFormat": "text",
+        "text": "={{ $json.message }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "2036fe27-5dfc-496f-99f4-f0873ce4521e"
+    }
+  ],
+  "connections": {
+    "Supplier inbox": {
+      "main": [
+        [
+          {
+            "node": "Separate invoice files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Separate invoice files": {
+      "main": [
+        [
+          {
+            "node": "Has attachment?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has attachment?": {
+      "main": [
+        [
+          {
+            "node": "Archive original",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask owner to review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Archive original": {
+      "main": [
+        [
+          {
+            "node": "Restore archived attachment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restore archived attachment": {
+      "main": [
+        [
+          {
+            "node": "Text PDF candidate?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text PDF candidate?": {
+      "main": [
+        [
+          {
+            "node": "Read PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask owner to review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read PDF": {
+      "main": [
+        [
+          {
+            "node": "Validate invoice fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate invoice fields": {
+      "main": [
+        [
+          {
+            "node": "Fields complete?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fields complete?": {
+      "main": [
+        [
+          {
+            "node": "Record invoice",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask owner to review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

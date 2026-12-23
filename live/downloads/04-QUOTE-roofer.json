@@ -1,0 +1,267 @@
+{
+  "name": "04-QUOTE-roofer",
+  "nodes": [
+    {
+      "name": "Setup",
+      "id": "ba18b42e-a462-4a37-8cdd-8b6245aa214f",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -720,
+        -200
+      ],
+      "parameters": {
+        "content": "# Setup | QUOTE\n1. Run this once in PostgreSQL. Connect every Postgres node.\n\n~~~sql\nCREATE TABLE reel_quote (id text PRIMARY KEY, phone text, payload jsonb, state text, due timestamptz, created timestamptz DEFAULT now());\nCREATE TABLE reel_quote_replies (sid text PRIMARY KEY);\n~~~\n\n2. Edit Settings and routing. Connect Twilio and select Header Auth on the webhook. Use opted-in numbers, a dedicated sender and one current conversation per phone. Use unique IDs.\n\n3. POST JSON from your trusted backend to the production URL after activation.\n\n~~~json\n{\"event\":\"quote\",\"id\":\"A123\",\"phone\":\"+15550100123\",\"sentAt\":\"2030-05-01T14:00:00-04:00\"}\n~~~\n\n4. Forward incoming SMS via a relay that verifies Twilio signatures, checks the destination, returns empty TwiML and adds the auth header. Send the caller number and MessageSid.\n\n~~~json\n{\"event\":\"reply\",\"phone\":\"+15550100123\",\"sid\":\"SM123\",\"text\":\"Too expensive\"}\n~~~\n\nSend at issue time. Poll every five minutes for quotes due after 48 hours. Any reply stops the chase. A request like \"check back 2030-09-10\" sets one new reminder at 10 AM UTC. For other formats pass an agreed ISO timestamp in followUpAt with the reply. Price concerns and ambiguous replies go to the owner. Send event closed with phone and id on acceptance or withdrawal. A claimed message may still send.\n\nTest with your number first. Monitor failed executions. State changes before delivery, so reconcile failed sends manually.",
+        "width": 650,
+        "height": 960,
+        "color": 5
+      }
+    },
+    {
+      "name": "Receive quote or reply",
+      "id": "71e4e5a1-2252-43cb-8b15-46ae6c2bcb11",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "reel-quote",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "6fe22ddd-5bb7-4c23-8ca5-db89ceac6ca7"
+    },
+    {
+      "name": "Settings and routing",
+      "id": "b197bd2a-7bb2-4c78-b139-dea54bd9470a",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const sender='SET_TWILIO_NUMBER', owner='SET_OWNER_NUMBER', business='SET_BUSINESS_NAME';\nconst b=$input.first().json.body;\nif (![sender,owner,b.phone].every(v=>/^\\+[1-9]\\d{7,14}$/.test(v)) || business.startsWith('SET_')) throw Error('Check Settings and E.164 numbers');\nconst reply=b.event==='reply', text=String(b.text??'').trim();\nconst data={sender,owner,business,phone:b.phone,id:b.id,sid:b.sid,event:b.event,text};\nif (reply && !b.sid) throw Error('Missing MessageSid');\nif (!reply && (!b.id || ![\"quote\", \"closed\"].includes(b.event))) throw Error('Check event and id');\nif (b.event==='quote') {\n  if (!Number.isFinite(Date.parse(b.sentAt))) throw Error('Missing quote timestamp');\n  data.due=new Date(Date.parse(b.sentAt)+172800000).toISOString();\n} else if (reply) {\n  const date=text.match(/\\b\\d{4}-\\d{2}-\\d{2}\\b/)?.[0];\n  const when=b.followUpAt || (date && date+'T10:00:00Z');\n  const price=/\\b(expensive|price\\w*|cost\\w*|budget|afford\\w*|cheaper|discount|too (high|much)|steep|overpriced)\\b/i.test(text);\n  const stop=/\\b(stop|cancel|unsubscribe|quit|end|no|never|don't|do not|not interested|opt out)\\b/i.test(text);\n  const request=b.followUpAt || /\\b(follow up|check back|call|contact|reach out|remind|text|maybe|try again|after|until|later|on)\\b/i.test(text) || date===text;\n  if (!stop && !price && request && Date.parse(when)>Date.now() && (b.followUpAt || new Date(when).toISOString().startsWith(date))) data.due=new Date(when).toISOString();\n  data.alert=price?'Price concern':!data.due && !stop?'Reply for review':'';\n}\nreturn [{json:data}];"
+      }
+    },
+    {
+      "name": "New quote?",
+      "id": "f0af67e2-014b-43ba-88c1-67af55dd6d8e",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "de49ba13-1c72-47b5-a3d4-288498971492",
+              "leftValue": "={{ $json.event === 'quote' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Record once",
+      "id": "2d734912-3a75-4d6f-a082-96aaf976eede",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        720,
+        -200
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH saved AS (\n INSERT INTO reel_quote (id,phone,payload,state,due)\n SELECT j->>'id',j->>'phone',j,'open',(j->>'due')::timestamptz FROM (SELECT $1::jsonb j) x\n ON CONFLICT DO NOTHING RETURNING *)\nSELECT payload->>'sender' sender,phone,payload->>'message' message FROM saved",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json)] }}"
+        }
+      }
+    },
+    {
+      "name": "Stop or reschedule",
+      "id": "a0a58de3-93fc-4d2b-81d1-7e717ef50079",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        720,
+        200
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH input AS (SELECT $1::jsonb j), fresh AS (\n INSERT INTO reel_quote_replies SELECT j->>'sid' FROM input WHERE j->>'event'='reply'\n ON CONFLICT DO NOTHING RETURNING sid), changed AS (\n UPDATE reel_quote SET state=CASE WHEN j->>'event'='closed' THEN 'closed' WHEN j ? 'due' THEN 'open' ELSE 'paused' END,\n due=(j->>'due')::timestamptz FROM input WHERE phone=j->>'phone' AND state<>'closed'\n AND ((j->>'event'='closed' AND id=j->>'id') OR (EXISTS(SELECT 1 FROM fresh) AND id=(SELECT id FROM reel_quote WHERE phone=j->>'phone' ORDER BY created DESC LIMIT 1)))\n RETURNING id,phone,j)\nSELECT j->>'sender' sender,j->>'owner' phone,concat(j->>'alert',' | ',id,' | ',phone,' | ',j->>'text') message\nFROM changed WHERE j->>'alert'<>''",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json)] }}"
+        }
+      }
+    },
+    {
+      "name": "Notify roofer",
+      "id": "ba83d671-3b34-4d4f-b637-324eea11e946",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        960,
+        200
+      ],
+      "parameters": {
+        "from": "={{ $json.sender }}",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    },
+    {
+      "name": "Every five minutes",
+      "id": "6b11ca9e-b9ea-4bb0-862a-4948b80debdb",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        480,
+        600
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Claim due quotes",
+      "id": "efdcbdfd-efe7-440c-993b-fa520dac650c",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        720,
+        600
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH claimed AS (\n UPDATE reel_quote SET state='sent',due=NULL WHERE id IN\n (SELECT id FROM reel_quote WHERE state='open' AND due<=now() ORDER BY due LIMIT 50 FOR UPDATE SKIP LOCKED)\n RETURNING *)\nSELECT payload->>'sender' sender,phone,concat(payload->>'business',' | Any questions about roofing quote ',id,'? Reply here or tell us when to check back (YYYY-MM-DD).') message FROM claimed",
+        "options": {}
+      }
+    },
+    {
+      "name": "Follow up once",
+      "id": "6b02c20e-7457-4817-b3d2-ef1d06fe3d5c",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        960,
+        600
+      ],
+      "parameters": {
+        "from": "={{ $json.sender }}",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Receive quote or reply": {
+      "main": [
+        [
+          {
+            "node": "Settings and routing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings and routing": {
+      "main": [
+        [
+          {
+            "node": "New quote?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New quote?": {
+      "main": [
+        [
+          {
+            "node": "Record once",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop or reschedule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stop or reschedule": {
+      "main": [
+        [
+          {
+            "node": "Notify roofer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every five minutes": {
+      "main": [
+        [
+          {
+            "node": "Claim due quotes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim due quotes": {
+      "main": [
+        [
+          {
+            "node": "Follow up once",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

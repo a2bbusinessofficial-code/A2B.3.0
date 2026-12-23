@@ -1,0 +1,436 @@
+{
+  "name": "03-FAST-real-estate-agent",
+  "nodes": [
+    {
+      "name": "Setup",
+      "id": "84592c69-9e21-4399-aa7e-fd80c71c518a",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -720,
+        -200
+      ],
+      "parameters": {
+        "content": "# Setup | FAST\n1. Run this once in PostgreSQL. Connect every Postgres node.\n\n~~~sql\nCREATE TABLE reel_fast (id text PRIMARY KEY, phone text, payload jsonb, state text, due timestamptz, created timestamptz DEFAULT now());\nCREATE TABLE reel_fast_slots (slot timestamptz PRIMARY KEY, lead text UNIQUE);\n~~~\n\n2. Edit Settings and routing. Connect Twilio and select Header Auth on the webhook. Use opted-in numbers, a dedicated sender and one current conversation per phone. Use unique IDs.\n\n3. POST JSON from your trusted backend to the production URL after activation.\n\n~~~json\n{\"event\":\"lead\",\"id\":\"A123\",\"phone\":\"+15550100123\",\"area\":\"North\",\"budget\":350000,\"listings\":[{\"address\":\"10 Pine\",\"price\":320000,\"area\":\"North\",\"url\":\"https://example.org/10\",\"start\":\"2030-05-01T14:00:00-04:00\"}]}\n~~~\n\n4. Forward incoming SMS via a relay that verifies Twilio signatures, checks the destination, returns empty TwiML and adds the auth header. Send the caller number and MessageSid.\n\n~~~json\n{\"event\":\"reply\",\"phone\":\"+15550100123\",\"sid\":\"SM123\",\"text\":\"YES\"}\n~~~\n\nSupply current listings from your form backend with approved 30-minute times on a half-hour grid in the next seven days. Replace the example date. YES selects the cheapest match. Connect both Google nodes to the same calendar. Busy or expired slots go to the agent. Check failed reservations manually. Other calendar writers can race creation.\n\nTest with your number first. Monitor failed executions. State changes before delivery, so reconcile failed sends manually.",
+        "width": 650,
+        "height": 960,
+        "color": 5
+      }
+    },
+    {
+      "name": "Receive lead or reply",
+      "id": "34425421-ff99-4832-a89c-021e57124d68",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "reel-fast",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "2d9263d2-ded7-451e-b053-b0a79ef5ebcb"
+    },
+    {
+      "name": "Settings and routing",
+      "id": "e889e343-d145-4a98-8d27-0a34365862fb",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const sender='SET_TWILIO_NUMBER', owner='SET_OWNER_NUMBER', business='SET_BUSINESS_NAME';\nconst b=$input.first().json.body;\nif (![sender,owner,b.phone].every(v=>/^\\+[1-9]\\d{7,14}$/.test(v)) || business.startsWith('SET_')) throw Error('Check Settings and E.164 numbers');\nconst reply=b.event==='reply', text=String(b.text??'').trim();\nconst data={sender,owner,business,phone:b.phone,id:b.id,sid:b.sid,event:b.event,text};\nif (reply && !b.sid) throw Error('Missing MessageSid');\nif (!reply && (!b.id || ![\"lead\"].includes(b.event))) throw Error('Check event and id');\nif (reply) data.yes=/^(yes|y|sure|yep)( please)?[.! ]*$/i.test(text);\nelse {\n  const area=String(b.area||'').trim().toLowerCase(), now=Date.now();\n  if (!area || !(Number(b.budget)>0) || !Array.isArray(b.listings)) throw Error('Provide area, budget and listings');\n  const matches=b.listings.filter(l=>{\n    const t=Date.parse(l.start);\n    return l.area?.trim().toLowerCase()===area && Number(l.price)>0 && Number(l.price)<=Number(b.budget)\n      && l.address && /^https:\\/\\/\\S+$/.test(l.url) && t>now && t<=now+604800000 && t%1800000===0 && /(Z|[+-]\\d\\d:\\d\\d)$/.test(l.start);\n  }).sort((a,b)=>a.price-b.price).filter((l,i,a)=>a.findIndex(x=>x.url===l.url)===i).slice(0,3);\n  const first=matches[0];\n  if (first) Object.assign(data,{start:first.start,end:new Date(Date.parse(first.start)+1800000).toISOString(),address:first.address});\n  data.message=business+' | '+(first ? matches.map(l=>l.address+' $'+l.price+' '+l.url).join('\\n')+'\\nWant to see '+first.address+' this week? Reply YES for '+first.start : 'No current matches in your budget and area. Reply with any changes.');\n}\nreturn [{json:data}];"
+      }
+    },
+    {
+      "name": "New lead?",
+      "id": "94000677-2158-4fea-ad39-fbba5e8c6ea8",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "16ee9afd-6054-4870-a1fa-31e77be7f786",
+              "leftValue": "={{ $json.event === 'lead' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Record once",
+      "id": "efa589fc-0197-4be1-bba2-52ea29bee240",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        720,
+        -200
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH saved AS (\n INSERT INTO reel_fast (id,phone,payload,state,due)\n SELECT j->>'id',j->>'phone',j,'open',(j->>'due')::timestamptz FROM (SELECT $1::jsonb j) x\n ON CONFLICT DO NOTHING RETURNING *)\nSELECT payload->>'sender' sender,phone,payload->>'message' message FROM saved",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json)] }}"
+        }
+      }
+    },
+    {
+      "name": "Text matching homes",
+      "id": "381f8b19-9936-42ee-b9e9-c5ce0a979979",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        960,
+        -200
+      ],
+      "parameters": {
+        "from": "={{ $json.sender }}",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    },
+    {
+      "name": "Reserve showing",
+      "id": "6bd94f69-bb8f-4b22-ae15-a93f8d01b27e",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        720,
+        200
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH input AS (SELECT $1::jsonb j), pick AS (\n UPDATE reel_fast SET state='handled' FROM input WHERE id=(SELECT id FROM reel_fast WHERE phone=j->>'phone' ORDER BY created DESC LIMIT 1) AND state='open'\n AND (j->>'yes')::boolean AND payload ? 'start' RETURNING id,payload,phone),\n held AS (INSERT INTO reel_fast_slots SELECT (payload->>'start')::timestamptz,id FROM pick\n WHERE (payload->>'start')::timestamptz>now() ON CONFLICT DO NOTHING RETURNING lead)\nSELECT payload->>'sender' sender,payload->>'owner' owner,phone,payload->>'address' address,\n payload->>'start' AS start,payload->>'end' AS \"end\",lead IS NOT NULL AS reserved FROM pick LEFT JOIN held ON lead=id",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json)] }}"
+        }
+      }
+    },
+    {
+      "name": "Slot reserved?",
+      "id": "2e255f24-9622-4461-b1fd-aab6ba6f05ef",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d6c805b8-98e7-4457-aa7a-db1412acb799",
+              "leftValue": "={{ $json.reserved === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Check agent calendar",
+      "id": "72dd9632-4e8a-4ee9-949b-a67a8b6a6e83",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1200,
+        200
+      ],
+      "parameters": {
+        "resource": "calendar",
+        "operation": "availability",
+        "calendar": {
+          "__rl": true,
+          "mode": "id",
+          "value": "primary"
+        },
+        "timeMin": "={{ $json.start }}",
+        "timeMax": "={{ $json.end }}",
+        "options": {}
+      }
+    },
+    {
+      "name": "Calendar free?",
+      "id": "eb0b25b5-9361-4093-ba0a-b9437e854840",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "99759ed9-2dc7-4d9d-b0af-2181ec6ed776",
+              "leftValue": "={{ $json.available === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Book showing",
+      "id": "5e22a392-bd05-4e85-aceb-4ec6854933fd",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1680,
+        0
+      ],
+      "parameters": {
+        "resource": "event",
+        "operation": "create",
+        "calendar": {
+          "__rl": true,
+          "mode": "id",
+          "value": "primary"
+        },
+        "start": "={{ $('Reserve showing').first().json.start }}",
+        "end": "={{ $('Reserve showing').first().json.end }}",
+        "additionalFields": {
+          "summary": "=Showing | {{ $('Reserve showing').first().json.address }} | {{ $('Reserve showing').first().json.phone }}"
+        }
+      }
+    },
+    {
+      "name": "Confirm with buyer",
+      "id": "e95ab5d0-4281-46b9-9b30-03fa6934973a",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        1920,
+        0
+      ],
+      "parameters": {
+        "from": "={{ $('Reserve showing').first().json.sender }}",
+        "to": "={{ $('Reserve showing').first().json.phone }}",
+        "message": "=Booked for {{ $('Reserve showing').first().json.start }} at {{ $('Reserve showing').first().json.address }}",
+        "options": {}
+      }
+    },
+    {
+      "name": "Ask agent to reschedule",
+      "id": "c3088e51-1ca8-4463-ac82-51d8d2d04f3d",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        400
+      ],
+      "parameters": {
+        "from": "={{ $('Reserve showing').first().json.sender }}",
+        "to": "={{ $('Reserve showing').first().json.owner }}",
+        "message": "=Showing unavailable at {{ $('Reserve showing').first().json.address }}. Call {{ $('Reserve showing').first().json.phone }}",
+        "options": {}
+      }
+    },
+    {
+      "name": "Tell buyer",
+      "id": "7bb945d2-0c77-44cc-97b2-8cc92f943733",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        1920,
+        400
+      ],
+      "parameters": {
+        "from": "={{ $('Reserve showing').first().json.sender }}",
+        "to": "={{ $('Reserve showing').first().json.phone }}",
+        "message": "That time is unavailable. Your agent will follow up.",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Receive lead or reply": {
+      "main": [
+        [
+          {
+            "node": "Settings and routing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings and routing": {
+      "main": [
+        [
+          {
+            "node": "New lead?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New lead?": {
+      "main": [
+        [
+          {
+            "node": "Record once",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reserve showing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record once": {
+      "main": [
+        [
+          {
+            "node": "Text matching homes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reserve showing": {
+      "main": [
+        [
+          {
+            "node": "Slot reserved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slot reserved?": {
+      "main": [
+        [
+          {
+            "node": "Check agent calendar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask agent to reschedule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check agent calendar": {
+      "main": [
+        [
+          {
+            "node": "Calendar free?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calendar free?": {
+      "main": [
+        [
+          {
+            "node": "Book showing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask agent to reschedule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Book showing": {
+      "main": [
+        [
+          {
+            "node": "Confirm with buyer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask agent to reschedule": {
+      "main": [
+        [
+          {
+            "node": "Tell buyer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

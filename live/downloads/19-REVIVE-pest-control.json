@@ -1,0 +1,128 @@
+{
+  "name": "19 REVIVE pest control",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Setup",
+      "id": "1c1b7325-f552-4576-8389-e8ce8b930f87",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -940
+      ],
+      "parameters": {
+        "content": "## Setup | 19-REVIVE-pest-control\nAt 10 am local time each day in May, invite customers treated for ants last season. Use one current record per phone. Set last_season to the year of the last completed ant treatment. Set booked_year for confirmed bookings and clear on cancellation. Supply a working booking URL for each customer. Remove inactive contacts and sync consent daily. Keep outreach_year across imports. It limits outreach to one text per number per spring. Edit both the schedule and SQL for another month.\n\nRun this once in PostgreSQL. Sync your source records before publishing. Preserve workflow columns on updates.\n```sql\nCREATE TABLE pest_customers (\n phone text NOT NULL CHECK(phone ~ '^\\+[1-9][0-9]{7,14}$'), sms_ok boolean DEFAULT false, PRIMARY KEY(phone), url text NOT NULL CHECK(url ~ '^https://[^[:space:]]+$'),\n last_season integer NOT NULL, booked_year integer, outreach_year integer\n);\n```\nConnect each Postgres and Twilio node. Replace From with your SMS number. Use E.164 phone numbers, timestamp offsets and current consent. Process STOP and suppress opted-out numbers upstream. Set workflow timezone and replace America/New_York in SQL together.\nTest one opted-in number first. Each query marks rows before sending to prevent repeats. Check execution failures and Twilio logs for unsent messages, including later rows in a failed batch. Clear the marker only for verified failures still due.",
+        "height": 900,
+        "width": 1150,
+        "color": 5
+      }
+    },
+    {
+      "name": "Check schedule",
+      "id": "3b58b731-da69-40c5-b50f-2073cf75e9f8",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 10 * 5 *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Select returning customers",
+      "id": "34160373-a84c-44de-99e1-68c6d39e39ab",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH season AS (SELECT now() AT TIME ZONE 'America/New_York' AS local_time),\ncampaign AS (SELECT extract(year FROM local_time)::int AS yr FROM season WHERE extract(month FROM local_time)=5)\nUPDATE pest_customers SET outreach_year=yr FROM campaign\nWHERE sms_ok AND last_season=yr-1 AND booked_year IS DISTINCT FROM yr AND outreach_year IS DISTINCT FROM yr\nRETURNING phone,'Ant season starts in a few weeks. Want your treatment booked before they show up? ' || url AS message",
+        "options": {}
+      }
+    },
+    {
+      "name": "Check outbound texts",
+      "id": "f6f4b79f-aa24-43b1-a60f-ae46be8b5434",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        550,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().filter(({json}) => /^\\+[1-9]\\d{7,14}$/.test(json.phone) && json.message?.trim());"
+      }
+    },
+    {
+      "name": "Send REVIVE text",
+      "id": "dd7ef4a7-48a2-44e4-b658-2a0989171509",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        810,
+        0
+      ],
+      "parameters": {
+        "from": "YOUR_TWILIO_NUMBER",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Check schedule": {
+      "main": [
+        [
+          {
+            "node": "Select returning customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select returning customers": {
+      "main": [
+        [
+          {
+            "node": "Check outbound texts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check outbound texts": {
+      "main": [
+        [
+          {
+            "node": "Send REVIVE text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "name": "27 REBOOK dental clinic",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Setup",
+      "id": "081660a2-bfc5-4ec6-b219-14cf29aed1f4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -940
+      ],
+      "parameters": {
+        "content": "## Setup | 27-REBOOK-dental-clinic\nAt 10 am local time, check patients on a clinic-approved six-month recall plan. Sync one record per patient with the latest completed visit date and whether another check-up is booked. Use opaque IDs. Limit access and retention. The workflow owns offered_visit.\nKeep only open check-up times in recall_slots. Supply a distinct short HTTPS booking link per time. Your scheduler must recheck availability, prevent double booking and sync changes. Five calendar months after the visit, offer three times in the due month. If fewer are available, retry daily until the due month begins. Review exceptions manually.\n\nRun this once in PostgreSQL. Sync your source records before publishing. Preserve workflow columns on updates.\n```sql\nCREATE TABLE recall_patients (\n patient_id text PRIMARY KEY, first_name text NOT NULL,\n phone text NOT NULL CHECK(phone ~ '^\\+[1-9][0-9]{7,14}$'), sms_ok boolean DEFAULT false, last_visit date NOT NULL,\n booked boolean NOT NULL, offered_visit date\n);\nCREATE TABLE recall_slots (\n starts timestamptz PRIMARY KEY, url text NOT NULL CHECK(url ~ '^https://[^[:space:]]+$') UNIQUE\n);\n```\nConnect each Postgres and Twilio node. Replace From with your SMS number. Use E.164 phone numbers, timestamp offsets and current consent. Process STOP and suppress opted-out numbers upstream. Set workflow timezone. Where used, replace America/New_York in SQL to match.\nTest one opted-in number first. Each query marks rows before sending to prevent repeats. Check execution failures and Twilio logs for unsent messages, including later rows in a failed batch. Clear the marker only for verified failures still due.",
+        "height": 900,
+        "width": 1150,
+        "color": 5
+      }
+    },
+    {
+      "name": "Check schedule",
+      "id": "00d692ca-37fd-4ca5-90e4-d0be57fa410b",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 10 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Find three recall slots",
+      "id": "adb19431-4354-44cd-b23b-378a2358ab85",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH clock AS (SELECT (now() AT TIME ZONE 'America/New_York')::date AS today),\nslots AS (\n SELECT string_agg(to_char(starts AT TIME ZONE 'America/New_York','Dy Mon DD FMHH12:MI AM') || ' ' || url,' / ' ORDER BY starts) AS choices\n FROM (SELECT starts,url FROM recall_slots CROSS JOIN clock\n WHERE date_trunc('month',starts AT TIME ZONE 'America/New_York')=date_trunc('month',today::timestamp)+interval '1 month'\n ORDER BY starts LIMIT 3) s HAVING count(*)=3\n)\nUPDATE recall_patients SET offered_visit=last_visit FROM clock,slots\nWHERE sms_ok AND NOT booked AND offered_visit IS DISTINCT FROM last_visit\n AND last_visit+interval '5 months'<=today\n AND date_trunc('month',last_visit+interval '6 months')=date_trunc('month',today::timestamp)+interval '1 month'\nRETURNING phone,'Hi ' || first_name || ', your check-up is due next month. Tap a time: ' || choices AS message",
+        "options": {}
+      }
+    },
+    {
+      "name": "Check outbound texts",
+      "id": "d465a63c-1fba-4d31-ac25-530527dbd8ba",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        550,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().filter(({json}) => /^\\+[1-9]\\d{7,14}$/.test(json.phone) && json.message?.trim());"
+      }
+    },
+    {
+      "name": "Send REBOOK text",
+      "id": "d3506ad4-b553-4b7a-a9c2-980ae854e031",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        810,
+        0
+      ],
+      "parameters": {
+        "from": "YOUR_TWILIO_NUMBER",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Check schedule": {
+      "main": [
+        [
+          {
+            "node": "Find three recall slots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find three recall slots": {
+      "main": [
+        [
+          {
+            "node": "Check outbound texts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check outbound texts": {
+      "main": [
+        [
+          {
+            "node": "Send REBOOK text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

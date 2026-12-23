@@ -1,0 +1,483 @@
+{
+  "name": "CALLBACK: HVAC missed call text back (A2B)",
+  "nodes": [
+    {
+      "id": "setup",
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -520,
+        -160
+      ],
+      "parameters": {
+        "content": "## CALLBACK: HVAC missed call text back (A2B)\n\n**What it does:** a missed call gets a text back. The reply is sorted: emergency words (no heat, leak, baby, smell, urgent) call the tech on duty; repairs and quotes get your booking link.\n\n**1. Twilio:** buy a number (or port yours). Point its Voice webhook to a TwiML Bin that forwards to your office phone:\n`<Response><Dial timeout=\"20\" action=\"MISSED CALL URL\">+1YOUROFFICE</Dial></Response>`\nUse the **Missed call** production URL as the action. Point the number's Messaging webhook to the **Text reply** production URL.\n\n**2. Credentials:** add your Twilio account on the four Twilio steps.\n\n**3. Settings** (both Settings nodes): business name, your Twilio number, the on-duty tech's phone, your booking link.\n\n**4. Words:** edit the lists in **Sort reply** to match how your customers talk.\n\nActivate the workflow, call your number, let it ring out, reply \"no heat\" and check the tech's phone rings.\n\nMade by A2B AI Technologies.",
+        "height": 620,
+        "width": 460
+      }
+    },
+    {
+      "id": "wh-call",
+      "name": "Missed call",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "callback-missed-call",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "callback-missed-call",
+        "options": {}
+      }
+    },
+    {
+      "id": "settings",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "business_name",
+              "name": "business_name",
+              "value": "Cool Air HVAC",
+              "type": "string"
+            },
+            {
+              "id": "business_phone",
+              "name": "business_phone",
+              "value": "+15550100000",
+              "type": "string"
+            },
+            {
+              "id": "tech_on_duty_phone",
+              "name": "tech_on_duty_phone",
+              "value": "+15550100001",
+              "type": "string"
+            },
+            {
+              "id": "booking_link",
+              "name": "booking_link",
+              "value": "https://cal.com/your-hvac/visit",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "if-missed",
+      "name": "Not answered?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "na",
+              "leftValue": "={{ ['no-answer','busy','failed','canceled'].includes($json.body.DialCallStatus || $json.body.CallStatus) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "sms-back",
+      "name": "Text back",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        660,
+        -20
+      ],
+      "parameters": {
+        "from": "={{ $('Settings').item.json.business_phone }}",
+        "to": "={{ $json.body.From }}",
+        "message": "=Sorry we missed you at {{ $('Settings').item.json.business_name }}. How can we help?",
+        "options": {}
+      }
+    },
+    {
+      "id": "wh-sms",
+      "name": "Text reply",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "callback-sms-reply",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "callback-sms-reply",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "twiml-ok",
+      "name": "Reply to Twilio",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        480
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<Response></Response>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/xml"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "settings2",
+      "name": "Settings (reply)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f",
+              "name": "from",
+              "value": "={{ $json.body.From }}",
+              "type": "string"
+            },
+            {
+              "id": "x",
+              "name": "text",
+              "value": "={{ $json.body.Body }}",
+              "type": "string"
+            },
+            {
+              "id": "business_name",
+              "name": "business_name",
+              "value": "Cool Air HVAC",
+              "type": "string"
+            },
+            {
+              "id": "business_phone",
+              "name": "business_phone",
+              "value": "+15550100000",
+              "type": "string"
+            },
+            {
+              "id": "tech_on_duty_phone",
+              "name": "tech_on_duty_phone",
+              "value": "+15550100001",
+              "type": "string"
+            },
+            {
+              "id": "booking_link",
+              "name": "booking_link",
+              "value": "https://cal.com/your-hvac/visit",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "sort",
+      "name": "Sort reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Sort every reply: emergency, repair or quote.\n// Word lists, no AI: free to run and easy to adjust.\nconst EMERGENCY = ['dead', 'not working', 'stopped working', 'no heat', 'no cooling', 'no ac',\n  'no air', 'leak', 'flood', 'smoke', 'burning', 'gas', 'smell', 'sparks', 'carbon monoxide',\n  'baby', 'elderly', 'emergency', 'urgent', 'asap', 'right now'];\nconst QUOTE = ['quote', 'estimate', 'price', 'cost', 'how much', 'new unit', 'replace',\n  'replacement', 'install', 'upgrade'];\n\nreturn $input.all().map(item => {\n  const text = String(item.json.text || '').toLowerCase();\n  const has = list => list.find(w => text.includes(w));\n  const e = has(EMERGENCY);\n  const q = has(QUOTE);\n  const category = e ? 'emergency' : q ? 'quote' : 'repair';\n  return { json: { ...item.json, category, matched: e || q || null } };\n});\n"
+      }
+    },
+    {
+      "id": "route",
+      "name": "Route",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c-emergency",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "emergency",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Emergency"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c-repair",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "repair",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Repair"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c-quote",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "quote",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Quote"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "call-tech",
+      "name": "Call tech on duty",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        900,
+        180
+      ],
+      "parameters": {
+        "resource": "call",
+        "from": "={{ $('Settings (reply)').item.json.business_phone }}",
+        "to": "={{ $('Settings (reply)').item.json.tech_on_duty_phone }}",
+        "message": "=Urgent job. {{ $json.from }} says: {{ $json.text }}. Call them back on {{ $json.from }}."
+      }
+    },
+    {
+      "id": "sms-booking-r",
+      "name": "Send booking link (repair)",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        900,
+        320
+      ],
+      "parameters": {
+        "from": "={{ $('Settings (reply)').item.json.business_phone }}",
+        "to": "={{ $json.from }}",
+        "message": "=Thanks! Pick a time that works and we'll be there: {{ $('Settings (reply)').item.json.booking_link }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "sms-booking-q",
+      "name": "Send booking link (quote)",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        900,
+        460
+      ],
+      "parameters": {
+        "from": "={{ $('Settings (reply)').item.json.business_phone }}",
+        "to": "={{ $json.from }}",
+        "message": "=Thanks! Pick a time that works and we'll be there: {{ $('Settings (reply)').item.json.booking_link }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Missed call": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Not answered?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Not answered?": {
+      "main": [
+        [
+          {
+            "node": "Text back",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Text reply": {
+      "main": [
+        [
+          {
+            "node": "Settings (reply)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Reply to Twilio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings (reply)": {
+      "main": [
+        [
+          {
+            "node": "Sort reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sort reply": {
+      "main": [
+        [
+          {
+            "node": "Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route": {
+      "main": [
+        [
+          {
+            "node": "Call tech on duty",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send booking link (repair)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send booking link (quote)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "active": false
+}

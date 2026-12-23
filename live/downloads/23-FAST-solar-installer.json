@@ -1,0 +1,152 @@
+{
+  "name": "23 FAST solar installer",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Setup",
+      "id": "41e8a8c3-8f03-43be-a76a-c361a8ce6ade",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -1070
+      ],
+      "parameters": {
+        "content": "## Setup | 23-FAST-solar-installer\nRun once in PostgreSQL.\n~~~sql\nCREATE TABLE solar_replies (lead_id text PRIMARY KEY, claimed_at timestamptz DEFAULT now());\n~~~\nSend each website submission immediately, with a unique stable ID, usable roof area in square metres and average monthly electricity bill in your currency.\n~~~json\n{\"id\":\"L1\",\"phone\":\"+15550101234\",\"roof_m2\":30,\"monthly_bill\":150,\"sms_ok\":true}\n~~~\nIn Settings and savings estimate replace the demo booking link and example rates. Set currency, installed kW per usable square metre, local low and high monthly kWh per installed kW, usable share, avoidable price per kWh and fixed monthly charges. Have the installer validate assumptions before enabling. Estimate equals usable generation times avoided price capped at the variable bill. No financing, export credits or installation costs. This is a screening estimate. Test your live calendar and respect local contact hours. Delete a claim and replay only after a verified send failure.\nConnect Header Auth, PostgreSQL and Twilio. Replace From with your SMS number. POST JSON from a trusted server to the production webhook with its secret header. Keep the secret off public forms. Authenticate staff or validate and rate-limit leads upstream. Supply E.164 numbers and enforce opt-outs before sending. Use dummy data first. Invalid inputs produce no SMS. A webhook acknowledgement only confirms receipt.\nRows are marked before SMS delivery. Check failed executions and provider logs before retrying.",
+        "height": 1000,
+        "width": 1210,
+        "color": 5
+      }
+    },
+    {
+      "name": "Receive solar",
+      "id": "857fab1c-79d8-4c4d-9f61-23c1e3633ada",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "path": "reel-23-solar",
+        "httpMethod": "POST",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "9dad2ea7-05f4-4a39-97a9-a7155ae8caed"
+    },
+    {
+      "name": "Settings and savings estimate",
+      "id": "7480de0c-36ef-49fd-836c-a67c03205282",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        245,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const cfg={calendar:'https://example.com/solar-call',currency:'USD',kwPerM2:0.18,lowYield:75,highYield:125,usable:0.7,price:0.20,fixed:15};\nconst b=$json.body||{};\nconst number=x=>/^\\d+(\\.\\d+)?$/.test(String(x??'').trim()) ? Number(x) : NaN;\nconst roof=number(b.roof_m2), bill=number(b.monthly_bill);\nif(b.sms_ok!==true || !/^\\+[1-9]\\d{7,14}$/.test(b.phone) || !/^[\\w-]{1,100}$/.test(String(b.id??'')) || !(roof>0 && roof<=10000 && bill>0 && bill<=1000000)) return [];\nconst variable=Math.max(0,bill-cfg.fixed);\nconst estimate=y=>Math.floor(Math.min(variable,roof*cfg.kwPerM2*y*cfg.usable*cfg.price));\nconst lo=estimate(cfg.lowYield),hi=estimate(cfg.highYield);\nconst range=hi===lo ? 'up to '+hi : lo+' to '+hi;\nconst message='Rough monthly electricity savings for '+roof+' m²: '+cfg.currency+' '+range+'. Actual savings depend on shade and tariff. Book a call: '+cfg.calendar;\nreturn [{json:{id:String(b.id),phone:b.phone,message}}];"
+      }
+    },
+    {
+      "name": "Claim new submission",
+      "id": "c85d6802-291b-4bb4-94e1-e36f2f0b1b63",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        500,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH input AS (SELECT $1::jsonb j), claimed AS (\n INSERT INTO solar_replies(lead_id) SELECT j->>'id' FROM input ON CONFLICT DO NOTHING RETURNING lead_id\n)\nSELECT j->>'phone' AS phone,j->>'message' AS message FROM input JOIN claimed ON lead_id=j->>'id'",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json)] }}"
+        }
+      }
+    },
+    {
+      "name": "Keep outgoing texts",
+      "id": "b64c1cf0-eafa-4f08-a1c5-bbc7b1527e0c",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1020,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().filter(({json}) => /^\\+[1-9]\\d{7,14}$/.test(json.phone) && json.message?.trim());"
+      }
+    },
+    {
+      "name": "Text customer",
+      "id": "9fb0a7df-d5bb-4aa7-bf92-4466bbcd42d3",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        1260,
+        0
+      ],
+      "parameters": {
+        "from": "YOUR_TWILIO_NUMBER",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Receive solar": {
+      "main": [
+        [
+          {
+            "node": "Settings and savings estimate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings and savings estimate": {
+      "main": [
+        [
+          {
+            "node": "Claim new submission",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim new submission": {
+      "main": [
+        [
+          {
+            "node": "Keep outgoing texts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep outgoing texts": {
+      "main": [
+        [
+          {
+            "node": "Text customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

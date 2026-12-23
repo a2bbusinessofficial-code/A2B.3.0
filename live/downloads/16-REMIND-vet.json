@@ -1,0 +1,225 @@
+{
+  "name": "16 REMIND vet",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Setup",
+      "id": "90171c93-0698-4f9e-8366-32d6053e84d9",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -940
+      ],
+      "parameters": {
+        "content": "## Setup | 16-REMIND-vet\nUse one active visit per phone for tomorrow. At 6 to 8 pm local time the workflow reminds owners and sets reminded_at. Review shared numbers manually. Supply private change links per visit and slot. Your scheduler must recheck availability, retire old visits and issue new IDs after changes.\nConnect Header Auth. Have a relay verify Twilio signatures and destination, handle opt-outs, return empty TwiML and POST JSON with From and Body to the production webhook. Forward only current replies to this dedicated number. First 1 or 2 before local midnight sets answer. Sync confirmed visits to reception. Monitor change_requested until rebooked and call if no slots. Original visit stays booked until changed.\n\nRun this once in PostgreSQL. Sync your source records before publishing. Preserve workflow columns on updates.\n```sql\nCREATE TABLE vet_visits (\n id text PRIMARY KEY, phone text NOT NULL CHECK(phone ~ '^\\+[1-9][0-9]{7,14}$'), sms_ok boolean DEFAULT false,\n pet text NOT NULL, starts timestamptz NOT NULL, active boolean DEFAULT true,\n reminded_at timestamptz, answer text\n);\nCREATE TABLE vet_slots (\n visit text REFERENCES vet_visits, available_at timestamptz, url text NOT NULL CHECK(url ~ '^https://[^[:space:]]+$'),\n PRIMARY KEY(visit,available_at), UNIQUE(visit,url)\n);\n```\nConnect each Postgres and Twilio node. Replace From with your SMS number. Use E.164 phone numbers, timestamp offsets and current consent. Process STOP and suppress opted-out numbers upstream. Set workflow timezone and replace America/New_York in SQL together. Runs every five minutes.\nTest one opted-in number first. Each query marks rows before sending to prevent repeats. Check execution failures and Twilio logs for unsent messages, including later rows in a failed batch. Clear the marker only for verified failures still due.",
+        "height": 850,
+        "width": 1080,
+        "color": 5
+      }
+    },
+    {
+      "name": "Every five minutes",
+      "id": "06e84643-f621-4e31-b184-dafadc1779cd",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Claim tomorrow’s visits",
+      "id": "61d2d7a4-0d53-4023-a28a-ac447a5c9eef",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH due AS (\n SELECT id,count(*) OVER(PARTITION BY phone) AS total FROM vet_visits WHERE active AND (starts AT TIME ZONE 'America/New_York')::date = (now() AT TIME ZONE 'America/New_York')::date+1\n)\nUPDATE vet_visits v SET reminded_at=now() FROM due\nWHERE v.id=due.id AND total=1 AND sms_ok AND reminded_at IS NULL AND answer IS NULL\n AND extract(hour FROM now() AT TIME ZONE 'America/New_York') BETWEEN 18 AND 19\nRETURNING phone, pet || '''s check-up is tomorrow at ' || to_char(starts AT TIME ZONE 'America/New_York','FMHH12:MI AM') || '. Reply 1 to confirm or 2 to change it.' AS message",
+        "options": {}
+      }
+    },
+    {
+      "name": "Check outbound texts",
+      "id": "1a0a31b4-aa16-4ac4-ba20-0f463ef5c75b",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        550,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().filter(({json}) => /^\\+[1-9]\\d{7,14}$/.test(json.phone) && json.message?.trim());"
+      }
+    },
+    {
+      "name": "Send REMIND text",
+      "id": "8974dcfa-9273-4c03-8a68-6a7285763cd8",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        810,
+        0
+      ],
+      "parameters": {
+        "from": "YOUR_TWILIO_NUMBER",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    },
+    {
+      "name": "Owner reply",
+      "id": "c66c4450-1ca6-47e0-ac21-331d12c162d7",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        260
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "reel-16-vet-reply",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "431c92f4-61d9-44bb-8883-68b0eee74fd5"
+    },
+    {
+      "name": "Record reply and find alternatives",
+      "id": "09ed66b6-d473-469b-a7cb-a532831bbc60",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        260,
+        260
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH input AS (SELECT $1::jsonb j), candidates AS (\n SELECT id, j->>'answer' AS choice,count(*) OVER() AS total\n FROM vet_visits CROSS JOIN input WHERE phone=j->>'phone' AND active AND (starts AT TIME ZONE 'America/New_York')::date = (now() AT TIME ZONE 'America/New_York')::date+1\n), changed AS (\n UPDATE vet_visits v SET answer=CASE choice WHEN '1' THEN 'confirmed' ELSE 'change_requested' END\n FROM candidates c WHERE c.id=v.id AND total=1 AND choice IN ('1','2')\n AND sms_ok AND reminded_at IS NOT NULL AND answer IS NULL AND active AND phone=(SELECT j->>'phone' FROM input)\n RETURNING v.*\n)\nSELECT phone, CASE WHEN answer='confirmed' THEN pet || ' is confirmed for tomorrow.'\n ELSE coalesce('Choose a new time for ' || pet || ': ' || (\n SELECT string_agg(to_char(available_at AT TIME ZONE 'America/New_York','Dy Mon DD FMHH12:MI AM') || ' ' || url,' / ' ORDER BY available_at)\n FROM (SELECT * FROM vet_slots WHERE visit=changed.id AND available_at>now() AND available_at<>changed.starts ORDER BY available_at LIMIT 3) s\n ),'No openings right now. Please call the clinic.') || ' Your original time stays until changed.' END AS message\nFROM changed",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify({phone: String($json.body.From || ''), answer: String($json.body.Body || '').trim()})] }}"
+        }
+      }
+    },
+    {
+      "name": "Check response texts",
+      "id": "fc8f6e1b-d9ad-4313-aed5-d84c9196d54b",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        550,
+        260
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().filter(({json}) => /^\\+[1-9]\\d{7,14}$/.test(json.phone) && json.message?.trim());"
+      }
+    },
+    {
+      "name": "Text owner back",
+      "id": "00960e71-23db-4371-a975-693fdc374525",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        810,
+        260
+      ],
+      "parameters": {
+        "from": "YOUR_TWILIO_NUMBER",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Every five minutes": {
+      "main": [
+        [
+          {
+            "node": "Claim tomorrow’s visits",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim tomorrow’s visits": {
+      "main": [
+        [
+          {
+            "node": "Check outbound texts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check outbound texts": {
+      "main": [
+        [
+          {
+            "node": "Send REMIND text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Owner reply": {
+      "main": [
+        [
+          {
+            "node": "Record reply and find alternatives",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record reply and find alternatives": {
+      "main": [
+        [
+          {
+            "node": "Check response texts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check response texts": {
+      "main": [
+        [
+          {
+            "node": "Text owner back",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

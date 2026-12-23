@@ -1,0 +1,128 @@
+{
+  "name": "29 REVIVE pool service",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Setup",
+      "id": "3fd71583-c866-4c06-adf7-fe8c4521cf49",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -940
+      ],
+      "parameters": {
+        "content": "## Setup | 29-REVIVE-pool-service\nAt 10 am local time, invite last autumn's closing customers starting four weeks before opening season. Insert one pool_season row with the local first opening date each year. For example, April 1 starts outreach March 4. Set closing_year only for completed autumn closures. Sync one current row per phone with booked_year set on confirmed opening jobs. Preserve invited_year. Change Danny in the query to your name.\nKeep pool_days synced with available opening dates starting on or after season start. Use one short HTTPS booking link per available date. Your scheduler must recheck availability and confirm the booking. If no dates are open, retry daily until the season begins. At most three dates per text.\n\nRun this once in PostgreSQL. Sync your source records before publishing. Preserve workflow columns on updates.\n```sql\nCREATE TABLE pool_season (\n singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton), opens date NOT NULL\n);\nCREATE TABLE pool_customers (\n phone text NOT NULL CHECK(phone ~ '^\\+[1-9][0-9]{7,14}$'), sms_ok boolean DEFAULT false, PRIMARY KEY(phone), closing_year int NOT NULL,\n booked_year int, invited_year int\n);\nCREATE TABLE pool_days (service_day date PRIMARY KEY, url text NOT NULL CHECK(url ~ '^https://[^[:space:]]+$') UNIQUE);\n```\nConnect each Postgres and Twilio node. Replace From with your SMS number. Use E.164 phone numbers, timestamp offsets and current consent. Process STOP and suppress opted-out numbers upstream. Set workflow timezone. Where used, replace America/New_York in SQL to match.\nTest one opted-in number first. Each query marks rows before sending to prevent repeats. Check execution failures and Twilio logs for unsent messages, including later rows in a failed batch. Clear the marker only for verified failures still due.",
+        "height": 900,
+        "width": 1150,
+        "color": 5
+      }
+    },
+    {
+      "name": "Check schedule",
+      "id": "88bfa0c6-f8ff-465b-8b90-7a1bf48ba0f0",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 10 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Find opening dates",
+      "id": "e6e347d2-ddf0-4e3e-981e-fffd60629d4c",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH season AS (\n SELECT opens,extract(year FROM opens)::int AS yr,(now() AT TIME ZONE 'America/New_York')::date AS today FROM pool_season\n), days AS (\n SELECT string_agg(to_char(service_day,'Dy Mon DD') || ' ' || url,' / ' ORDER BY service_day) AS choices\n FROM (SELECT service_day,url FROM pool_days CROSS JOIN season WHERE service_day>=opens\n AND extract(year FROM service_day)=yr ORDER BY service_day LIMIT 3) s\n)\nUPDATE pool_customers SET invited_year=yr FROM season,days\nWHERE sms_ok AND closing_year=yr-1 AND booked_year IS DISTINCT FROM yr AND invited_year IS DISTINCT FROM yr\n AND today>=opens-28 AND today<opens AND choices IS NOT NULL\nRETURNING phone,'Hi, it''s Danny. Pool season starts ' || to_char(opens,'Mon DD') ||\n '. Want your opening clean booked? Pick a free day: ' || choices AS message",
+        "options": {}
+      }
+    },
+    {
+      "name": "Check outbound texts",
+      "id": "69235723-aa5b-4324-9b67-d1403df9cd17",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        550,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().filter(({json}) => /^\\+[1-9]\\d{7,14}$/.test(json.phone) && json.message?.trim());"
+      }
+    },
+    {
+      "name": "Send REVIVE text",
+      "id": "ff30e1b7-3880-4dec-8e26-882dcac80420",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        810,
+        0
+      ],
+      "parameters": {
+        "from": "YOUR_TWILIO_NUMBER",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Check schedule": {
+      "main": [
+        [
+          {
+            "node": "Find opening dates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find opening dates": {
+      "main": [
+        [
+          {
+            "node": "Check outbound texts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check outbound texts": {
+      "main": [
+        [
+          {
+            "node": "Send REVIVE text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

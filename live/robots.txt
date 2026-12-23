@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /admin
+Disallow: /thank-you/
+
+Sitemap: https://a2baitech.com/sitemap.xml

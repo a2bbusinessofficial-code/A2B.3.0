@@ -1,0 +1,239 @@
+/* One spacing rule for the whole site. Loaded after every other stylesheet.
+   --space is the space above and below a section. Change it here, not page by page. */
+:root{--space:clamp(56px,5.8vw,84px);--under:58px}
+.journey{--space:clamp(40px,4.2vw,62px)}
+.wrap,.edition .wrap,.edition .reading{max-width:1280px}
+
+/* Page openings fill a laptop screen, then stop growing on tall screens */
+.edition .lead,.setup .setup-hero{min-height:min(calc(100dvh - var(--bar)),700px)}
+.edition .lead{padding-bottom:calc(var(--cut) + 28px)}
+.edition .lead:not(:has(.reading-note,.field-links,img,video,svg)){min-height:0;padding-block:var(--space) calc(var(--cut) + var(--space))}
+
+/* Homepage */
+.journey #home + .home-svc-section{padding-bottom:0}
+.journey #home + .home-svc-section .tool-showcase{padding-block:clamp(18px,1.8vw,28px) 0}
+.journey section.chapter,.journey #services,.journey #resources{padding-block:var(--space)}
+.journey #trades{padding-block:var(--space)}
+.journey #work{padding-bottom:calc(var(--cut) + var(--space))}
+.journey section#clients.chapter{padding-block:0}
+
+/* Inner pages */
+.edition .reading{padding-block:calc(var(--cut) + var(--under)) var(--space)}
+.edition .reading>:is(.exercise,.brief,.picker,.flow,#people,#checks){padding-bottom:var(--space)}
+.edition .reading>:is(.handoff,.ownership,.evidence,.buying,.proof,.origin){padding-block:var(--space)}
+.edition .reading>.slice{padding-block:clamp(28px,3vw,44px)}
+.edition .reading>.slice:first-child{padding-top:0}
+.edition .reading>:last-child{padding-bottom:0;margin-bottom:0}
+.edition .reading .route{padding-block:clamp(28px,3vw,42px);margin-bottom:clamp(20px,2vw,30px)}
+.edition .route ol,.ownership>div,.setup .process ol,.edition #people>div{margin-top:32px}
+.origin>div{padding-bottom:0}
+:is(.built,.said,.case-next){margin-top:var(--space)}
+.case-next{padding-top:var(--space)}
+:is(.swap>div,.built ol){margin-top:28px}
+.case-list{gap:var(--space)}
+
+/* The scroll story holds in the middle of the screen, without a full screen of white around it */
+@media(min-width:801px) and (prefers-reduced-motion:no-preference){
+ .journey #examples .sc-stage{height:min(100svh,640px);top:calc((100svh - min(100svh,640px)) / 2)}
+}
+
+/* Solution pages */
+.inside .setup{--gap:var(--space)}
+.inside .setup .fold.demo>.wrap:first-child{padding-top:calc(var(--cut) + var(--under))}
+.setup .fold.demo>section.wrap:last-child{padding-bottom:calc(var(--cut) + var(--space))}
+.setup .spread{margin-top:30px}
+.setup .fold>section.wrap{padding-block:var(--space)}
+.setup .fold>section.wrap:first-child{padding-top:calc(var(--cut) + var(--under))}
+.setup .fold:not(.answers)>section.wrap:last-child{padding-bottom:calc(var(--cut) + var(--space))}
+.setup .fold.answers{padding-bottom:var(--space)}
+.setup .fold.answers>section.wrap.close-setup{padding-block:calc(var(--fold) + 24px) var(--space);margin-top:0}
+.setup :is(.call-picker,.call-scene){margin-top:26px}
+.setup .proof .timings{margin-top:30px}
+.setup .proof .boundary{margin-top:28px;padding-top:20px}
+
+/* The closing question and the footer */
+.invitation{padding:calc(36px + clamp(44px,4.4vw,64px)) 0 clamp(44px,4.4vw,64px);margin-bottom:clamp(40px,4vw,56px)}
+.inside footer.end:not(:has(.invitation)){padding-top:var(--space)}
+.end .foot-base{margin-top:30px}
+@media(max-width:760px){.setup .wrap{width:89%}}
+@media(max-width:800px){
+ :root{--space:54px;--under:32px}
+ .journey{--space:42px}
+ .edition .lead,.setup .setup-hero{min-height:0}
+ .journey section.chapter:is(#trades,#resources){padding-block:var(--space)}
+ .invitation{padding:78px 0 38px;margin-bottom:34px}
+}
+/* Industries: every text column starts on the same line */
+/* Phones: folded groups, shorter lists and readable labels */
+.fold-title{font:inherit;letter-spacing:inherit;color:inherit;text-align:left}
+.show-all,.fold-open{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;margin-top:18px;padding:12px 20px;border:1px solid var(--green);border-radius:16px;font:520 17px/1.3 Inter;letter-spacing:-.02em;color:var(--green)}
+.show-all[hidden]{display:none}
+.setup .fold-open{border-color:#80ffc88c;color:#68f4b6}
+.fold-open:after{content:"+";margin-left:10px;font-size:22px;line-height:1}
+.fold-open[aria-expanded=true]:after{content:"\2212"}
+.gift .chip,.invitation h2{text-wrap:balance}
+@media screen and (max-width:760px){
+ .tucked{display:none!important}
+ .fold-title{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:52px;padding:0}
+ .fold-title:after{content:"+";flex:none;font:400 24px/1 Inter;color:var(--green)}
+ .fold-title[aria-expanded=true]:after{content:"\2212"}
+ .end .foot-grid{grid-template-columns:100%;gap:0}
+ .end .foot-brand{padding-bottom:26px}
+ .end .foot-grid>nav{border-bottom:1px solid #ffffff30}
+ .end .foot-grid>nav h2{margin:0}
+ .end .fold-title:after{color:var(--highlight)}
+ .end .foot-grid>nav a{width:100%;font-size:16px}
+ .end .foot-grid>nav a:last-child{margin-bottom:12px}
+ .end .foot-base{margin-top:14px}
+ .end .foot-base a{font-size:14px}
+ .edition .field-notes>p{margin-bottom:22px}
+ .edition .field-notes article{padding:18px 0 10px;gap:0}
+ .edition .field-notes h4{margin:0;font-size:21px}
+ .edition .field-notes h4+p{margin-top:6px}
+ .edition .field-notes .more{margin-bottom:14px}
+ .fold-open+.spread{margin-top:18px}
+ .fold-open+div>.test-progress{margin-top:26px}
+ .setup .note{font-size:14px}
+ .folio{font-size:12px}
+ .periods{font-size:13px}
+ .axis{font-size:12px}
+}
+@media screen and (min-width:360px) and (max-width:760px){.setup .actions .btn-label,.setup .setup-hero .actions a:not(.btn-arrow){font-size:14px}}
+@media screen and (max-width:760px){.end .foot-base{border-top:0;margin-top:6px}}
+.fold-title:hover,.fold-open:hover,.show-all:hover{text-decoration:none!important}
+/* Breadcrumbs */
+.crumbs{margin:0 0 18px}
+.crumbs ol{list-style:none;display:flex;flex-wrap:wrap;margin:0;padding:0;font:450 15px/1.4 Inter;letter-spacing:-.01em;color:#b9cbc2}
+.crumbs li{display:flex;align-items:center;min-height:28px}
+.crumbs li:not(:last-child):after{content:"/";margin:0 9px;color:#6f897d}
+.crumbs a{color:inherit;padding:4px 0}
+.crumbs a:hover{color:var(--highlight)}
+/* Forms that send */
+.enquiry[hidden]{display:none}
+.enquiry{display:grid;grid-template-columns:repeat(3,1fr);gap:20px 18px;margin-top:30px}
+.talk-form .enquiry{grid-template-columns:1fr 1fr;margin:0}
+.enquiry .wide,.enquiry .send,.enquiry .form-status{grid-column:1/-1}
+.enquiry label{display:block;font:530 17px/1.35 Inter;letter-spacing:-.02em}
+.enquiry small{display:block;margin-top:4px;font:450 16px/1.45 Urbanist;letter-spacing:0;opacity:.85}
+.enquiry :is(input,textarea){display:block;width:100%;margin:9px 0 0;padding:14px 16px;border:1px solid #7d938a;border-radius:14px;background:white;color:#101713;font:450 17px/1.45 Urbanist}
+.enquiry textarea{resize:vertical;min-height:92px}
+.enquiry :is(input,textarea)::placeholder{color:#5f6d67}
+.enquiry :is(input,textarea):focus{outline:3px solid var(--highlight);outline-offset:1px}
+.enquiry .trap{position:absolute;left:-9999px}
+.enquiry .send{display:flex;align-items:center;flex-wrap:wrap;gap:14px 24px}
+.enquiry .send button{border:0;background:none;padding:0;cursor:pointer}
+.enquiry .send button:disabled{opacity:.6;cursor:wait}
+.enquiry .send p{margin:0;font-size:17px}
+.enquiry .form-status{margin:0;font-weight:600}
+.enquiry .form-status:empty{display:none}
+.talk-form,.asked{display:grid;grid-template-columns:36fr 57fr;gap:7%;scroll-margin-top:40px}
+.asked{margin-top:var(--space)}
+.edition :is(.talk-form,.asked,.after) h2{font-size:clamp(34px,3.7vw,56px);line-height:1.08;font-weight:370;margin:0 0 16px}
+.edition .paper :is(.talk-form,.asked,.after) em{color:var(--green)}
+.talk-form #context{color:var(--green);font-weight:600}
+.asked .faq:first-child summary{padding-top:8px}
+.edition .asked .faq summary{font-size:clamp(19px,1.6vw,24px);padding-block:20px}
+.after ol{list-style:none;counter-reset:n;display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin:28px 0;padding:0}
+.after li{counter-increment:n;border-top:2px solid #47b68a;padding-top:16px}
+.after li:before{content:counter(n);font:520 17px Inter;color:var(--green)}
+.inside .after h3{font-size:clamp(21px,1.8vw,27px);margin:6px 0 8px}
+.after .more{margin-left:14px}
+.foot-brand .promise{color:#7fe7ba}
+/* One reachable button on phones */
+.stick{display:none}
+@media screen and (max-width:760px){
+ .stick{display:block;position:fixed;z-index:40;inset:auto 12px max(12px,env(safe-area-inset-bottom));transform:translateY(160%);visibility:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility .3s}
+ .stick.on{transform:none;visibility:visible}
+ .stick a{display:flex;align-items:center;gap:10px;min-height:60px;padding:9px 20px;border-radius:18px;background:var(--highlight);color:#07130e;box-shadow:0 10px 30px #0006;text-decoration:none}
+ .stick strong{font:600 17px/1.2 Inter;letter-spacing:-.025em}
+ .stick span{margin-left:auto;font:500 13.5px/1.2 Inter;text-align:right}
+ .stick i{font:500 21px Inter}
+ .enquiry,.talk-form .enquiry,.talk-form,.asked,.after ol{grid-template-columns:minmax(0,1fr)}
+ .talk-form,.asked{gap:22px}
+ .crumbs{margin-bottom:12px}
+ .after .more{margin:8px 0 0;display:flex}
+}
+/* The analytics question */
+.consent{position:fixed;z-index:60;left:20px;bottom:20px;width:min(390px,calc(100vw - 24px));padding:20px 22px;border:1px solid #80ffc84d;border-radius:20px;background:#0d1713;color:#e6f1eb;box-shadow:0 18px 50px #0007}
+.consent p{margin:0 0 14px;font:450 16px/1.45 Inter;letter-spacing:-.015em}
+.consent a{color:#68f4b6;text-decoration:underline}
+.consent div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.consent button{min-height:46px;padding:8px;border:1px solid #80ffc88c;border-radius:12px;background:transparent;color:white;font:550 15px Inter;cursor:pointer}
+.consent button:hover{background:#0a5c43}
+@media(max-width:760px){.consent{left:12px;bottom:max(12px,env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){.stick{transition:none}}
+@media print{.stick,.consent,.crumbs{display:none!important}}
+.lead .btn-arrow+.more{margin-left:22px}
+.talk-form .enquiry label:has([type=email]){grid-column:1/-1}
+@media(max-width:380px){.lead .btn-arrow+.more{margin:10px 0 0;display:flex}}
+/* How it works: more air than the other pages, and every row lines up across the four steps */
+.roadmap ol{--gap:clamp(32px,4.4vw,68px);gap:var(--gap);margin-top:clamp(44px,4.6vw,68px)}
+.roadmap ol:before{right:calc(25% - .75*var(--gap) - 20px)}
+.roadmap li>i{margin-bottom:34px}
+.inside .roadmap h3{margin:10px 0 14px}
+.roadmap li>p{line-height:1.6}
+.roadmap li>p:not(.got){margin-bottom:30px}
+.roadmap li .got{padding:18px 0 0;border-radius:0;border-top:1px solid #00805a40;background:none;line-height:1.5}
+.roadmap .got b{margin-bottom:4px}
+.terms{gap:clamp(24px,2.6vw,40px)}
+.terms article{padding:clamp(30px,4.2vw,64px)}
+.terms ul{margin:30px 0}
+.terms li{padding:18px 0}
+@supports(grid-template-rows:subgrid){@media(min-width:1001px){
+ .roadmap ol{row-gap:0}
+ .roadmap li{display:grid;grid-row:span 5;grid-template-rows:subgrid;align-items:start}
+ .roadmap li .got{margin-top:0}
+}}
+@media(max-width:800px){
+ .roadmap ol{gap:0;margin-top:36px}
+ .roadmap li{padding-bottom:46px}
+ .inside .roadmap h3{margin:6px 0 8px}
+ .roadmap li>p:not(.got){margin-bottom:18px}
+ .roadmap li .got{padding-top:14px}
+ .terms li{padding:15px 0}
+}
+@media(min-width:1181px){.topbar nav{gap:clamp(22px,2.1vw,34px)}}
+.edition .reading>.terms+.proof{border-top:0}
+/* One grid for every two-column section, so the right-hand column always starts on the same line */
+@media(min-width:801px){
+ .edition .reading :is(.slice,.exercise,#checks,.talk-form,.asked,.evidence,.buying,.handoff,.case-next,.origin,.proof,.picker),.edition .case-list article{grid-template-columns:minmax(0,46fr) minmax(0,46fr);gap:0 8%}
+ .edition .reading .feature-pair{grid-template-columns:minmax(0,46fr) minmax(0,46fr);gap:0 8%}
+ .edition .directory a{grid-template-columns:minmax(0,46fr) minmax(0,38fr) 40px;gap:0 8%;justify-content:space-between}
+ .edition .field-notes article{grid-template-columns:minmax(0,24fr) minmax(0,70fr);gap:0 6%;padding:42px 0}
+}
+@media(min-width:1001px){
+ .edition .field-notes article>div+div{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr auto;gap:0 9%}
+ .field-notes article>div+div>:is(h4,h4+p,.more){grid-column:1}
+ .field-notes article>div+div>:is(strong,strong+p){grid-column:2}
+ .field-notes article>div+div>:is(h4,strong){grid-row:1}
+ .field-notes article>div+div>p{grid-row:2}
+ .field-notes article>div+div>strong{margin:5px 0 16px}
+}
+/* Heading, then content: one distance. Cards and columns: one distance. */
+.edition :is(.inbox ul,.promises>div,.after ol,.built ol,.swap>div,.honest>div,.photo-wall,#people>div,.route ol,.ownership>div){margin-top:clamp(28px,3vw,44px)}
+@media(min-width:801px){.edition :is(.promises>div,.after ol,.built ol,.ownership>div){gap:clamp(28px,3.2vw,46px)}}
+.edition .reading :is(.promises,.after,.built) article>p,.edition .built li p{line-height:1.6}
+.edition .promises>div{margin-bottom:26px}
+.edition .reading .route{padding-block:clamp(34px,3.6vw,54px);margin-bottom:clamp(28px,3vw,44px)}
+/* Property managers and wedding venues */
+.inbox ul{gap:18px}
+.sample{margin-top:var(--space)}
+.sample ol{display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:clamp(22px,2.4vw,34px) 0 0}
+.sample li{display:grid;grid-template-columns:34px minmax(0,1fr);padding:22px 0;border-top:1px solid #47b68a66}
+.sample li:before{grid-row:span 2;padding-top:5px}
+.inside .sample h3{margin:0 0 6px;font-size:clamp(20px,1.6vw,24px)}
+.sample li p{font-size:18px}
+.sample>div>p{margin:0;padding-top:22px;border-top:1px solid #47b68a66;font-size:17px}
+.sample .enquiry{grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin:0}
+.sample .enquiry label:has([type=email]){grid-column:1/-1}
+.enquiry{gap:24px 20px}
+@media(min-width:801px){
+ .inbox .came,.inbox .done{padding:20px 26px}
+ .sample{display:grid;grid-template-columns:minmax(0,40fr) minmax(0,52fr);gap:0 8%;padding:clamp(38px,4.6vw,68px)}
+}
+@media(max-width:800px){
+ .sample{padding:34px 24px}
+ .sample .enquiry{margin-top:34px;grid-template-columns:minmax(0,1fr)}
+ .sample li{padding:18px 0}
+ .promises article+article,.after li+li{margin-top:8px}
+}

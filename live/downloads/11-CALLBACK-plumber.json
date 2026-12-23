@@ -1,0 +1,259 @@
+{
+  "name": "11 CALLBACK plumber",
+  "active": false,
+  "nodes": [
+    {
+      "id": "setup",
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -710
+      ],
+      "parameters": {
+        "content": "## Setup | 11-CALLBACK-plumber\n1. Use a dedicated Twilio voice and MMS number with real forwarding. Set business, duty phone, repair and quote URLs in Settings. Connect all Twilio nodes and Header Auth on both POST webhooks.\n2. Have a trusted relay verify Twilio signatures and destination, suppress retries by CallSid or MessageSid and handle opt-outs. Return TwiML to Twilio there. Forward final Dial results with From, To and DialCallStatus to plumber-missed-11. Forward only recent missed callers' replies with From, To, Body, MediaUrl0 and MediaContentType0 to plumber-reply-11. Preserve the original caller and business numbers. Use production URLs and E.164.\n3. Unless the customer asks for a quote or routine booking, the first photo goes to the duty phone as an authenticated Twilio media link by SMS. Give the plumber secure access and enable loud alerts. The plumber opens, marks up and replies directly to the caller by MMS. No automatic diagnosis. Test link access on that handset.\n4. Urgent words or YES trigger a call. Photo-only replies trigger an alert. Routine repairs and quotes get booking links. Keywords can miss or misread urgency. Monitor the inbox and keep a backup dispatch process. Update the duty number at shift changes.",
+        "width": 980,
+        "height": 650,
+        "color": 5
+      }
+    },
+    {
+      "id": "plumber-missed-11",
+      "name": "Missed call",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "path": "plumber-missed-11",
+        "httpMethod": "POST",
+        "options": {
+          "noResponseBody": true
+        },
+        "authentication": "headerAuth",
+        "responseMode": "onReceived"
+      },
+      "webhookId": "7940ab69-1ae1-4ad9-8fff-4dc0697f7d1f"
+    },
+    {
+      "id": "plumber-reply-11",
+      "name": "Text or photo",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        380
+      ],
+      "parameters": {
+        "path": "plumber-reply-11",
+        "httpMethod": "POST",
+        "options": {
+          "noResponseBody": true
+        },
+        "authentication": "headerAuth",
+        "responseMode": "onReceived"
+      },
+      "webhookId": "3a87290e-8fdc-4b4c-bf41-9225083a1fd8"
+    },
+    {
+      "id": "config",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        180
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "business",
+              "name": "business",
+              "type": "string",
+              "value": "+15550100000"
+            },
+            {
+              "id": "duty",
+              "name": "duty",
+              "type": "string",
+              "value": "+15550100001"
+            },
+            {
+              "id": "repair",
+              "name": "repair",
+              "type": "string",
+              "value": "https://example.invalid/repair"
+            },
+            {
+              "id": "quote",
+              "name": "quote",
+              "type": "string",
+              "value": "https://example.invalid/quote"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "Triage",
+      "name": "Triage",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        180
+      ],
+      "parameters": {
+        "jsCode": "const s=$input.first().json, b=s.body||{};\nconst phone=String(b.From||'').trim();\nif(b.To!==s.business || !/^\\+[1-9]\\d{7,14}$/.test(phone) || [s.business,s.duty].includes(phone)) return [];\nconst out=(route,to,message)=>({json:{route,phone:to,message,from:s.business}});\nif(b.DialCallStatus!==undefined){\n if(!['no-answer','busy','failed','canceled'].includes(b.DialCallStatus)) return [];\n return [out('sms',phone,'Sorry we missed you. Is water coming out right now? Reply YES for an active leak. Send a photo under the sink if safe, or tell us what needs fixing.')];\n}\nconst text=String(b.Body||'').trim().toLowerCase();\nif(/^(stop|stopall|unsubscribe|cancel|end|quit|help|start)\\b/i.test(text)) return [];\nconst photo=/^image\\//i.test(b.MediaContentType0||'') && /^https:\\/\\/api\\.twilio\\.com\\/[^\\s]+$/i.test(b.MediaUrl0||'');\nconst urgentText=text.replace(/\\b(?:not (?:an? )?(?:emergency|urgent|flooding|leaking)|no (?:active )?(?:leak|flooding|emergency)|non[- ]urgent|water (?:is )?(?:off|stopped))\\b/g,'');\nconst emergency=/^yes\\b|\\b(?:emergency|urgent|burst|flood(?:ed|ing)?|overflow(?:ing)?|gushing|sewage backing up|water everywhere|water (?:is )?(?:pouring|coming out|spraying)|(?:active|major|bad) leak|leaking (?:badly|right now)|can.t (?:stop|shut off) (?:the )?water)\\b/.test(urgentText);\nconst quote=/\\b(quote|price|estimate|cost|how much|pricing)\\b/.test(text);\nconst repair=/\\b(repair|fix|drip\\w*|leak\\w*|clog\\w*|blocked|broken|replace|tap|toilet|sink|drain|boiler|install\\w*)\\b/.test(text);\nconst result=[];\nif(emergency) result.push(out('call',s.duty,'Urgent plumbing callback. Call '+phone.slice(1).split('').join(' ')+'. Check your messages.'));\nif(emergency || (photo && !quote && !/\\b(repair|book|schedule|install|replace)\\b/.test(text))){\n result.push(out('sms',s.duty,(emergency?'Urgent':'Photo for review')+' from '+phone+'. '+text.slice(0,120)+(photo?' Open and reply directly: '+b.MediaUrl0:'')));\n} else if(quote || repair){\n result.push(out('sms',phone,quote?'Choose a time for a quote: '+s.quote:'Book a repair here: '+s.repair));\n} else if(text){\n result.push(out('sms',phone,'Reply YES for an active leak, REPAIR for a service visit or QUOTE for an estimate.'));\n}\nreturn result;"
+      }
+    },
+    {
+      "id": "Wake by phone?",
+      "name": "Wake by phone?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        180
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "Wake by phone?",
+              "leftValue": "={{ $json.route === 'call' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "call",
+      "name": "Call plumber",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "resource": "call",
+        "operation": "make",
+        "twiml": false,
+        "options": {},
+        "from": "={{ $json.from }}",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}"
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "text",
+      "name": "Send text",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        960,
+        360
+      ],
+      "parameters": {
+        "from": "={{ $json.from }}",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Missed call": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text or photo": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Triage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Triage": {
+      "main": [
+        [
+          {
+            "node": "Wake by phone?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wake by phone?": {
+      "main": [
+        [
+          {
+            "node": "Call plumber",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

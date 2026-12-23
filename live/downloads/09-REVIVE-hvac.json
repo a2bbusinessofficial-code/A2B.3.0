@@ -1,0 +1,263 @@
+{
+  "name": "09 REVIVE hvac",
+  "active": false,
+  "nodes": [
+    {
+      "id": "setup",
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -710
+      ],
+      "parameters": {
+        "content": "## Setup | 09-REVIVE-hvac\n1. Create **Customers** with headers\n`id, phone, sms_ok, bounced, opted_out, last_reply, last_booking, first_sent, follow_sent, offered_slot`\nImport past customers only. Use one row per E.164 phone (+15550101234), yes for marketing consent, explicit no for both suppression flags, YYYY-MM-DD for dates. Leave missing dates and tracking fields blank. Sync bounces, opt-outs, replies and bookings from the provider and CRM before every run. Never reset tracking mid-campaign.\n2. Sync **Slots** from the live scheduler with headers\n`id, start, status, url`\nUse unique IDs per opening, ISO timestamps with offsets, open and a direct HTTPS booking URL. The scheduler must recheck availability when clicked. Each slot is offered once per campaign.\n3. Set company and booking URL in Plan texts. Connect Twilio and replace From. At 10 am daily, send up to 20 texts total. April starts the annual campaign. Day 10 follow-ups take priority and can run into May. No slot or no capacity on day 10 means no second text. At this cap a large list may need a longer season.\n\nSet the workflow timezone (default America/New_York). Use plain text cells, unique IDs and local dates. Connect every Sheets node to the same spreadsheet. Keep the mapped columns. Test with dummy rows before publishing. Run one execution at a time. Check provider logs before retrying a failed write.",
+        "width": 980,
+        "height": 650,
+        "color": 5
+      }
+    },
+    {
+      "id": "10 am daily",
+      "name": "10 am daily",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 10 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "Customers",
+      "name": "Customers",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Customers",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "Current openings",
+      "name": "Current openings",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Slots",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "Plan texts",
+      "name": "Plan texts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json).filter(r => r.id);\nconst today = $now.startOf('day');\nconst clean = x => String(x ?? '').trim();\nconst smsOK = r => clean(r.sms_ok).toLowerCase() === 'yes' && /^\\+[1-9]\\d{7,14}$/.test(clean(r.phone));\nconst company = 'REPLACE HVAC';\nconst booking = 'https://REPLACE.invalid/book';\nconst customers = $('Customers').all().map(i=>i.json).filter(r=>r.id);\nconst date = today.toISODate();\nconst season = today.year+'-04-01';\nconst due = today.minus({days:10}).toISODate();\nconst no = x=>clean(x).toLowerCase()==='no';\nconst counts = new Map();\nlet capacity = 20;\nfor(const r of customers){\n const p=clean(r.phone);\n counts.set(p,(counts.get(p)||0)+1);\n capacity -= Number(r.first_sent===date)+Number(r.follow_sent===date);\n}\nconst safe = customers.filter(r=>smsOK(r) && no(r.bounced) && no(r.opted_out) && counts.get(clean(r.phone))===1 &&\n [r.last_reply,r.last_booking,r.first_sent,r.follow_sent].every(x=>!x || (DateTime.fromISO(String(x)).toISODate()===x && x<=date)));\nconst taken = new Set(customers.filter(r=>r.follow_sent>=season).map(r=>r.offered_slot));\nconst slots = rows.filter(s=>s.status==='open' && /^https:\\/\\/\\S+$/.test(s.url) && s.start)\n .map(s=>({...s,time:DateTime.fromISO(s.start,{zone:today.zoneName})})).filter(s=>s.time>$now).sort((a,b)=>a.time-b.time);\nconst result=[];\nfunction plan(r,slot){\n if(company.includes('REPLACE') || booking.includes('REPLACE.invalid')) throw new Error('Set company and booking URL');\n const message = slot ? 'We have an AC tune-up opening '+slot.time.toFormat('ccc LLL d, h:mm a ZZZZ')+'. Book here: '+slot.url :\n 'Want your AC checked before summer gets busy? Book a tune-up: '+booking;\n result.push({json:{id:r.id,phone:clean(r.phone),message:company+': '+message+' Reply STOP to opt out.',\n first_sent:slot?r.first_sent:date,follow_sent:slot?date:'',offered_slot:slot?slot.id:''}});\n capacity--;\n}\nfor(const r of safe){\n if(capacity<=0) break;\n if(r.first_sent!==due || !due.startsWith(today.year+'-04-') || r.follow_sent || r.last_reply>=due || r.last_booking>=due) continue;\n const slot=slots.find(s=>!taken.has(s.id));\n if(!slot) break;\n taken.add(slot.id);\n plan(r,slot);\n}\nif(today.month===4) for(const r of safe){\n if(capacity<=0) break;\n if(r.first_sent>=season || r.follow_sent>=season || r.last_reply>=season || r.last_booking>=season) continue;\n plan(r,null);\n}\nreturn result;"
+      }
+    },
+    {
+      "id": "Send tune-up texts",
+      "name": "Send tune-up texts",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "from": "+15550100000",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "Record outreach",
+      "name": "Record outreach",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Customers",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('Plan texts').all()[$itemIndex].json.id }}",
+            "first_sent": "={{ $('Plan texts').all()[$itemIndex].json.first_sent }}",
+            "follow_sent": "={{ $('Plan texts').all()[$itemIndex].json.follow_sent }}",
+            "offered_slot": "={{ $('Plan texts').all()[$itemIndex].json.offered_slot }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "first_sent",
+              "displayName": "first_sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "follow_sent",
+              "displayName": "follow_sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "offered_slot",
+              "displayName": "offered_slot",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "10 am daily": {
+      "main": [
+        [
+          {
+            "node": "Customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customers": {
+      "main": [
+        [
+          {
+            "node": "Current openings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Current openings": {
+      "main": [
+        [
+          {
+            "node": "Plan texts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan texts": {
+      "main": [
+        [
+          {
+            "node": "Send tune-up texts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send tune-up texts": {
+      "main": [
+        [
+          {
+            "node": "Record outreach",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

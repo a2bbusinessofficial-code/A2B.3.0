@@ -1,0 +1,394 @@
+{
+  "name": "08 PAID electrician",
+  "active": false,
+  "nodes": [
+    {
+      "id": "setup",
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -710
+      ],
+      "parameters": {
+        "content": "## Setup | 08-PAID-electrician\n1. Sync your ledger, including checks, to **Invoices** with headers\n`id, sent_date, status, balance, email, phone, invoice_url, last_day, owner_called_for`\nExample: INV42, 2026-12-10, unpaid, 1250.00, customer@example.com, +15550101234, private HTTPS invoice link, blank, blank. Use USD without currency symbols or commas. Set status to unpaid only for collectible balances. Mark payments promptly. This starts after the invoice is sent.\n2. Connect SMTP on both email nodes and replace the sender and owner addresses. Set threshold in Recheck balance. The owner gets one call request on the first eligible reminder above $1,000 outstanding. The owner_called_for field records the alert date, not a completed call.\n3. Runs daily at 9 am on calendar days 7 and 14 after sending. No catch-up on other days. The second read skips changed or settled invoices. A payment missing from the ledger or arriving after the read can still lead to a reminder.\n\nSet the workflow timezone (default America/New_York). Use plain text cells, unique IDs and local dates. Connect every Sheets node to the same spreadsheet. Keep the mapped columns. Test with dummy rows before publishing. Run one execution at a time. Check provider logs before retrying a failed write.",
+        "width": 980,
+        "height": 650,
+        "color": 5
+      }
+    },
+    {
+      "id": "9 am daily",
+      "name": "9 am daily",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "Read ledger",
+      "name": "Read ledger",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Invoices",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "Due today",
+      "name": "Due today",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json).filter(r => r.id);\nconst today = $now.startOf('day');\nconst clean = x => String(x ?? '').trim();\nconst smsOK = r => clean(r.sms_ok).toLowerCase() === 'yes' && /^\\+[1-9]\\d{7,14}$/.test(clean(r.phone));\nconst due = r => {\n const day = today.diff(DateTime.fromISO(String(r.sent_date),{zone:today.zoneName}).startOf('day'),'days').days;\n return [7,14].includes(day) && Number(r.last_day || 0)<day && clean(r.status).toLowerCase()==='unpaid' &&\n Number.isFinite(Number(r.balance)) && Number(r.balance)>0 ? day : 0;\n};\nreturn rows.filter(due).map(r=>({json:{id:r.id, sent_date:r.sent_date}}));"
+      }
+    },
+    {
+      "id": "Refresh payments",
+      "name": "Refresh payments",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Invoices",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "Recheck balance",
+      "name": "Recheck balance",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json).filter(r => r.id);\nconst today = $now.startOf('day');\nconst clean = x => String(x ?? '').trim();\nconst smsOK = r => clean(r.sms_ok).toLowerCase() === 'yes' && /^\\+[1-9]\\d{7,14}$/.test(clean(r.phone));\nconst due = r => {\n const day = today.diff(DateTime.fromISO(String(r.sent_date),{zone:today.zoneName}).startOf('day'),'days').days;\n return [7,14].includes(day) && Number(r.last_day || 0)<day && clean(r.status).toLowerCase()==='unpaid' &&\n Number.isFinite(Number(r.balance)) && Number(r.balance)>0 ? day : 0;\n};\nconst threshold = 1000;\nconst candidates = new Map($('Due today').all().map(i=>[i.json.id,i.json.sent_date]));\nreturn rows.filter(r=>candidates.get(r.id)===r.sent_date && due(r) && /^[^\\s,;@]+@[^\\s,;@]+\\.[^\\s,;@]+$/.test(clean(r.email)) &&\n /^https:\\/\\/\\S+$/.test(clean(r.invoice_url))).map(r=>{\n const last_day = due(r);\n const amount = '$'+Number(r.balance).toFixed(2);\n return {json:{id:r.id,email:clean(r.email),last_day:String(last_day),owner_called_for:today.toISODate(),\n alert:Number(r.balance)>threshold && !r.owner_called_for,\n message:(last_day===7?'A friendly reminder':'Just following up again')+' about invoice '+r.id+'. The open balance is '+amount+'. View or pay here: '+r.invoice_url+'\\n\\nIf you have already paid, please let us know so we can update our records. Thank you.',\n call:'Please call '+(r.phone || r.email)+' about invoice '+r.id+'. The remaining balance is '+amount+'.'}};\n});"
+      }
+    },
+    {
+      "id": "Email customer",
+      "name": "Email customer",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "operation": "send",
+        "fromEmail": "billing@example.invalid",
+        "toEmail": "={{ $json.email }}",
+        "subject": "=Invoice reminder {{ $json.id }}",
+        "emailFormat": "text",
+        "text": "={{ $json.message }}",
+        "options": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "Log reminder day",
+      "name": "Log reminder day",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1440,
+        0
+      ],
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Invoices",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('Recheck balance').all()[$itemIndex].json.id }}",
+            "last_day": "={{ $('Recheck balance').all()[$itemIndex].json.last_day }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_day",
+              "displayName": "last_day",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "Owner calls due",
+      "name": "Owner calls due",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return $('Recheck balance').all().filter(i=>i.json.alert).map(i=>({json:i.json}));"
+      }
+    },
+    {
+      "id": "Ask owner to call",
+      "name": "Ask owner to call",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1920,
+        0
+      ],
+      "parameters": {
+        "operation": "send",
+        "fromEmail": "billing@example.invalid",
+        "toEmail": "owner@example.invalid",
+        "subject": "=Call about invoice {{ $json.id }}",
+        "emailFormat": "text",
+        "text": "={{ $json.call }}",
+        "options": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "Log owner alert",
+      "name": "Log owner alert",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2160,
+        0
+      ],
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Invoices",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('Owner calls due').all()[$itemIndex].json.id }}",
+            "owner_called_for": "={{ $('Owner calls due').all()[$itemIndex].json.owner_called_for }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "owner_called_for",
+              "displayName": "owner_called_for",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "9 am daily": {
+      "main": [
+        [
+          {
+            "node": "Read ledger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read ledger": {
+      "main": [
+        [
+          {
+            "node": "Due today",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Due today": {
+      "main": [
+        [
+          {
+            "node": "Refresh payments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Refresh payments": {
+      "main": [
+        [
+          {
+            "node": "Recheck balance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recheck balance": {
+      "main": [
+        [
+          {
+            "node": "Email customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email customer": {
+      "main": [
+        [
+          {
+            "node": "Log reminder day",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log reminder day": {
+      "main": [
+        [
+          {
+            "node": "Owner calls due",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Owner calls due": {
+      "main": [
+        [
+          {
+            "node": "Ask owner to call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask owner to call": {
+      "main": [
+        [
+          {
+            "node": "Log owner alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}
