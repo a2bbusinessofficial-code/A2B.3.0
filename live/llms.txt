@@ -36,6 +36,7 @@
 
 - [AI and automation guides for small teams](https://a2baitech.com/guides/): Short guides for small teams: pick the first task to automate, compare GA4 with Search Console and handle repeat missed calls.
 - [How to automate client reporting, with a real example](https://a2baitech.com/guides/automate-client-reporting/): How to automate client reporting: what to hand over, three ways to build it, what each costs, and a real setup that took a report from 2 to 3 days to a draft.
+- [Missed call text back automation: free n8n file](https://a2baitech.com/guides/missed-call-text-back-automation/): How missed call text back automation works, with a free n8n file, the Twilio setup, US and UK costs, texts you can copy and the mistakes we found in testing.
 - [Which recurring task should you automate first?](https://a2baitech.com/guides/first-recurring-task/): How to choose the first task to automate: follow three recent examples, separate the rule from the decision, then run a one-week comparison.
 - [How to compare GA4 and Search Console for the same week](https://a2baitech.com/guides/reporting-periods/): How to compare the same week in Search Console and Google Analytics, so your client report doesn’t show a drop that never happened.
 - [How to handle repeat missed calls](https://a2baitech.com/guides/repeat-missed-calls/): What to do when one customer rings three times: keep one open callback per job, spot repeat events and test opt-outs.
