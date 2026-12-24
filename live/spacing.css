@@ -237,3 +237,43 @@
  .sample li{padding:18px 0}
  .promises article+article,.after li+li{margin-top:8px}
 }
+/* Homepage on phones, from the to-do section down. The sections may run past one screen here.
+   72px around a section, 32 to 40px between groups, 12 to 14px between cards. */
+@media screen and (max-width:760px){
+ .journey{--space:72px}
+ .journey section.chapter:is(#services,#trades,#resources),.journey #examples .sc-stage{padding-block:var(--space)}
+
+ /* To-do list: four light rows, then the answers. The report proof is told in full two sections later. */
+ .journey #services .todo-lede{margin-top:16px;font-size:18px;line-height:1.45}
+ .journey #services .todo-scene{margin-top:32px;padding-left:0}
+ .journey #services :is(.todo-mark,.todo-result){display:none}
+ .journey #services .todo-scene:before{content:none}
+ .journey #services .todo-asks{grid-template-columns:minmax(0,1fr);gap:0}
+ .journey #services .todo-ask{width:auto;margin:0;padding:16px 0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--ink)}
+ .journey #services .todo-ask+.todo-ask{border-top:1px solid #0a4c3a2e}
+ .journey #services .todo-ask small{font-size:14px;color:#00704f}
+ .journey #services .todo-ask svg{width:16px;height:16px;stroke:#00805a}
+ .journey #services .todo-ask p{margin-top:4px;font-size:17px;line-height:1.3}
+ .journey #services .todo-got{margin-top:20px;padding:8px 20px;border-radius:24px;box-shadow:none}
+ .journey #services .todo-got a{grid-template-columns:32px 1fr auto;padding-block:18px}
+ .journey #services .todo-got strong{font-size:18px}
+ .journey #services .todo-got span span{margin-top:4px;font-size:16px;line-height:1.35}
+
+ .journey .trades-head{margin-bottom:32px}
+ .journey .trades-head p{margin-top:14px}
+ .journey .trades{gap:12px}
+
+ .journey #examples .still-copy p{line-height:1.55}
+ .journey #work .sample-caption{font-size:14px}
+
+ .journey #resources .library-home{gap:40px}
+ .journey #resources .library-home p{margin:16px 0 24px;line-height:1.5}
+ .journey #resources .passes{gap:14px}
+ .journey #resources .passes a{padding:20px 20px 22px;box-shadow:none}
+ .journey #resources .passes a+a{margin-top:0}
+ .journey #resources .passes strong{margin-top:10px}
+
+ .journey #clients .said-home{grid-template-columns:minmax(0,1fr);gap:24px;padding:28px 22px 32px}
+ .journey #clients .said-home h2{order:-1;font-size:34px;line-height:1.12}
+ .journey #clients .melvin{width:100%;max-width:230px}
+}
