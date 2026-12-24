@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>A2B | Compare concept B</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#141716;color:#edf6f1;font:16px/1.5 system-ui}header,main{width:min(1440px,100%);margin:auto}header,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between;padding:14px}button,a{font:inherit;color:inherit;background:none;border:1px solid #55645b;border-radius:24px;padding:8px 16px;text-decoration:none;cursor:pointer}button[aria-pressed=true]{background:#00df81;color:#05110b;border-color:transparent}a:hover,button:hover{border-color:white}img{display:block;width:100%}picture{display:block;margin:auto;max-width:1440px}section{padding:28px 0}p{margin:10px 18px 24px;color:#c3d0ca}h2{font-size:22px;margin:0 18px} @media(max-width:600px){picture{max-width:390px}header{justify-content:center;font-size:14px}button,a{padding:8px 12px}section img{width:200%;max-width:none}section div{overflow:auto}}
+</style>
+<header><strong>Concept B</strong><nav aria-label="Choose version"><button aria-pressed="false">Original</button><button aria-pressed="true">Refined</button></nav><a href="premium.html">Open interactive hero ↗</a></header>
+<main>
+<picture><source media="(max-width:600px)" srcset="premium390.png"><source media="(max-width:1000px)" srcset="premium768.png"><img src="premium1440.png" alt="Refined B. Five stages from finding opportunities to keeping systems running."></picture>
+<section><h2>The refined objects</h2><p>Keep the full sequence on the homepage. Use the magnifier alone for an assessment or the connectors for an integration.</p><div><img src="precision.png" alt="Magnifier, workflow board, gears, connectors and support checkmark"></div></section>
+</main>
+<script>
+const buttons=document.querySelectorAll('button'),picture=document.querySelector('picture')
+buttons.forEach((button,i)=>button.onclick=()=>{
+ const name=i?'premium':'journey'
+ buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
+ document.querySelector('a').href=name+'.html'
+ picture.children[0].srcset=name+'390.png'
+ picture.children[1].srcset=name+'768.png'
+ picture.children[2].src=name+'1440.png'
+ picture.children[2].alt=button.textContent+' B. Five stages from finding opportunities to keeping systems running.'
+})
+</script></html>

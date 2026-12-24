@@ -1,3 +1,4 @@
+import {email} from './footer.mjs'
 const cases=[
  {
   title:'Repeat calls',
@@ -95,7 +96,7 @@ export function missedCalls({header,action,cal,illustration,workflows}){
  <section class="wrap checks">
  <div><h2>Test the line<br><em>before launch.</em></h2><p>Use test numbers and a private queue. Check each result with the person who handles callbacks. If a check fails, fix it and run the test again.</p>
  <button class="print-checks" hidden>Print or save the checklist ↓</button></div>
- <div><div class="test-progress" hidden><span role="status">0 of 6 checks complete</span><progress value="0" max="${checks.length}"></progress></div>
+ <div data-fold="Open the checklist"><div class="test-progress" hidden><span role="status">0 of 6 checks complete</span><progress value="0" max="${checks.length}"></progress></div>
  ${checks.map(([title,body])=>`<label><input type="checkbox"><span><strong>${title}</strong>${body}</span></label>`).join('')}
  <p class="local-note">For your own tests. Ticking a box doesn’t run a test. Selections clear when you reload.</p></div></section>
  </div>
@@ -107,7 +108,7 @@ export function missedCalls({header,action,cal,illustration,workflows}){
  <div>${[0,10,20].map(i=>`<a href="${workflows[i].path}">${workflows[i].title} ↗</a>`).join('')}</div></section>
  <section class="wrap close-setup"><div><h2>Who gets the<br><em>next missed call?</em></h2>
  <p>Tell us what happens when nobody can pick up. We’ll map the route from your phone line to the person who calls back.</p>
- <div class="actions">${action(cal,'Discuss the pilot')}<a href="mailto:info@a2b.services?subject=Missed%20call%20recovery">info@a2b.services</a></div></div>
+ <div class="actions">${action(cal,'Discuss the pilot')}<a href="mailto:${email}?subject=Missed%20call%20recovery">${email}</a></div></div>
  <img src="/assets/logos/newlogo-white.png" width="144" height="144" alt=""></section></div>
  </main></div></div>`
 }

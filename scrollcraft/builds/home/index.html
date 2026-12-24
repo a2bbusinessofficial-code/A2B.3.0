@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>A2B • Homepage studies</title>
+<link rel="stylesheet" href="scrollcraft.css"><link rel="stylesheet" href="study.css">
+<script>
+history.scrollRestoration='manual'
+const root=document.documentElement
+root.dataset.mode=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'
+try{root.dataset.mode=localStorage.a2bStudy||root.dataset.mode}catch{}
+root.className=location.hash==='#monday'?'b':'a'
+</script></head>
+<body>
+<header><div class="wrap bar">
+<a href="./index.html" aria-label="A2B home"><img class="black" src="../../../public/assets/logos/primarylogo-black.png" alt="A2B AI Technologies"><img class="white" src="../../../public/assets/logos/primarylogo-white.png" alt="A2B AI Technologies"></a>
+<nav><button data-panel="Solutions">Solutions</button><button data-panel="Industries">Industries</button><button data-panel="Services">Services</button><button data-panel="Work">Work</button><button data-panel="Resources">Resources</button></nav>
+<button id="mode" aria-label="Switch colour theme"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3a9 9 0 0 1 0 18Z"/></svg></button>
+<button class="book" data-panel="Talk to our team">Talk to our team ↗</button><button id="menu" data-panel="Menu" aria-label="Open menu">☰</button>
+</div></header>
+<main>
+<section class="wrap hero" data-sc-act="flow">
+<div class="intro">
+<h1>Where does AI <br>actually <em>pay off</em> <br>in your business?</h1>
+<p>From missed calls to weekly reports, we help your team decide what to automate and build it into the tools you use.</p>
+<div class="actions"><button class="primary" data-panel="Find my opportunities">Find my opportunities <span>→</span></button><button class="talk" data-panel="Talk to our team">Talk to our team ↗</button></div>
+<small>See your recommendations before sharing your email.</small>
+</div>
+<article class="paper onlyA">
+<div class="label"><span>Sample call note</span> Mon, 14 Dec</div>
+<div class="note">Call back after 4.<br>Quote still open.<br><span>Who owns this?
+<svg viewBox="0 0 320 152" aria-hidden="true"><path pathLength="1" d="M225 6 C145 -3 -1 0 1 32 S281 76 282 32 Q280 4 182 4 M276 53 Q322 105 206 116 M226 102 L204 116 L229 126"/></svg></span></div>
+<div class="owner">Dispatch · 4:15 pm</div>
+</article>
+<article class="onlyB ledger">
+<div class="label"><span>Sample Monday</span> Client reporting</div>
+<div class="dial" aria-hidden="true"><div class="ticks"></div><i></i></div>
+<div class="clock">09:00<sup> AM</sup></div>
+<div id="rows" aria-live="polite"><div><time>9:00</time>Open Search Console</div><div><time>9:05</time>Check GA4</div><div><time>9:15</time>Copy figures into the report</div></div>
+<button id="run" aria-pressed="false">Show the automated run ⇄</button>
+</article>
+</section>
+<section class="more" data-sc-act="flow">
+<div class="wrap detail onlyA"><h2>Who makes <br>the call?</h2>
+<div><div class="steps"><button aria-pressed="false">3:50 pm <b>Call note</b></button><button aria-pressed="false">4:00 pm <b>Reminder</b></button><button aria-pressed="true">4:15 pm <b>Dispatch</b></button></div>
+<p id="answer" aria-live="polite">Dispatch checks the open quote, calls the customer and records what they agreed. Only the dispatcher can change the price.</p></div></div>
+<div class="wrap detail onlyB"><h2>Who checks <br>the numbers?</h2><p id="review">The analyst checks the dates in both exports and explains unusual changes before sending the report.</p></div>
+</section></main>
+<footer class="wrap">Compare studies <a href="#margin">A · The working margin</a><a href="#monday">B · The same Monday, twice</a></footer>
+<dialog aria-labelledby="title"><form method="dialog"><button aria-label="Close">×</button></form><small>Design preview</small><h2 id="title"></h2><div id="content"></div></dialog>
+<script src="scrollcraft.js"></script><script src="study.js"></script>
+</body></html>
+

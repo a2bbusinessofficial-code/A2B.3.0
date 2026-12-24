@@ -1,5 +1,8 @@
 import {industries} from './content.mjs'
 
+// One place to change the public address. Switch to info@a2baitech.com once that inbox works.
+export const email='a2b.business.official@gmail.com'
+
 // Company profiles from the original Find Us page. Keep these separate from founder accounts.
 export const socials=[
  ['LinkedIn','https://www.linkedin.com/company/a2bai','<circle cx="4" cy="4" r="2.3"/><path d="M2 8h4v14H2zm7 0h4v2c1-1.6 2.6-2.4 4.4-2.4 3.7 0 4.6 2.5 4.6 6V22h-4v-7.5c0-2-.5-3.2-2.2-3.2-2 0-2.8 1.4-2.8 3.4V22H9z"/>'],
@@ -19,13 +22,14 @@ export function footer(logo,anchors,links,extra){
  return `<div class="wrap foot-grid">
   <div class="foot-brand">${logo}
    <p>Thiruvananthapuram, India</p>
-   <a href="mailto:info@a2b.services">info@a2b.services <span aria-hidden="true">↗</span></a>
+   <a href="mailto:${email}">${email} <span aria-hidden="true">↗</span></a>
+   <p class="promise">We reply within 24 hours</p>
    <nav class="profiles" aria-label="A2B on social media">${profiles}</nav>
   </div>
-  ${group('Explore',[solutions,services,sectors,['Case studies',work[1]]])}
+  ${group('Explore',[solutions,services,sectors,work])}
   ${group('Industries',industries.map(i=>[i.title,i.path]))}
   ${group('Resources',[templates,assessment,guides,['All resources',resources[1]]])}
-  ${group('Company',[about,['Company details',company[1]],faq,contact])}
+  ${group('Company',[about,['How it works','/how-it-works/'],['Company details',company[1]],faq,contact])}
  </div>
  <div class="wrap foot-base">
   <small>© ${new Date().getFullYear()} A2B AI Technologies</small>

@@ -9,17 +9,17 @@ const cases=[
 ]
 export const sectors=industries.map((o,i)=>`<a href="${o.path}">${o.title}</a>`).join('')
 export const flyout=`<div class="explore"><a href="/solutions/">Solutions</a><button type="button" aria-label="Show solutions and industries" aria-expanded="false" aria-controls="shortcuts" hidden><svg width="14" height="9" viewBox="0 0 14 9" fill="none" aria-hidden="true"><path d="m1 1 6 6 6-6" stroke="currentColor" stroke-width="2"/></svg></button>
- <div id="shortcuts" hidden><div><strong>Find a <em>solution</em></strong>${offers.map((o,i)=>`<a href="${o.path}">${o.title}</a>`).join('')}</div><div><strong>Your <em>industry</em></strong>${sectors}<a href="/solutions/">All solutions ↗</a></div></div></div>`
+ <div id="shortcuts" hidden>${offers.map(o=>`<a href="${o.path}">${o.title}</a>`).join('')}</div></div>`
 
 export function solutions(more,seo){
- return `<section class="picker compare" id="choose"><div><h2>Where do you <em>lose time?</em></h2><p>Choose a task to see what we’d build. Try an exception in each fictional example.</p>
+ return `<section class="picker compare" id="choose"><div><h2>Where do you <em>lose time?</em></h2><p>Pick one to see what we’d build. Each example uses made-up details.</p>
  <div class="choose-list" hidden>${cases.map(([title])=>`<button>${title}<span aria-hidden="true">↗</span></button>`).join('')}</div></div>
  <div aria-live="polite">${cases.map(([problem,example,normal,exception,hold,delivery],i)=>`<article>
  <h3>${offers[i].title}</h3><p>${delivery}</p>
  <div class="trial"><strong>${example}</strong><p>${normal}</p><details><summary>${exception}</summary><p>${hold}</p></details><details><summary>What do we need to start?</summary><p>${offers[i].needs}.</p></details></div>
  ${more(offers[i].path,i===0?'Explore Claude team setup':i===1?'See a sample report':'Explore the pilot')}</article>`).join('')}</div></section>
- <section class="evidence"><div><h2>A faster first draft <em>for one analyst</em></h2><p>One analyst spent two to three working days preparing a client report by hand. We connected Search Console and Google Analytics 4 to the analyst’s inbox.</p>${more(seo,'Read the client story')}</div>
- <div><strong>Under 30 seconds</strong><p>From starting the workflow to receiving the draft in this project. The analyst still checked the figures and explained what changed before sending it on.</p></div></section>
+ <section class="evidence"><div><h2>What changed <em>for Melvin</em></h2><p>He spent two to three days copying figures and building one monthly report. We connected his two Google tools and had the first draft written for him.</p>${more(seo,'Watch his case study')}</div>
+ <div><strong>Under 30 seconds</strong><p>From starting the system to a draft in his inbox. Melvin still checks the figures and explains them to his client.</p></div></section>
  <section class="buying"><h2>Before you <em>decide</em></h2>
  <div><details><summary>What should I bring to a call?</summary><p>Pick a recent task and remove customer details. Show us how it started, who picked it up and where they had to wait. A rough count of how often it happens helps us judge the value.</p></details>
  <details><summary>Will this work with our tools?</summary><p>We check what your tools can share, which permissions you have and where a person needs to approve a change. A sample export can help us test the idea before connecting accounts.</p></details>

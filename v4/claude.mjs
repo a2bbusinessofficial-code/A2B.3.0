@@ -1,3 +1,4 @@
+import {email} from './footer.mjs'
 // Sample inputs, never submitted to a model or stored.
 const tasks=[
  {
@@ -91,7 +92,7 @@ export function claude({header,action,cal,illustration}){
  </section>
  <section class="wrap close-setup"><div><h2>What do you keep<br><em>explaining to Claude?</em></h2>
  <p>Bring one example with private details removed. On the first call, we’ll identify the rule Claude needs and the decision your team keeps.</p>
- <div class="actions">${action(cal,'Book a first call')}<a href="mailto:info@a2b.services?subject=Claude%20team%20setup">info@a2b.services</a></div></div>
+ <div class="actions">${action(cal,'Book a first call')}<a href="mailto:${email}?subject=Claude%20team%20setup">${email}</a></div></div>
  <img src="/assets/logos/newlogo-white.png" width="144" height="144" alt=""></section></div>
  </main></div></div>`
 }
@@ -102,7 +103,7 @@ function playbook(){
   <div><h2 id="book-heading">Would you <em>send this?</em></h2></div>
   <p>In training, we ask a colleague to check a fresh draft using only the playbook. Try this fictional example. No message will be sent.</p>
  </div>
- <div class="spread">
+ <div class="spread" data-fold="Open the exercise">
   <div class="leaf rules">
    <div class="folio"><img src="/assets/logos/primarylogo-black.png" alt="A2B AI Technologies"> <span>Team playbook &nbsp; / &nbsp; 01</span></div>
    <h3>Weekend support</h3>

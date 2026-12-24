@@ -1,3 +1,4 @@
+import {email} from './footer.mjs'
 // Two fictional Monday to Sunday periods. Missing days are never coerced to zero.
 const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
 const data=[
@@ -79,13 +80,13 @@ export function reporting({header,action,cal,illustration}){
  <div class="fold delivery">
   <section class="wrap proof" id="client-work">
    
-   <h2>One analyst’s <em>reporting routine.</em></h2>
+   <h2>Melvin’s <em>reporting routine.</em></h2>
    <div class="timings">
-    <div><h3>2–3 working days</h3><p>The analyst spent this time gathering figures and preparing one report by hand.</p></div>
-    <div><h3>Under 30 seconds</h3><p>For this client, we timed the n8n workflow from trigger to draft delivery in the analyst’s inbox.</p></div>
+    <div><h3>2 to 3 days</h3><p>Melvin spent this long gathering figures and preparing one monthly report by hand.</p></div>
+    <div><h3>Under 30 seconds</h3><p>We timed it from starting the workflow to a draft in his inbox.</p></div>
    </div>
    <div class="boundary"><p>The timer stopped at the inbox. Checking the figures, writing recommendations and sending the report came afterwards.</p>
-   <a href="/case-studies/seo-reporting/">Read the case study ↗</a></div>
+   <a href="/case-studies/seo-reporting/">Watch the case study ↗</a></div>
   </section>
   <section class="wrap process"><h2>From two sources to <em>one draft.</em></h2>
    <ol>${steps.map(([title,copy],i)=>`<li><span aria-hidden="true">0${i+1}</span><div><h3>${title}</h3><p>${copy}</p></div></li>`).join('')}</ol>
@@ -98,7 +99,7 @@ export function reporting({header,action,cal,illustration}){
  </section>
  <section class="wrap close-setup"><div><h2>Which report do you<br><em>keep rebuilding?</em></h2>
  <p>Bring a blank report and a list of the tools behind it. We’ll map what can run on schedule and where your analyst needs to step in.</p>
- <div class="actions">${action(cal,'Discuss reporting')}<a href="mailto:info@a2b.services?subject=Automated%20client%20reporting">info@a2b.services</a></div></div>
+ <div class="actions">${action(cal,'Discuss reporting')}<a href="mailto:${email}?subject=Automated%20client%20reporting">${email}</a></div></div>
  <img src="/assets/logos/newlogo-white.png" width="144" height="144" alt=""></section></div>
  </main></div></div>`
 }

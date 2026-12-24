@@ -59,6 +59,10 @@ try {
   }
   await t.locator('.task-picker button').last().press('ArrowRight')
   assert.ok(await t.locator('#task-0').isVisible())
+  if(mobile){
+   await t.locator('.phone-jump').tap()
+   assert.equal(await t.locator('.fold-open').getAttribute('aria-expanded'),'true')
+  }
   await t.locator('.copy-rule').click()
   const prompt=width===320?await t.locator('.manual-copy').inputValue():await t.evaluate(()=>window.copied)
   for(const phrase of ['Friday','Saturday','Sunday','approved support policy'])assert.ok(prompt.includes(phrase))

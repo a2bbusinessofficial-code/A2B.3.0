@@ -15,17 +15,17 @@ export function serviceGuide(more,seo){
  <h4>What you get</h4><p>${problems[i][2]}</p>
  <details><summary>What should we check first?</summary><p>${problems[i][3]}</p></details>
  ${more(s.path,'Explore '+['AI strategy','workflow automation','AI agents','team workspaces','custom development','maintenance'][i])}</article>`).join('')}</div></section>
- <section class="handoff"><div><h2>What happens when a <em>connection fails?</em></h2>
- <p>Imagine a customer requests a quote. The CRM saves it, but the connection drops before confirming. A second attempt could give two people the same job.</p>
- <p>Retry the handoff to see how checking the original reference keeps one person responsible for the quote.</p>
+ <section class="handoff"><div><h2>What if <em>something breaks?</em></h2>
+ <p>It will, sooner or later. A customer asks for a quote and the connection drops halfway. Now two people could end up chasing the same job.</p>
+ <p>Press the button to see how the system checks first, so one person keeps the quote.</p>
  ${more(services[1].path,'See how we connect your tools')}</div>
  <div class="ledger"><h3>Quote request #1042</h3>
  <ol><li>Enquiry received <b>09:12</b></li><li>CRM confirmation lost <b>09:13</b></li><li class="recheck">Existing request found <b>09:14</b></li></ol>
  <div role="status"><strong>One open task</strong><p>Dispatch keeps the original request. The retry adds no duplicate.</p></div>
  <button hidden>Retry the handoff →</button></div></section>
- <section class="ownership"><h2>How a project <em>works</em></h2><div>
+ <section class="ownership" id="project"><h2>How a project <em>works</em></h2><div>
  <div><h3>Agree on the outcome</h3><p>Show us one recent job with private details removed. We identify the delay, check access and agree on scope, cost and timing before building.</p></div>
  <div><h3>Test with the person doing the job</h3><p>Run a typical request and a difficult one. Compare both with your current process, including the time spent checking and correcting the result.</p></div>
- <div><h3>Hand over the controls</h3><p>Your team practises with a fresh example and learns how to spot a failure. We agree who handles repairs and which changes need approval.</p></div></div></section>
- <section class="proof work-proof"><h2>Where we’ve <em>done this</em></h2><div><p>One analyst spent two to three working days preparing a client report by hand. We connected Search Console and Google Analytics 4 to a reporting workflow.</p><p>In that project, the draft reached the analyst’s inbox in under 30 seconds from the start of the workflow. Review and interpretation came afterwards.</p>${more(seo,'Read the reporting case')}</div></section>`
+ <div><h3>Hand over the controls</h3><p>Your team practises with a fresh example and learns how to spot a failure. We agree who handles repairs and which changes need approval.</p></div></div>${more('/how-it-works/','See the steps, the timing and the price')}</section>
+ <section class="proof work-proof"><h2>Ask <em>Melvin</em></h2><div><p>He spent two to three days preparing one monthly report. Our system now drafts it in under 30 seconds and sends it to his inbox. He still checks it before his client sees it.</p>${more(seo,'Watch his case study')}</div></section>`
 }

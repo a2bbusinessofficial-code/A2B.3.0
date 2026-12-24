@@ -1,20 +1,35 @@
 import {services,industries} from './content.mjs'
-const team=[
- ['Rahul V K','rahul1','Client conversations','Rahul works with you to identify where time goes and what would make a project worth doing.'],
- ['Aman Xavier','aman1','Project delivery','Aman turns the agreed scope into a delivery plan and keeps the team working to it.'],
- ['Akhil M S','AKHIL1','Design and interfaces','Akhil designs the screens your team uses to check a result, correct it and move on.'],
- ['Dany Stephen','dany1','Systems and integrations','Dany builds the logic behind those screens and connects the tools that share the work.']
+import {desks} from './journey.mjs'
+export const team=[
+ ['Rahul V K','team-rahul','Co-founder &amp; CEO','https://www.linkedin.com/in/rahul-v-k/'],
+ ['Aman Xavier','team-aman','Co-founder &amp; COO','https://www.linkedin.com/in/aman-xavier/'],
+ ['Dany Stephen','team-dany','Co-founder &amp; CTO','https://www.linkedin.com/in/dany-stephen/'],
+ ['Akhil M S','team-akhil','Co-founder &amp; CMO','https://www.linkedin.com/in/akhil-ams/']
 ]
-const group='/assets/about/TEAM%20PIC3.webp'
-export const peopleAssets=[group,'/assets/about/TEAME_PIC4.webp','/assets/about/team2.webp',...team.map(t=>'/assets/team/'+t[1]+'.webp')]
-export const peopleArt=`<figure class="our-photo"><img src="${group}" alt="The A2B team working together around a table with laptops" fetchpriority="high"></figure>`
+// Results checked against the iLEAD and Infosys drafts in Company Knowledge. Infosys was a state win and a top-33 national finish.
+// [file, shape, title, detail, alt]. Rahul confirmed the ksum name on 23 December.
+const record=[
+ ['ilead','big','iLEAD 2026','Winners among nearly 300 teams. The final came down to eight seconds.','Five teammates holding the iLEAD 2026 winners’ cheque'],
+ ['ksum','wide','With Anoop P Ambika','Former CEO, Kerala Startup Mission','Two A2B founders with Anoop P Ambika at an event'],
+ ['infosys','','Infosys Global Hackathon','Won Kerala, then top 33 in India','Rahul V K speaking at the Infosys Global Hackathon'],
+ ['speaking','','Speaking','Sharing what we’ve learned','An A2B founder speaking with a microphone'],
+ ['huddle','wide','Huddle Global','Kerala Startup Mission’s event for founders and investors','Three A2B founders in the audience at Huddle Global'],
+ ['dawn','','Hack Till Dawn','Receiving our certificate','Three A2B founders receiving a certificate'],
+ ['summit','','Startup Summit 2026','With friends from the community','A2B founders with friends at Startup Summit 2026']
+]
+export const peopleArt=`<figure class="our-photo"><img src="/images/about-working.webp" alt="The four A2B founders working around their laptops" width="960" height="700" fetchpriority="high"></figure>`
 export function about(more,seo){
- return `<section class="people" id="people"><h2>Who you’ll <em>work with</em></h2>
- <div>${team.map(([name,file,role,text])=>`<article><img src="/assets/team/${file}.webp" alt="${name}" width="360" height="380" loading="lazy"><h3>${name}</h3><strong>${role}</strong><p>${text}</p></article>`).join('')}</div></section>
- <section class="origin"><div><img src="/assets/about/TEAME_PIC4.webp" alt="The four A2B founders together at an event"><img src="/assets/about/team2.webp" alt="Two teammates reviewing work on a laptop"></div>
- <div><h2>Why we started <em>A2B</em></h2><p>As engineering students in Kerala, we kept seeing people do the same job twice. Someone would read an enquiry, copy it into another tool and then chase a colleague to find out what happened.</p>
- <p>In February 2026, the four of us started A2B in Thiruvananthapuram. We still begin by asking someone to walk us through the last time they did the job.</p></div></section>
- <section class="proof"><h2>What stays with <em>your team?</em></h2><div><p>Take a weekly client report. One analyst spent two to three working days collecting figures and preparing the report by hand.</p><p>We connected Search Console and Google Analytics 4. In that project, the draft reached the analyst’s inbox less than 30 seconds after the workflow started. The analyst still had to check the numbers and explain what changed.</p>${more(seo,'Read the reporting case')}</div></section>`
+ return `<section class="people" id="people"><h2>Meet the <em>founders</em></h2>
+ <div>${team.map(([name,file,role,profile])=>`<article><img src="/images/${file}.webp" alt="${name}" width="360" height="450" loading="lazy"><h3>${name}</h3><strong>${role}</strong><p><a class="more" href="${profile}" target="_blank" rel="noopener" aria-label="${name} on LinkedIn (opens in a new tab)">LinkedIn ↗</a></p></article>`).join('')}</div></section>
+ <section class="origin"><div><img src="/images/about-kerala.webp" alt="The four founders in front of a Kerala state bus" width="1200" height="852" loading="lazy"></div>
+ <div><h2>Founded in <em>Kerala</em></h2><p>We were a team before we were a company. We spent 2025 building together at hackathons, founded A2B on 5 November 2025 and registered it on 27 February 2026.</p>
+ <p>We kept seeing capable people spend their week copying, chasing and retyping. A2B builds the systems that do that work, so a business can put its people where judgement matters.</p></div></section>
+ <section class="honours"><h2>Beyond <em>client work</em></h2><div class="photo-wall">${record.map(([file,shape,title,text,alt])=>`<figure class="${shape}"><img src="/images/about-${file}.webp" alt="${alt}" loading="lazy"><figcaption><strong>${title}</strong><span>${text}</span></figcaption></figure>`).join('')}</div></section>
+ <section class="honest"><h2>What you may be <em>wondering</em></h2><div><div>
+ <article><h3>“You’re a young company. Why should I trust you?”</h3><p>You don’t have to yet. We started in November 2025, so we begin with one job and a price agreed in writing. See how we do with that, then decide.</p></article>
+ <article><h3>“What if I don’t need AI for this?”</h3><p>We’ll say so on the first call. Sometimes a shared list, or one person in charge of the inbox, fixes the problem for free.</p></article>
+ <article><h3>“What happens when it breaks?”</h3><p>At some point, something will. Before we hand over, your team learns what to check, and we agree who fixes what.</p></article></div>
+ <figure><figcaption>“Will you keep me in the loop?” We’ll let Melvin answer that.</figcaption><blockquote>“Rahul understood the project immediately, started work right away, and kept me updated with daily progress.”</blockquote><p><strong>Melvin C V</strong>Freelance SEO consultant, Kochi</p>${more(seo,'See what we built for him')}</figure></div></section>`
 }
 
 const routes=[
@@ -30,15 +45,18 @@ export function route(s){
  return `<section class="route"><h2>What we’d <em>test first</em></h2><ol>${[a,b,c].map(x=>`<li>${x}</li>`).join('')}</ol><p>${question}</p></section>`
 }
 export function closing(path,opts,action,cal){
+ const desk=desks[path.match(/^\/industries\/([^/]+)/)?.[1]]
  let [heading,em,href,label]=path==='/'?['What does your team','keep doing by hand?','/contact/','Tell us about the task']:
- path==='/about/'?['Talk to','our team','/contact/','Get in touch']:
- opts.reel?['Need help','setting it up?','/contact/?reel='+opts.reel.id,'Discuss template '+opts.reel.id]:
+ path==='/about/'?['Discuss a project','with us','/contact/','Get in touch']:
+ path==='/how-it-works/'?['Which job would you','start with?','/contact/','Tell us about it']:
+ desk?[...desk.close,'#sample','Get a free sample']:
+ opts.reel?['Want us to','set it up?','/contact/?reel='+opts.reel.id,'Set up workflow '+opts.reel.id]:
  opts.pilot?['Plan a','small pilot','/contact/?topic='+opts.pilot.slug,'Discuss this pilot']:
  path==='/assessment/'?['Talk through','your shortlist','/contact/','Get in touch']:
  industries.some(o=>o.path===path)?['What would help','your team?', '/assessment/?industry='+industries.find(o=>o.path===path).slug,'Find my opportunities']:
  path==='/industries/'||path==='/solutions/'?['Which task is','worth changing?','/assessment/','Find my opportunities']:
  path.startsWith('/services/')?['Walk us through','your workflow','/contact/','Discuss your project']:
  ['Where does your team','lose time?','/contact/','Talk to our team']
- if(path==='/contact/'||path.startsWith('/legal/')||path==='404.html')return ''
+ if(path==='/contact/'||path==='/thank-you/'||path.startsWith('/legal/')||path==='404.html')return ''
  return `<section class="invitation"><h2>${heading} <em>${em}</em></h2><div>${action(href,label)}<a href="${cal}">Book a call <span aria-hidden="true">↗</span></a></div></section>`
 }

@@ -5,10 +5,14 @@ header.topbar{position:relative;z-index:12}
 .topbar .explore button{width:28px;display:grid;place-content:center;color:#00df81}
 .topbar .explore button:after{content:none}
 .explore button[aria-expanded=true] svg{transform:rotate(180deg)}
-#shortcuts{position:absolute;top:100%;left:-26px;width:554px;padding:28px;display:grid;grid-template-columns:1.2fr 1fr;gap:28px;background:#0d1915;color:white;border-top:2px solid #00df81;box-shadow:0 22px 54px #0005;text-align:left}
-#shortcuts strong{font:500 20px Inter;display:block;margin-bottom:14px;color:#8ceec6;letter-spacing:-.04em}
-#shortcuts a{font:420 15px/1.4 Inter;min-height:44px;border-top:1px solid #ffffff20}
-#shortcuts a:hover,#shortcuts a:focus-visible{color:#00df81}
+/* Solutions menu: five plain links. The gap above still counts as the menu, so it doesn't close on the way down. */
+.topbar #shortcuts{position:absolute;z-index:20;top:calc(100% + 6px);left:-18px;width:264px;padding:8px;border-radius:16px;background:white;box-shadow:0 16px 36px #0006;text-align:left}
+.topbar #shortcuts:not([hidden]){animation:menu-in .16s ease-out}
+#shortcuts:before{content:"";position:absolute;inset:-12px 0 auto;height:12px}
+.topbar #shortcuts a{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;color:#101713;font:450 15.5px/1.25 Inter;letter-spacing:-.02em;text-decoration:none}
+.topbar #shortcuts a:is(:hover,:focus-visible){color:#006b4e;background:#eef7f3}
+.topbar #shortcuts a[aria-current]{color:#006b4e;font-weight:560}
+@keyframes menu-in{from{opacity:0;transform:translateY(-6px)}}
 #drawer summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;min-height:52px;font:410 22px Inter;letter-spacing:-.035em;border-top:1px solid #ffffff24}
 #drawer summary:after{content:'+';color:#00df81}
 #drawer details[open] summary:after{content:'−'}

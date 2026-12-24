@@ -12,13 +12,13 @@ mountStory()
  const replica=belt.firstElementChild.cloneNode(true)
  replica.setAttribute('aria-hidden','true')
  belt.append(replica)
+ new IntersectionObserver(([entry])=>belt.classList.toggle('away',!entry.isIntersecting)).observe(belt.parentElement)
 })()
 
 const motionPreference=matchMedia('(prefers-reduced-motion: reduce)')
 function mountExamples(hero){
  const get=selector=>hero.querySelector(selector)
  const choices=[...hero.querySelectorAll('.choice [aria-pressed]')]
- const toggle=get('.rotation')
  const flow=get('#example')
  const interval=10000
  let current=0
@@ -63,8 +63,6 @@ function mountExamples(hero){
  }
  function setPaused(value){
   paused=value
-  toggle.classList.toggle('paused',paused)
-  toggle.setAttribute('aria-label',paused?'Play examples':'Pause examples')
   flow.setAttribute('aria-live',paused?'polite':'off')
   schedule()
  }
@@ -82,7 +80,6 @@ function mountExamples(hero){
    select(next)
   })
  })
- toggle.addEventListener('click',()=>setPaused(!paused))
  motionPreference.addEventListener('change',event=>{
   if(event.matches)setPaused(true)
  })
@@ -95,62 +92,3 @@ function mountExamples(hero){
  get('.choice').hidden=false
 }
 mountExamples(document.querySelector('#home .hero'))
-
-// Reuse decoded studio frames across every instance of a model. A poster stays
-// visible until the first frame is ready, including when reduced motion is on.
-const sheets=new Map()
-const sizeSuffix='-small'
-const activeArt=new Set()
-const speeds={inbox:4600,records:4200,draft:3800,approval:4100,customers:4900}
-let ticker=0
-function updateArt(){
- clearInterval(ticker)
- ticker=0
- if(document.hidden||motionPreference.matches||!activeArt.size)return
- for(const el of activeArt){
-  const name=el.dataset.motion
-  if(sheets.has(name))continue
-  const img=new Image()
-  img.decoding='async'
-  img.src='/studio/'+name+sizeSuffix+'.webp'
-  sheets.set(name,img)
- }
- ticker=setInterval(()=>{
-  const now=performance.now()
-  for(const el of activeArt){
-   const name=el.dataset.motion
-   const sheet=sheets.get(name)
-   if(!sheet?.naturalWidth||!sheet.complete)continue
-   const frame=Math.floor(now*64/speeds[name])%64
-   if(el.lastFrame===frame)continue
-   const canvas=el.querySelector('canvas')
-   const size=sheet.naturalWidth/8
-   if(canvas.width!==size)canvas.width=canvas.height=size
-   const ctx=canvas.getContext('2d')
-   ctx.globalCompositeOperation='copy'
-   ctx.drawImage(sheet,frame%8*size,Math.floor(frame/8)*size,size,size,0,0,size,size)
-   canvas.hidden=false
-   el.querySelector('img').hidden=true
-   el.lastFrame=frame
-  }
- },40)
-}
-const artObserver=new IntersectionObserver(entries=>{
- for(const {target,isIntersecting} of entries){
-  target.classList.toggle('offstage',!isIntersecting)
-  if(!target.dataset.motion)continue
-  if(isIntersecting)activeArt.add(target)
-  else activeArt.delete(target)
- }
- updateArt()
-})
-document.querySelectorAll('[data-motion]').forEach(el=>artObserver.observe(el))
-motionPreference.addEventListener('change',()=>{
- for(const el of document.querySelectorAll('[data-motion]')){
-  el.querySelector('canvas').hidden=true
-  el.querySelector('img').hidden=false
-  el.lastFrame=-1
- }
- updateArt()
-})
-document.addEventListener('visibilitychange',updateArt)

@@ -1,6 +1,6 @@
 # Website 4.0 review
 
-Needs review · 21 December 2026 · Local only
+Needs review · 22 December 2026 · Local only
 
 Open [the review site](http://127.0.0.1:4174/). Run these commands in A2B.3.0. Run the tests from a second terminal while the preview is running. Rebuild after source changes. The original dev and build commands still target 3.0.
 
@@ -9,6 +9,7 @@ npm.cmd run build:v4
 npm.cmd run preview:v4
 npm.cmd run test:v4
 node v4/pages.test.mjs
+node v4/show.test.mjs
 node v4/solutions.test.mjs
 node v4/services.test.mjs
 node v4/industries.test.mjs
@@ -17,7 +18,23 @@ node v4/reporting.test.mjs
 node v4/missed-calls.test.mjs
 ```
 
-The build generates 73 pages, 38 inactive exports, an error page and separate admin and campaign entries in dist-v4. The site uses the existing local [studio assets](../scrollcraft/00_INDEX.md) and the adjacent workspace’s website search plan and free-workflows register. A clean clone alone cannot rebuild this preview. Include the selected fonts, licences, scripts, styles and five renders in any checkpoint. Prepare a reviewed public export bundle before moving to independent CI.
+The build generates 75 pages, 38 inactive exports, an error page and separate admin and campaign entries in dist-v4. The site uses the existing local [studio assets](../scrollcraft/00_INDEX.md) and the adjacent workspace’s website search plan and free-workflows register. A clean clone alone cannot rebuild this preview. Include the selected fonts, licences, scripts, styles and five renders in any checkpoint. Prepare a reviewed public export bundle before moving to independent CI.
+
+## Case studies and films
+
+[cases.mjs](cases.mjs) holds the three case studies. Run `node v4/render-films.mjs` to remake their silent 30-second films in [case-films](case-films/). To use a recording instead, replace the MP4 and its WebP poster, then remove `muted` and the "No sound needed" caption.
+
+Before launch, confirm:
+
+- Melvin is happy with his name, video and quote on this site.
+- The creative agency (unnamed) and Siddhant Gupta are happy with their case studies.
+- `info@a2baitech.com` works, or change `email` in [footer.mjs](footer.mjs).
+
+## 3D objects
+
+Run `node v4/render-objects.mjs phone house` to remake named objects, or leave the names out for all 18 (about a minute, needs ffmpeg). Each has a still picture and a transparent video. The video loads only for visitors using a mouse who haven’t asked for reduced motion. Safari shows the still picture.
+
+The build joins each page’s styles into one file in `dist-v4/css/`. A new tool logo in `home.html` also needs a small copy in `v4/images/`.
 
 ## Project films
 
@@ -29,13 +46,13 @@ Run `node v4/films/render.mjs` with Chrome and FFmpeg installed to regenerate bo
 
 The [homepage](http://127.0.0.1:4174/) starts on Bookings. Orders appears after 10 seconds, Reports after 20 and Bookings again after 30. The headline stays in place. Each example shows a customer request and the work ready for staff review. The reporting case further down the page describes an actual implementation.
 
-Use the pause button beside Reports to stop the rotation. Focusing or choosing a tab also pauses it. Use the left and right arrow keys to change examples, then press Play to resume. The timer stops when the example leaves the screen or the browser tab is hidden. Reduced motion starts paused. With scripts disabled the booking example remains visible.
+Focusing or choosing a tab stops the rotation until the page reloads. Use the left and right arrow keys to change examples. The timer stops when the example leaves the screen or the browser tab is hidden. Reduced motion starts paused. With scripts disabled the booking example remains visible.
 
-Run `node v4/render-story.mjs` from the website root to rebuild the five posters and WebP frame sheets. The [renderer](render-story.mjs) needs Chrome and the local Three.js and precision studio scripts under `scrollcraft/builds/studio/`. The site itself plays the baked frames without WebGL.
+Run `node v4/render-story.mjs` from the website root to rebuild the five posters and WebP frame sheets. The [renderer](render-story.mjs) needs Chrome and the local Three.js and precision studio scripts under `scrollcraft/builds/studio/`. The homepage stopped showing these models on 22 December. The build still copies them.
 
-Follow the main button to the assessment. Hover over the tool logos or use Tab to pause them. Open the three examples below the logos and check that each leads to the matching solution or service.
+Follow the main button to the assessment. Hover over the tool logos or use Tab to pause them. Under the logos, check the "From your to-do list to done" section: four messages at A, four deliverables at B. Each deliverable opens its solution page and the button opens the reporting case study. It should fit one screen on desktop and phone.
 
-On desktop, scroll through the [reporting case](http://127.0.0.1:4174/#examples) in both directions. The two sources become a draft and arrive in the analyst’s inbox. On phones and with reduced motion, the case is readable in one view. Check that reduced motion also stops the logos and shows still images for the 3D objects. The film studies stay outside the website build.
+On desktop, scroll through the [reporting case](http://127.0.0.1:4174/#examples) in both directions. The two sources become a draft and arrive in the analyst’s inbox. On phones and with reduced motion, the case is readable in one view. Check that reduced motion also stops the logos. The film studies stay outside the website build.
 
 On [Industries](http://127.0.0.1:4174/industries/), use the four questions to open industry pages. The examples below explain what happens when a second call, booking or missing figure changes the outcome. Check that each assessment link carries the right industry.
 

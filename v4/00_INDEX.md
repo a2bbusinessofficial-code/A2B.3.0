@@ -10,7 +10,7 @@
 - [films/render.mjs](films/render.mjs) | Local Chrome and FFmpeg renderer
 - [footer.mjs](footer.mjs) | Company profiles, email, page groups and legal links
 - [industries.mjs](industries.mjs) | Four workday examples, exceptions and pilot checks
-- [industries.test.mjs](industries.test.mjs) | Divider checks, homepage illustrations, task links and industry examples
+- [industries.test.mjs](industries.test.mjs) | Divider checks, task links and industry examples
 - [render-instruments.mjs](render-instruments.mjs) | Offline renderer for the five original studio models
 - [render-story.mjs](render-story.mjs) | Offline Three.js renderer for the five customer request models
 - [b-inbox.png](b-inbox.png) | Stacked envelopes, still image
@@ -34,10 +34,27 @@
 - [run.webp](run.webp) | Full-size frames for run
 - [run-small.webp](run-small.webp) | Compact frames for run
 - [services.mjs](services.mjs) | Six service choices, retry exercise, delivery stages and reporting case
-- [studio.mjs](studio.mjs) | Customer story assets, service illustrations and examples for internal pages
-- [reading.css](reading.css) | Responsive homepage examples, desktop and phone arrows, reporting case and industry links
+- [gifts.mjs](gifts.mjs) | Page opening objects, industry grid and homepage hover panels
+- [articles.mjs](articles.mjs) | Long articles, one per search phrase, with sources, tables and questions
+- [when.mjs](when.mjs) | When to use or skip each free workflow, texting rules and outside sources
+- [enquiry.mjs](enquiry.mjs) | Forms, reply promise, FAQ, breadcrumbs, thank-you steps and phone button
+- [enquiry.js](enquiry.js) | Sends the forms: database first, then an email alert without the message
+- [consent.js](consent.js) | Asks before loading Google Analytics
+- [render-share.mjs](render-share.mjs) | Makes the link preview pictures in `share/`; run after changing a page heading
+- [enquiry.test.mjs](enquiry.test.mjs) | Tests for all of the above, with faked requests
+- [journey.mjs](journey.mjs) | How it works, property managers and wedding venues; project timings live here
+- [cases.mjs](cases.mjs) | Three case studies, film and testimonial markup
+- [show.css](show.css) | Page openings, films, case studies, free library and homepage hover panels
+- [spacing.css](spacing.css) | Section gaps, page width and opening height for every page. Loaded last
+- [show.test.mjs](show.test.mjs) | Films, page openings at five widths, one-screen homepage sections and old case study links
+- [render-objects.mjs](render-objects.mjs) | Renders the 21 large 3D objects and their movement
+- [objects/](objects/) | Still picture and transparent video of each 3D object
+- [images/](images/) | Small copies of the logos and tool marks used on pages
+- [render-films.mjs](render-films.mjs) | Makes the three silent 30-second films
+- [case-films/](case-films/) | Three case study films, Melvin’s video and their posters
+- [reading.css](reading.css) | Responsive homepage examples, to-do to done section, reporting case and industry links
 - [studio.css](studio.css) | Hero alignment, spacing, navigation, service layouts and motion
-- [services.test.mjs](services.test.mjs) | Timed examples, touch and keyboard controls, motion, service choices and retry checks
+- [services.test.mjs](services.test.mjs) | Timed examples, four deliverable links and one-screen fit, touch and keyboard controls, motion, service choices and retry checks
 - [solutions.mjs](solutions.mjs) | Task comparisons and shared industry navigation
 - [solutions.css](solutions.css) | Solutions layout, navigation and reduced-motion-aware animations
 - [solutions.test.mjs](solutions.test.mjs) | Keyboard, hover, touch, exception and static fallback tests
@@ -65,8 +82,8 @@
 - [claude.test.mjs](claude.test.mjs) | Chrome interaction and layout checks
 - [content.mjs](content.mjs) | Solutions, services, industries and guides
 - [workflows.mjs](workflows.mjs) | Reel copy, source mapping and export checks
-- [home.html](home.html) | Bookings, orders and reports, tool logos, examples, industries, reporting case and downloads
-- [home.js](home.js) | Ten-second example rotation and pause controls, scrolling report, looping logo strip and animated models
+- [home.html](home.html) | Bookings, orders and reports, tool logos, to-do to done, industries, reporting case and downloads
+- [home.js](home.js) | Ten-second example rotation that stops on tab choice, scrolling report, looping logo strip and model animation code that no page uses now
 - [site.css](site.css) | Shared layout, colours and motion fallbacks
 - [site.js](site.js) | Menu, current section, search and contact context
 - [assessment.js](assessment.js) | Browser recommendations and local report

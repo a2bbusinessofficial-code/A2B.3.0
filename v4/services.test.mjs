@@ -5,7 +5,7 @@ import {services} from './content.mjs'
 const browser=await chromium.launch({channel:'chrome'})
 const errors=[]
 try{
- for(const [width,height] of [[320,720],[390,844],[768,1024],[1024,768],[1366,768],[1504,846],[1880,1058]]){
+ for(const [width,height] of [[320,720],[360,740],[390,844],[768,1024],[1024,768],[1280,800],[1366,768],[1440,900],[1504,846],[1880,1058]]){
   const phone=width<=800
   const page=await browser.newPage({baseURL:'http://127.0.0.1:4174',viewport:{width,height},hasTouch:phone})
   page.setDefaultTimeout(8500)
@@ -23,12 +23,21 @@ try{
    if(width>=1024)assert.ok(layout.edge+Math.min(60,width*.04)<=height+1,String(width)+' '+path+' '+JSON.stringify(layout))
    if(path==='/'){
     const choices=page.locator('.choice [aria-pressed]')
-    const toggle=page.locator('.rotation')
     assert.deepEqual(await choices.allTextContents(),['Bookings','Orders','Reports'])
-    assert.equal(await toggle.getAttribute('aria-label'),'Pause examples')
     assert.equal(await page.locator('.demo-route').isVisible(),width>760)
-    assert.deepEqual(await page.locator('.practice h3 a').evaluateAll(links=>links.map(a=>a.pathname)),
-      ['/solutions/appointment-recovery/','/services/custom-ai/','/solutions/automated-client-reporting/'])
+    assert.deepEqual(await page.locator('#services li a').evaluateAll(links=>links.map(a=>a.pathname)),
+      ['/solutions/missed-call-recovery/','/solutions/automated-client-reporting/','/solutions/lead-reactivation/','/solutions/claude-team-setup/'])
+    assert.equal(await page.locator('#services .btn-arrow').getAttribute('href'),'/case-studies/seo-reporting/')
+    assert.ok(await page.locator('#services a').evaluateAll(links=>links.filter(a=>a.checkVisibility()).every(a=>a.getBoundingClientRect().height>=44)))
+    assert.ok(await page.locator('#services *').evaluateAll(nodes=>nodes.every(el=>{
+     const box=el.getBoundingClientRect()
+     // The A marker hangs outside its column, so only text holders are checked for inner overflow.
+     const text=[...el.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())
+     return box.right<=innerWidth+1&&box.left>=-1&&(!text||!el.clientWidth||el.scrollWidth<=el.clientWidth+1)
+    })))
+    const tall=await page.locator('#services').evaluate(el=>el.getBoundingClientRect().height)
+    // The four laptop and tablet sizes the section was designed to fit on one screen. Phones may scroll.
+    if([1024,1280,1366,1440].includes(width))assert.ok(tall<=height,width+' section '+tall)
     assert.equal(await page.locator('.demo-intro a').getAttribute('href'),'/assessment/')
     assert.equal(await page.locator('.belt').evaluate(el=>getComputedStyle(el).animationName),'tools-right')
     const top=await choices.first().evaluate(el=>el.offsetTop)
@@ -38,24 +47,14 @@ try{
      assert.equal(await point.getAttribute('aria-pressed'),'true')
      assert.equal(await page.locator('.choice [aria-pressed=true]').count(),1)
      assert.match(await page.innerText('#example blockquote'),pattern)
-     assert.equal(await toggle.getAttribute('aria-label'),'Play examples')
      assert.equal(await choices.first().evaluate(el=>el.offsetTop),top)
      assert.ok(await page.locator('#example').evaluate(el=>el.scrollWidth<=innerWidth))
     }
     await choices.last().press('ArrowRight')
     assert.equal(await choices.first().getAttribute('aria-pressed'),'true')
-    await toggle.click()
-    assert.equal(await toggle.getAttribute('aria-label'),'Pause examples')
     await page.emulateMedia({reducedMotion:'reduce'})
-    await page.locator('.rotation.paused').waitFor()
-    const art=page.locator('.practice [data-motion]').first()
-    await art.scrollIntoViewIfNeeded()
-    await art.locator('img').waitFor({state:'visible'})
-    assert.ok(await art.locator('canvas').isHidden())
+    await page.locator('#example[aria-live=polite]').waitFor()
     await page.emulateMedia({reducedMotion:'no-preference'})
-    await art.locator('canvas').waitFor({state:'visible'})
-    const first=await art.evaluate(el=>el.lastFrame)
-    await page.waitForFunction(([el,frame])=>el.lastFrame!==frame,[await art.elementHandle(),first])
    }else{
     assert.equal(await page.locator('canvas,[data-motion],.motion-toggle').count(),0)
     assert.ok(await page.locator('.lead .reading-note a').isVisible())
@@ -93,12 +92,7 @@ try{
  assert.equal(await active(),'Reports')
  await demo.clock.fastForward(10000)
  assert.equal(await active(),'Bookings')
- await demo.locator('.rotation').click()
- await demo.clock.fastForward(12000)
- assert.equal(await active(),'Bookings')
- await demo.locator('.rotation').click()
- await demo.clock.fastForward(10000)
- assert.equal(await active(),'Orders')
+ // Choosing a tab stops the rotation.
  await demo.locator('.choice [aria-pressed]').last().click()
  await demo.clock.fastForward(12000)
  assert.equal(await active(),'Reports')

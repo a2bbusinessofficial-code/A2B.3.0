@@ -25,23 +25,6 @@ if(checks){
  printButton.hidden=false
  printButton.onclick=()=>window.print()
 }
-const brief=document.querySelector('.brief form')
-if(brief){
- const draft=document.querySelector('#draft')
- brief.closest('.brief').hidden=false
- brief.oninput=()=>draft.hidden=true
- brief.onsubmit=e=>{
-  e.preventDefault()
-  const topic=document.querySelector('#context').textContent.replace('When booking, mention ','').replace(' in your meeting notes.','')
-  const body='Hello A2B,\n\nI’d like to discuss '+(topic||'a task my team handles by hand')+'.\n\n'+Array.from(brief.querySelectorAll('input'),input=>input.parentElement.textContent+'\n'+input.value.trim()).join('\n\n')
-  draft.querySelector('p').textContent=body
-  const link=draft.querySelector('a')
-  link.href='mailto:info@a2b.services?subject=Workflow%20enquiry&body='+encodeURIComponent(body)
-  draft.hidden=false
-  link.focus()
- }
-}
-
 const ledger=document.querySelector('.ledger')
 if(ledger){
  const retry=ledger.querySelector('button')

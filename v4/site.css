@@ -36,8 +36,6 @@ header.topbar{height:clamp(78px,10.5svh,100px);display:flex;align-items:center;g
 .more,.sector-link,#field-action,#questions a{display:inline-flex;align-items:center;min-height:44px;font:550 16px Inter;color:var(--green);margin-right:18px}
 .sector-link,.lead .more{color:white}
 .story-copy .more,#resources .more{color:#006b4e}
-.practice h3 a{font:inherit;letter-spacing:inherit;color:inherit}
-.practice h3 a:hover{color:#006b4e}
 .ribbons:focus .belt{animation-play-state:paused}
 #resources>.more{grid-column:1;margin-top:16px}
 .journey .end{clip-path:polygon(0 60px,46% 60px,54% 0,100% 0,100% 100%,0 100%);margin-top:-60px;padding-top:120px}

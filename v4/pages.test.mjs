@@ -68,7 +68,7 @@ try{
  assert.equal(await tab.locator('script[src*="three.min"],script[src*="precision.js"]').count(),0)
  assert.ok(await tab.locator('#examples .still-copy').isVisible())
  assert.equal(await tab.locator('#examples .sc-stage').evaluate(el=>getComputedStyle(el).position),'relative')
- assert.equal(await tab.locator('.field-links a').count(),4)
+ assert.equal(await tab.locator('.passes a').count(),3)
  await tab.evaluate(async()=>{
   for(let i=0;i<24;i++){
    window.scrollTo({top:document.body.scrollHeight*i/23,behavior:'instant'})
@@ -91,14 +91,10 @@ try{
  assert.ok(await tab.locator('#checks').isVisible())
  await tab.emulateMedia({media:'screen'})
  await tab.goto('/contact/?topic=appointment-recovery')
- for(const el of await tab.locator('.brief input').all())await el.fill('Test & review')
- await tab.click('.brief button')
- assert.match(decodeURIComponent(await tab.getAttribute('#draft a','href')),/appointment recovery.*Test & review/s)
- await tab.locator('.brief input').first().fill('Updated')
- assert.ok(await tab.locator('#draft').isHidden())
+ assert.match(await tab.innerText('#context'),/appointment recovery/)
  const plain=await browser.newPage({javaScriptEnabled:false})
  await plain.goto('http://127.0.0.1:4174'+offers[4].path)
  assert.equal(await plain.locator('.exercise article:visible').count(),4)
  assert.deepEqual(issues,[])
- console.log('Passed scenarios, keyboard, filters, checklist, print, email preview and static fallback')
+ console.log('Passed scenarios, keyboard, filters, checklist, print and static fallback')
 }finally{await browser.close()}

@@ -347,7 +347,7 @@ function renderUTM(countBySlug) {
 }
 
 function utmLinkRow(slug, link, clicks) {
-  const shortUrl  = `https://a2b.services/a2b/${slug}`;
+  const shortUrl  = `https://a2baitech.com/a2b/${slug}`;
   const destShort = link.destination.length > 38
     ? link.destination.slice(0, 38) + '…'
     : link.destination;
@@ -374,7 +374,7 @@ function utmLinkRow(slug, link, clicks) {
 }
 
 window.copyUTM = async slug => {
-  const url = `https://a2b.services/a2b/${slug}`;
+  const url = `https://a2baitech.com/a2b/${slug}`;
   try {
     await navigator.clipboard.writeText(url);
     showToast('Copied to clipboard');
@@ -395,7 +395,7 @@ window.showUTMAnalytics = async slug => {
     .order('created_at', { ascending: false });
 
   const clickList = clicks || [];
-  const shortUrl  = `https://a2b.services/a2b/${slug}`;
+  const shortUrl  = `https://a2baitech.com/a2b/${slug}`;
 
   const byDate = {};
   clickList.forEach(c => {

@@ -1,0 +1,215 @@
+{
+  "name": "10 SUMMARY plumber",
+  "active": false,
+  "nodes": [
+    {
+      "id": "setup",
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -710
+      ],
+      "parameters": {
+        "content": "## Setup | 10-SUMMARY-plumber\n1. Sync three tabs from dispatch, payments and phone records before the evening run. Give each job, payment and call its own stable ID. Use YYYY-MM-DD dates in the business timezone. Keep one current row per ID.\n- **Jobs** headers `id, date, time, job, status, paid, confirmed`. Use completion date for done jobs and visit date for scheduled jobs. Use 24-hour HH:mm, a short description and yes or no flags. Include tentative jobs as scheduled with confirmed no.\n- **Payments** headers `id, date, status, amount`. Use received and decimal USD (no currency symbols). Include receipts for older jobs too.\n- **Calls** headers `id, date, status, texted`. Use missed and yes or no.\n2. Connect Twilio and replace both phone numbers in Text owner. The story uses 6 pm. For the original reel's 9 pm, change the trigger to `0 21 * * *`.\n3. The text covers events recorded by send time. Paid and waiting count today's finished jobs. Cash in counts today's receipts. Tomorrow lists the first active visit and all unconfirmed times. A long text can span SMS segments. Check sync health separately because empty tabs count as zero.\n\nSet the workflow timezone (default America/New_York). Use plain text cells, unique IDs and local dates. Connect every Sheets node to the same spreadsheet. Keep the mapped columns. Test with dummy rows before publishing. Run one execution at a time. Check provider logs before retrying a failed write.",
+        "width": 980,
+        "height": 650,
+        "color": 5
+      }
+    },
+    {
+      "id": "Evening summary",
+      "name": "Evening summary",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 18 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "Jobs",
+      "name": "Jobs",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Jobs",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "Payments",
+      "name": "Payments",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Payments",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "Calls",
+      "name": "Calls",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Calls",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "Summarize day",
+      "name": "Summarize day",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const today=$now.toISODate(), tomorrow=$now.plus({days:1}).toISODate();\nconst unique=items=>[...new Map(items.map(i=>i.json).filter(r=>r.id).map(r=>[r.id,r])).values()];\nconst yes=x=>String(x).trim().toLowerCase()==='yes';\nconst jobs=unique($('Jobs').all());\nconst done=jobs.filter(r=>r.date===today && r.status==='done');\nconst paid=done.filter(r=>yes(r.paid)).length;\nconst cents=unique($('Payments').all()).filter(r=>r.date===today && r.status==='received').reduce((sum,r)=>{\n if(!/^\\d+(\\.\\d{1,2})?$/.test(String(r.amount))) throw new Error('Check payment '+r.id);\n return sum+Math.round(Number(r.amount)*100);\n},0);\nconst missed=unique($input.all()).filter(r=>r.date===today && r.status==='missed');\nconst next=jobs.filter(r=>r.date===tomorrow && r.status==='scheduled');\nfor(const r of next) if(!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(r.time)) throw new Error('Check time for '+r.id);\nnext.sort((a,b)=>a.time.localeCompare(b.time));\nconst pending=next.filter(r=>!yes(r.confirmed));\nconst first=next.length?next[0].time+' '+String(next[0].job||next[0].id).replace(/\\s+/g,' ').slice(0,42):'no jobs';\nreturn [{json:{message:[\n 'Done '+done.length+' | paid '+paid+' | waiting '+(done.length-paid),\n 'Money in $'+(cents/100).toFixed(2),\n 'Missed '+missed.length+' | texted back '+missed.filter(r=>yes(r.texted)).length,\n 'Tomorrow: '+first,\n pending.length?'Confirm: '+pending.map(r=>r.time+' #'+r.id).join(', '):'Unconfirmed: 0'\n].join('\\n')}}];"
+      }
+    },
+    {
+      "id": "owner",
+      "name": "Text owner",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "from": "+15550100000",
+        "to": "+15550100001",
+        "message": "={{ $json.message }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Evening summary": {
+      "main": [
+        [
+          {
+            "node": "Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jobs": {
+      "main": [
+        [
+          {
+            "node": "Payments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Payments": {
+      "main": [
+        [
+          {
+            "node": "Calls",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calls": {
+      "main": [
+        [
+          {
+            "node": "Summarize day",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize day": {
+      "main": [
+        [
+          {
+            "node": "Text owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

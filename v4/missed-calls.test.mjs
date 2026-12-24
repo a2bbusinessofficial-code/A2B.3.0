@@ -48,6 +48,7 @@ try {
   }
   await picker.last().press('ArrowRight')
   assert.equal(await active.getAttribute('id'),'call-0')
+  if(mobile)await t.locator('.checks .fold-open').tap()
   for(const box of await t.locator('.checks input').all())await box.check()
   assert.equal(await t.locator('progress').getAttribute('value'),'6')
   await t.locator('.checks input').first().uncheck()

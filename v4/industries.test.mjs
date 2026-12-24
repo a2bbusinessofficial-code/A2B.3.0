@@ -40,9 +40,10 @@ try{
    },pixels.toString('base64'))
    if(left>50||right<215)failures.push([width,path,left,right,info])
    assert.equal(await t.locator('.district').count(),0)
-   assert.equal(await t.locator('.instrument').count(),path==='/'?3:0)
-   if(path!=='/industries/'&&path!=='/')continue
-   for(const [i,sector] of industries.entries()){
+   assert.equal(await t.locator('.instrument').count(),0)
+   if(path!=='/industries/')continue
+   // Both lists follow the working day: 07:10, 09:00, 10:00, 11:30, 16:05, 21:14.
+   for(const [i,sector] of [4,3,1,2,0,5].map(n=>industries[n]).entries()){
     const a=t.locator('.field-links a').nth(i)
     assert.ok(await a.isVisible())
     assert.equal(await a.getAttribute('href'),sector.path)

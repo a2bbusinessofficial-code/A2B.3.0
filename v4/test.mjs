@@ -1,3 +1,4 @@
+import {email} from './footer.mjs'
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {readFileSync,existsSync} from 'node:fs'
@@ -11,15 +12,17 @@ for(const path of paths){
  assert.equal(res.status,200,path)
  const html=await res.text()
  assert.doesNotMatch(html, /class="[^"]*\b(?:eyebrow|home-svc-label|small-label)\b/,path)
- assert.doesNotMatch(html,/street-van|<video|class="call-flow"/,path)
+ assert.doesNotMatch(html,/street-van|class="call-flow"/,path)
+ if(path!=='/'&&!/^\/case-studies\/./.test(path))assert.doesNotMatch(html,/<video/,path)
+ assert.doesNotMatch(html,/<video[^>]*autoplay/,path)
  if(path!=='/')assert.doesNotMatch(html,/data-motion=|<canvas/,path)
  assert.equal(html.match(/<h1\b/g)?.length,1,path)
  const footer=html.match(/<footer\b[^>]*>([\s\S]*?)<\/footer>/)?.[1]
- assert.ok(footer?.includes('href="mailto:info@a2b.services"'),path)
+ assert.ok(footer?.includes('href="mailto:'+email+'"'),path)
  for(const [name,url] of socials){
   assert.ok(footer.includes(`href="${url}"`)&&footer.includes(`aria-label="A2B on ${name} (`),path+' '+name)
  }
- assert.ok(html.includes('rel="canonical" href="https://a2b.services'+path+'"'),path)
+ assert.ok(html.includes('rel="canonical" href="https://a2baitech.com'+path+'"'),path)
  for(const [set,re] of [[titles,/<title>(.*?)<\/title>/],[descriptions,/name="description" content="([^"]+)"/]]){
   const value=html.match(re)[1]
   if(set.has(value))issues.push('duplicate '+value)
@@ -53,7 +56,13 @@ try{
  const at=async w=>{
   await t.setViewportSize({width:w,height:w<500?780:920})
   await t.evaluate(()=>document.fonts.ready)
-  assert.equal(await t.locator('.foot-grid>nav a:visible').count(),16,t.url()+' footer at '+w)
+  const groups=t.locator('.foot-grid .fold-title')
+  // The page rearranges on the frame after a resize.
+  await t.waitForFunction(n=>document.querySelectorAll('.foot-grid .fold-title').length===n,w<=760?4:0,{timeout:5000})
+  // Groups start folded at the first phone width and stay as the visitor left them at the next.
+  if(w===320)assert.equal(await t.locator('.foot-grid>nav a:visible').count(),0,t.url()+' folded footer at '+w)
+  for(const g of await groups.all())if(await g.getAttribute('aria-expanded')==='false')await g.click()
+  assert.equal(await t.locator('.foot-grid>nav a:visible').count(),19,t.url()+' footer at '+w)
   assert.ok(await t.locator('.profiles a').evaluateAll(links=>links.length===5&&links.every(a=>
    a.offsetWidth>=44&&a.offsetHeight>=44&&a.target==='_blank'&&a.relList.contains('noopener')
   )),t.url()+' social links at '+w)
@@ -82,6 +91,7 @@ try{
  assert.ok(await t.locator('.still-copy').isVisible())
  assert.equal(await t.locator('.theme').count(),0)
  const theme=await t.getAttribute('html','data-theme')
+ await go('/industries/')
  await click('.field-links a[href="/industries/clinics/"]')
  await click('.lead a[href="/assessment/?industry=clinics"]')
  await t.waitForURL('**/assessment/**')
@@ -135,6 +145,12 @@ try{
  const belt=t.locator('.belt')
  assert.equal(await belt.locator('ul').count(),2)
  const position=()=>belt.evaluate(el=>getComputedStyle(el).transform)
+ // Off screen the strip rests; in view it moves.
+ await t.evaluate(()=>scrollTo({top:document.body.scrollHeight,behavior:'instant'}))
+ await t.locator('.belt.away').waitFor({state:'attached'})
+ assert.equal(await belt.evaluate(el=>getComputedStyle(el).animationPlayState),'paused')
+ await t.locator('.ribbons').scrollIntoViewIfNeeded()
+ await t.locator('.belt:not(.away)').waitFor()
  const start=await position()
  await t.waitForTimeout(250)
  assert.notEqual(await position(),start)
@@ -158,7 +174,7 @@ try{
  assert.ok(await blocked.locator('.choice').isHidden())
  assert.match(await blocked.innerText('#example'),/Shall I book you in/)
  assert.ok(await blocked.locator('.still-copy').isVisible())
- assert.equal(await blocked.locator('a[download]').count(),3)
+ assert.equal(await blocked.locator('.passes a[href^="/workflows/"]').count(),3)
  const noStorage=await b.newPage()
  await noStorage.addInitScript(()=>{for(const key of ['localStorage','sessionStorage'])Object.defineProperty(window,key,{get(){throw Error('storage unavailable')}})})
  await noStorage.goto(base+'/assessment/')

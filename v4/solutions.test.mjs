@@ -19,13 +19,13 @@ try{
   if(compact){
    await tab.click('.open-nav')
    await tab.locator('#drawer summary').press('Enter')
-   assert.equal(await tab.locator('#drawer details a:visible').count(),4)
+   assert.equal(await tab.locator('#drawer details a:visible').count(),7)
    await tab.keyboard.press('Escape')
   }else{
    for(const path of ['/','/solutions/']){
     await tab.goto(path)
     await tab.hover('.explore>a')
-    assert.equal(await tab.locator('#shortcuts a:visible').count(),10)
+    assert.equal(await tab.locator('#shortcuts a:visible').count(),5)
     await tab.hover('#shortcuts a:last-child >> nth=0')
     assert.ok(await tab.evaluate(()=>{
      const box=document.querySelector('#shortcuts').getBoundingClientRect()
@@ -57,9 +57,9 @@ try{
    await tab.click('#drawer details a:nth-of-type(2)')
   }else{
    await tab.hover('.explore>a')
-   await tab.click('#shortcuts a[href="/industries/clinics/"]')
+   await tab.click('#shortcuts a:nth-of-type(2)')
   }
-  assert.equal(new URL(tab.url()).pathname,industries[1].path)
+  assert.equal(new URL(tab.url()).pathname,(compact?industries:offers)[1].path)
   await tab.close()
   console.log(width,'passed')
  }

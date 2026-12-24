@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>A2B • Compare three hero concepts</title>
+<style>
+@font-face{font-family:Inter;src:url(../home/inter-latin-wght-normal.woff2);font-weight:100 900}
+*{box-sizing:border-box}
+body{margin:0;background:#101412;color:#fafafa;font:15px/1.5 Inter,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;padding:16px 4%;background:#080909;border-bottom:1px solid #324039;gap:15px;flex-wrap:wrap}
+header img{width:132px;display:block}
+nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+a,button,select{color:inherit;cursor:pointer;background:transparent;text-decoration:none;font:inherit;padding:11px 15px;min-height:44px;border:none;border-radius:5px}
+select{background:#222c27;color:#fff}
+button:hover,a:hover{color:#00df81}button[aria-pressed=true]{color:#00df81;background:#153227}
+main{max-width:1540px;margin:auto;padding:20px 4% 34px}
+article{max-width:1250px;margin:auto}
+article header{background:none;padding:14px 0 18px;border:none}
+h1{font-size:clamp(22px,2vw,32px);letter-spacing:-.05em;font-weight:500;margin:0}
+p{margin:4px 0 0;color:#bfc9c3}
+.open{color:#00df81;border:1px solid #37634c}
+.preview{display:block;padding:0}
+.preview img{width:100%;height:auto;display:block;border:1px solid #37433d;margin:auto}
+.all{display:grid;grid-template-columns:repeat(3,1fr);gap:2vw}
+.all article{margin:0}
+.phone img{max-width:390px}
+.tablet img{max-width:768px}
+@media(max-width:1000px){.all{grid-template-columns:1fr}.all article{margin-bottom:36px}header img{display:none}button,select{padding:9px;font-size:14px}nav{gap:2px}main{padding-top:5px}}
+</style></head><body>
+<header><img src="../../../public/assets/logos/primarylogo-white.png" alt="A2B AI Technologies">
+<nav aria-label="Hero concept"><button>A · Equation</button><button>B · Journey</button><button>C · Transformation</button><button>All three</button></nav>
+<select aria-label="Preview size"><option value="1440">Desktop</option><option value="390">Phone</option><option value="768">Tablet · reduced motion</option><option value="320">Small phone</option></select></header>
+<main aria-live="polite"></main>
+<script>
+const entries=[
+ ['equation','A · The A2B equation','What does the business get back?'],
+ ['journey','B · From A to B','How does A2B find, build and support a system?'],
+ ['transformation','C · Business transformation','What changes when separate tasks work together?']
+]
+const board=document.querySelector('main'),buttons=[...document.querySelectorAll('button')],screenSize=document.querySelector('select')
+function draw(){
+ const index=Number(location.hash.slice(1)||0)
+ buttons.forEach((button,i)=>button.setAttribute('aria-pressed',index===i))
+ board.replaceChildren()
+ board.className=(index===3?'all ':'')+({390:'phone',320:'phone',768:'tablet'}[screenSize.value]||'')
+ entries.forEach(([file,title,subtitle],i)=>{
+  if(index!==i&&index!==3)return
+  const card=document.createElement('article')
+  card.innerHTML='<header><div><h1>'+title+'</h1><p>'+subtitle+'</p></div><a class="open" href="'+file+'.html">Open interactive hero ↗</a></header><a class="preview" href="'+file+'.html"><img alt="'+title+'" src="'+file+screenSize.value+'.png"></a>'
+  board.append(card)
+ })
+}
+buttons.forEach((b,i)=>b.onclick=()=>location.hash=i)
+screenSize.onchange=draw
+window.onhashchange=draw
+draw()
+</script></body></html>

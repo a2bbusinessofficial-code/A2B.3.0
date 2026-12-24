@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>A2B 4.0 • Compare homepage studies</title>
+<style>
+@font-face{font-family:Inter;src:url(inter-latin-wght-normal.woff2)}
+body{margin:4vw;font:16px/1.55 Inter,sans-serif;color:#111827;background:#f2f5f3}
+h1,h2{font-weight:480;letter-spacing:-.05em;line-height:1.1}h1{font-size:clamp(32px,4vw,68px);margin:15px 0}
+main,header,nav{display:flex;gap:2vw;flex-wrap:wrap}header{align-items:center;justify-content:space-between}
+label{display:grid;font-size:14px;gap:5px}select{font:inherit;padding:10px;border:1px solid #bbc9c2;border-radius:6px}
+article{flex:1 1 350px;min-width:0}h2{font-size:clamp(24px,2.1vw,38px);margin:30px 0 10px}
+img{width:100%;display:block;margin:20px auto;box-shadow:0 6px 28px #003d2c12}
+a{color:#006b4e;text-underline-offset:4px}p{max-width:48ch}small{color:#006b4e}
+</style>
+<header><div><small>A2B AI Technologies &nbsp; / &nbsp; Website 4.0 &nbsp; / &nbsp; Design review</small><h1>Two ways to open the conversation</h1></div>
+<nav><label>Screen<select id="size"><option value="1440">Desktop</option><option value="390">Phone</option><option value="768">Tablet · reduced motion</option></select></label>
+<label>View<select id="state"><option value="">Opening</option><option value="mid">Mid-scroll</option><option value="end">After interaction</option><option value="dark">Dark · after interaction</option></select></label></nav></header>
+<main>
+<article><h2>A &nbsp; The working margin</h2><a href="index.html#margin">Try the callback timeline ↗</a><a href="margin1440.png"><img src="margin1440.png" alt="A sample call note links an open quote to dispatch."></a>Would an owner recognise this problem at a glance?</article>
+<article><h2>B &nbsp; The same Monday, twice</h2><a href="index.html#monday">Switch the reporting run ↗</a><a href="monday1440.png"><img src="monday1440.png" alt="A sample Monday ledger compares two reporting routines."></a>Does switching the run make A2B’s work clearer?</article>
+</main>
+<p>These studies use sample data. The assessment and calendar stop at a preview.</p>
+<script>
+function update(){
+ const width=document.querySelector('#size').value
+ document.querySelectorAll('img').forEach((img,i)=>{
+ img.style.maxWidth=width+'px'
+ img.parentNode.href=img.src=(i?'monday':'margin')+width+document.querySelector('#state').value+'.png'
+ })
+}
+document.onchange=update;update()
+</script></html>

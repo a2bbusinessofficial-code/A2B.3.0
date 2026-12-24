@@ -8,7 +8,7 @@
   ['What would help most?','More reliable follow-up','Less manual work','A fuller schedule','Better reporting']
  ]
  const key='a2b-v4-answers'
- const sector=['home-services','clinics','real-estate','marketing-agencies'].indexOf(new URLSearchParams(location.search).get('industry'))
+ const sector=['home-services','clinics','real-estate','marketing-agencies','property-managers'].indexOf(new URLSearchParams(location.search).get('industry'))
  const taskChoice=offers.findIndex(o=>o.path==='/solutions/'+new URLSearchParams(location.search).get('task')+'/')
  let answers=[],step=0
  try{

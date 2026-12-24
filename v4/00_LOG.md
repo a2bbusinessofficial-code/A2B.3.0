@@ -1,5 +1,51 @@
 # Website 4.0 log
 
+- 2026-12-24 | Phone homepage below the demo: more space, a light to-do list, separate workflow cards, and Melvin's heading above his video ([spacing.css](spacing.css)). The one-screen height check now covers laptops and tablets only. All ten tests pass. Published as `1ee6376`. [Plan](../../Company%20Knowledge/03_plans/website/2026-12-24-mobile-spacing-plan.md).
+- 2026-12-23 | Second long article, `/guides/missed-call-text-back-automation/` ([articles.mjs](articles.mjs)), with a share picture. Article tables now show their headings on phones ([pages.css](pages.css)). All ten tests pass. Published 24 December as `b822bc6`.
+- 2026-12-23 | First long article, `/guides/automate-client-reporting/` ([articles.mjs](articles.mjs)), with its share picture and a link from the reporting-periods guide. All ten tests pass. Published as `bfae0cc`.
+- 2026-12-23 | Cookies page says Cloudflare counts page views on every visit, without cookies. Published as `e232034`.
+- 2026-12-23 | Founder LinkedIn links, correct founding dates (5 Nov 2025, registered 27 Feb 2026), outside sources in guides and workflow pages, a US and UK answer in the FAQ, and when-to-use answers on all 38 workflows ([when.mjs](when.mjs)). All ten tests pass. Published as `32ede7f`.
+- 2026-12-23 | Phones: the headline now fills the first screen, stacked in short centred lines, and the examples start on scroll ([reading.css](reading.css)). Script links carry a version, after a cached old `home.js` hid the example tabs ([build.mjs](build.mjs)). Published to `main` (b53657e).
+- 2026-12-23 | Added search titles for pages with vague headings, four fuller descriptions ([enquiry.mjs](enquiry.mjs)) and a generated `llms.txt` ([build.mjs](build.mjs)). Page text is unchanged. All ten tests pass. Published as `b284b88` on top of `fd80346`, with no other local changes.
+
+- 2026-12-23 | Phone homepage hero: more room, three equal tabs, and the message, AI step and reply aligned on one A to B rail; arrow and calendar kept ([reading.css](reading.css)). Published to `main` the same day (55de2e6).
+- 2026-12-23 | Published the pause button removal and lower desktop hero alone (`main` fd80346), leaving the unfinished title and `llms.txt` work local.
+- 2026-12-23 | Removed the pause button from the [homepage](home.html) examples and moved the hero down to sit centred above the fold, via padding in [reading.css](reading.css).
+- 2026-12-23 | Published to a2baitech.com. `main` serves a finished copy in `live/` (see `LIVE-SITE.md` there). To publish again: `node v4/build.mjs --live`, copy `dist-live` over `live/`, push `main`. Contact email is set once in [footer.mjs](footer.mjs).
+
+- 2026-12-23 | Form keys are in `.env` and the `--live` build works. All three forms pass with sending blocked. Old blog and labs pages without a match now forward to Guides and Case studies (302, [build.mjs](build.mjs)).
+
+- 2026-12-23 | Switched the public address and email to a2baitech.com ([build.mjs](build.mjs), [footer.mjs](footer.mjs)). All ten tests pass. Built copy is on the `preview/website-4` branch for the Cloudflare preview.
+
+- 2026-12-23 | Site-wide spacing pass after Rahul called pages overcrowded: wider section gaps, one shared two-column grid, and the sample form beside its steps ([spacing.css](spacing.css)). Not too tight, not too empty.
+
+- 2026-12-23 | Rahul found the menu overcrowded: How it works now lives in the footer only ([build.mjs](build.mjs)). Its page has shorter steps and wider spacing ([spacing.css](spacing.css)).
+
+- 2026-12-23 | Added forms, thank-you page, breadcrumbs, phone button, consented Google Analytics, share pictures, business and FAQ schema, privacy text and a `--live` build ([enquiry.mjs](enquiry.mjs)). Form keys are not on this computer; tests fake every request.
+- 2026-12-23 | Phone pass on all 78 pages: footer groups, industry stories, the Claude exercise and the missed-call checklist fold behind a tap ([site.js](site.js)); the library starts with eight cards; tiny labels enlarged ([spacing.css](spacing.css)).
+
+- 2026-12-23 | Replaced "What clients can expect" on [About](people.mjs) with three honest answers and Melvin’s quote. Rahul wants it genuine and humble, with no hype.
+
+- 2026-12-23 | Replaced the three event cards on [About](people.mjs) with a seven-photo wall. Rahul confirmed the Anoop P Ambika photo. Founder cards now show only name and title.
+
+- 2026-12-23 | Rewrote [About](people.mjs) after Rahul rejected the wording: full titles, new photos, iLEAD and Infosys results from the content drafts.
+
+- 2026-12-23 | Added [How it works and the two outreach pages](journey.mjs), rebuilt [About](people.mjs) and rendered three more [objects](render-objects.mjs). All nine tests pass.
+
+- 2026-12-22 | Added [one spacing rule](spacing.css) for every page and one page width. Cut the Solutions dropdown to [five plain links](solutions.mjs); the industries keep their own menu item.
+
+- 2026-12-22 | Rebuilt the Solutions dropdown as one smaller card with industry tiles ([markup](solutions.mjs), [styles](solutions.css)). Remaining lag is the browser’s first-scroll graphics warm-up; no single effect stands out.
+
+- 2026-12-22 | Moved the hover panels above the report story. Made the site lighter: objects play as [transparent video](render-objects.mjs), logos use [small copies](images/), and the [build](build.mjs) joins styles into one file.
+
+- 2026-12-22 | On Rahul’s feedback, replaced the text cards in [page openings](gifts.mjs) with [18 moving 3D objects](render-objects.mjs). Swapped the homepage team section for four hover panels and moved Melvin’s testimonial to the end.
+
+- 2026-12-22 | Rebuilt the rest of the site from Rahul’s feedback: [page openings](gifts.mjs), [three case studies with films](cases.mjs), free library, homepage trust and team sections, plainer wording and one left edge ([styles](show.css), [checks](show.test.mjs)). Removed studio.mjs, which nothing used any more.
+
+- 2026-12-22 | Replaced the three delivery rows on the [homepage](home.html) with the one-screen "From your to-do list to done" section ([styles](reading.css), [checks](services.test.mjs)).
+
+- 2026-12-22 | Replaced the [homepage](home.html) section after the hero with three rows showing what A2B delivers, built in [HTML and CSS](reading.css). Updated [service](services.test.mjs) and [industry](industries.test.mjs) checks.
+
 - 2026-12-21 | Added the approved [A to B homepage](home.html) with ten-second rotation, pause and manual controls. Updated [review steps](REVIEW.md) and [browser tests](services.test.mjs).
 
 - 2026-12-21 | Saved the previous build at `850fd85`. Revised the [homepage](home.html) to follow one sale through operations and finance, keeping the five models and animations.

@@ -2,7 +2,7 @@
 <div id="home">{{header}}
 <section class="wrap hero" aria-labelledby="question">
   <div class="demo-intro">
-   <h1 id="question">Where does AI actually<br><em>pay off</em> in your business?</h1>
+   <h1 id="question">Where does<br class="stack"> AI actually<br><em>pay off</em><br class="stack"> in your<br class="stack"> business?</h1>
    <p><span>We build AI systems that help your team reply before the customer has to ask again.</span></p>
    <a class="btn-arrow" href="/assessment/"><span class="btn-label">What can I automate?</span><span class="btn-icon" aria-hidden="true">→</span></a>
   </div>
@@ -10,12 +10,6 @@
    <button aria-pressed="true" aria-controls="example">Bookings</button>
    <button aria-pressed="false" aria-controls="example">Orders</button>
    <button aria-pressed="false" aria-controls="example">Reports</button>
-   <button class="rotation" type="button" aria-label="Pause examples" aria-controls="example">
-    <svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true">
-     <path class="pause-icon" d="M5 4h3v12H5zM12 4h3v12h-3z"/>
-     <path class="play-icon" d="M5 3 16 10 5 17Z"/>
-    </svg>
-   </button>
   </div>
   <figure class="demo-flow" aria-label="Example workflow" id="example" aria-live="off" aria-atomic="true">
    <div class="message">
@@ -52,15 +46,35 @@
 <div class="wrap connect-line">Connect the tools your business <em>already uses.</em></div>
 <section class="tool-showcase" aria-label="Tools we work with"><div class="ribbons" tabindex="0" role="group" aria-label="Integration examples. Focus to pause."><div class="belt"><ul><li><img src="/assets/tools/Anthropic.png" alt="Claude"></li><li><img src="/assets/tools/Slack.png" alt="Slack"></li><li><img src="/assets/tools/Openai.png" alt="OpenAI"></li><li><img src="/assets/tools/Google%20Cloud.png" alt="Google Cloud"></li><li><img src="/assets/tools/HubSpot.png" alt="HubSpot"></li><li><img src="/assets/tools/n8n.png" alt="n8n"></li><li><img src="/assets/tools/Airtable.png" alt="Airtable"></li><li><img src="/assets/tools/Supabase.png" alt="Supabase"></li><li><img src="/assets/tools/gemini.png" alt="Gemini"></li><li><img src="/assets/tools/PostgreSQL.png" alt="PostgreSQL"></li><li><img src="/assets/tools/zapier.png" alt="Zapier"></li><li><img src="/assets/tools/Microsoft%20Azure.png" alt="Azure"></li><li><img src="/assets/tools/notion.png" alt="Notion"></li><li><img src="/assets/tools/Monday.com.png" alt="monday.com"></li></ul></div></div></section>
 <section class="wrap chapter" id="services">
- <h2>What changes for <em>your team?</em></h2>
- <div class="practice">
- <article>{{approval}}<h3><a href="/solutions/appointment-recovery/">A slot opens up ↗</a></h3><p>Someone cancels and two people on your waitlist want the same slot. Reception sees who replied first and confirms one booking.</p></article>
- <article>{{records}}<h3><a href="/services/custom-ai/">An order looks wrong ↗</a></h3><p>The email says 12 boxes. The attachment says 20. Your team sees both quantities side by side and checks with the buyer before shipping.</p></article>
- <article>{{draft}}<h3><a href="/solutions/automated-client-reporting/">A report is due ↗</a></h3><p>Your analyst opens a draft with search clicks and site visits already lined up for the same week. They can start by explaining what changed.</p></article>
+ <h2>From your to-do list <br class="todo-br"><em>to done.</em></h2>
+ <p class="todo-lede">We build AI systems for the jobs your team repeats every week.</p>
+ <div class="todo-scene">
+  <div class="todo-asks">
+   <div class="todo-ask"><small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1.5 1.5 0 0 1-1.5 1.5A16 16 0 0 1 3.5 5.5 1.5 1.5 0 0 1 5 4Z"/></svg>Missed call</small><p>Who called at 9:12?</p></div>
+   <div class="todo-ask"><small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 10h16M10 4v16"/></svg>Spreadsheet</small><p>Copy last week’s numbers again</p></div>
+   <div class="todo-ask"><small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h5"/></svg>Quote</small><p>Did anyone chase quote 48?</p></div>
+   <div class="todo-ask"><small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 1-8 8 10 10 0 0 1-4-1l-5 2 1.8-5A8.5 8.5 0 1 1 20 11Z"/></svg>Team chat</small><p>What’s our return policy?</p></div>
+   <i class="todo-mark todo-from" aria-hidden="true">A</i>
+  </div>
+  <i class="todo-route" aria-hidden="true"></i>
+  <div class="todo-got">
+   <i class="todo-mark todo-to" aria-hidden="true">B</i>
+   <ul>
+    <li><a href="/solutions/missed-call-recovery/"><i class="todo-tick" aria-hidden="true"></i><span><strong>Missed call recovery</strong><span>Missed calls turn into a callback list</span></span><b aria-hidden="true">↗</b></a></li>
+    <li><a href="/solutions/automated-client-reporting/"><i class="todo-tick" aria-hidden="true"></i><span><strong>Automated reports</strong><span>A draft, ready for you to check</span></span><b aria-hidden="true">↗</b></a></li>
+    <li><a href="/solutions/lead-reactivation/"><i class="todo-tick" aria-hidden="true"></i><span><strong>Quote follow-up</strong><span>Written and waiting for your OK</span></span><b aria-hidden="true">↗</b></a></li>
+    <li><a href="/solutions/claude-team-setup/"><i class="todo-tick" aria-hidden="true"></i><span><strong>Claude for your team</strong><span>Answers from your own documents</span></span><b aria-hidden="true">↗</b></a></li>
+   </ul>
+  </div>
+ </div>
+ <div class="todo-result">
+  <p><strong>One client’s report took 2 to 3 days to prepare.</strong> Now a draft arrives in under 30 seconds.</p>
+  <a class="btn-arrow" href="/case-studies/seo-reporting/"><span class="btn-label">See the case study</span><span class="btn-icon" aria-hidden="true">→</span></a>
  </div>
 </section>
-<section class="chapter contrast" id="industries"><div class="wrap feature-pair">
- <h2>Where does work <em>get stuck?</em></h2>{{sectors}}
+<section class="chapter contrast" id="trades"><div class="wrap">
+ <div class="trades-head"><h2>Find a day <em>like yours</em></h2><p>Made-up moments from four kinds of business.</p></div>
+ {{trades}}
 </div></section>
 </div>
 <div id="work" class="light">
@@ -69,11 +83,11 @@
 <div class="story-copy">
 
 <div class="chapters">
-<div><h2>One report.<br><em>Two to three working days.</em></h2><p>That’s how long one analyst spent preparing a report by hand. They gathered search and traffic figures from two different tools.</p></div>
-<div><h2>One draft in<br><em>under 30 seconds.</em></h2><p>We connected the two tools. Once the analyst started the workflow, a draft landed in their inbox in under 30 seconds.</p></div>
-<div><h2>The analyst<br><em>takes it from here.</em></h2><p>The analyst still checks the numbers and explains what changed for the client.</p></div>
+<div><h2>One monthly report.<br><em>Two to three days.</em></h2><p>Melvin copied numbers from two Google tools, built the charts and wrote it all up. Then he did it again the next month.</p></div>
+<div><h2>Now the draft takes<br><em>under 30 seconds.</em></h2><p>Our system gathers the numbers, writes a first draft and sends it to his inbox. No copying. No charts to build.</p></div>
+<div><h2>Melvin still has<br><em>the last word.</em></h2><p>He checks the figures and tells his client what they mean. That part needs a person.</p></div>
 </div>
-<div class="still-copy"><h2>One report.<br><em>Two to three working days.</em></h2><p>That’s how long one analyst spent preparing a weekly report by hand. We connected their two reporting tools. A draft now reaches their inbox in under 30 seconds, ready for them to check.</p></div>
+<div class="still-copy"><h2>One monthly report.<br><em>Two to three days.</em></h2><p>That’s how long Melvin spent preparing it by hand. Our system now puts a first draft in his inbox in under 30 seconds. He checks it and explains it to his client.</p></div>
 <a class="more" href="/case-studies/seo-reporting/">Read the case study ↗</a><div class="story-track" aria-hidden="true"><i></i><i></i><i></i></div>
 </div>
 <div class="desk" aria-hidden="true"><span class="sample-caption">Illustration with sample data</span>
@@ -91,10 +105,21 @@
 <div class="envelope"><div></div></div>
 <div class="delivered"><span>✓</span> Ready for review</div>
 </div></div></div></section>
-<section class="wrap chapter feature-pair" id="resources"><div><h2>Start with a <em>free workflow.</em></h2>
-<a href="/workflows/">Browse all 38 n8n templates ↗</a></div><div class="files">
-<details class="guide"><summary>Arrange a property viewing</summary><p>When a buyer replies, the workflow checks the agent’s calendar and sends a confirmation if the time is free.</p><p><b>What you’ll need</b><br>An online calendar, text messaging and a database.</p><a class="template-link" download="03-FAST-real-estate-agent.json" href="/downloads/03-FAST-real-estate-agent.json">Get the n8n template ↓</a></details>
-<details class="guide"><summary>Follow up on a roofing quote</summary><p>The workflow checks for a reply before sending a reminder. A reply goes to the roofer and stops the reminder.</p><p><b>What you’ll need</b><br>A list of quotes, text messaging and a database.</p><a class="template-link" download="04-QUOTE-roofer.json" href="/downloads/04-QUOTE-roofer.json">Get the n8n template ↓</a></details>
-<details class="guide"><summary>Summarise the day’s plumbing jobs and payments</summary><p>At the end of the day, the owner gets one text covering jobs, payments and missed calls.</p><p><b>What you’ll need</b><br>Daily records in Google Sheets and a text messaging account.</p><a class="template-link" download="10-SUMMARY-plumber.json" href="/downloads/10-SUMMARY-plumber.json">Get the n8n template ↓</a></details>
+<section class="chapter" id="resources"><div class="wrap library-home">
+ <div><h2>Take one. <em>It’s on us.</em></h2>
+ <p>{{count}} complete workflows from our library, with setup notes inside. Open one, change it and keep it. We won’t ask for your email.</p>
+ <a class="btn-arrow" href="/workflows/"><span class="btn-label">Open the library</span><span class="btn-icon" aria-hidden="true">→</span></a></div>
+ <div class="passes">
+  <a href="/workflows/03-fast-real-estate-agent/"><small>No. 03 <span>Real estate</span></small><strong>Arrange a property viewing</strong><span>Checks the agent’s calendar before confirming.</span><b>Yours to keep</b></a>
+  <a href="/workflows/04-quote-roofer/"><small>No. 04 <span>Roofing</span></small><strong>Follow up on a quote</strong><span>Stops as soon as the customer replies.</span><b>Yours to keep</b></a>
+  <a href="/workflows/10-summary-plumber/"><small>No. 10 <span>Plumbing</span></small><strong>End the day with one summary</strong><span>Jobs, payments and missed calls in one text.</span><b>Yours to keep</b></a>
+ </div>
+</div></section>
+<section class="chapter" id="clients"><div class="wrap said-home">
+ {{melvin}}
+ <div><h2>What it’s like <em>to work with us</em></h2>
+ <blockquote>“Rahul understood the project immediately, started work right away, and kept me updated with daily progress.”</blockquote>
+ <p><strong>Melvin C V</strong>Freelance SEO consultant, Kochi</p>
+ <a class="btn-arrow" href="/case-studies/seo-reporting/"><span class="btn-label">See what we built</span><span class="btn-icon" aria-hidden="true">→</span></a></div>
 </div></section>
 </div></main>
