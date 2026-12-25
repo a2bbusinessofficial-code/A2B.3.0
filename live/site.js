@@ -95,12 +95,12 @@ document.addEventListener('keydown',e=>{
 matchMedia('(max-width:1180px)').addEventListener('change',()=>reveal(false))
 
 // Show one large play button first, then hand over to the browser's own controls.
-for(const video of document.querySelectorAll('.film video,.melvin video')){
+for(const video of document.querySelectorAll('.melvin video')){
  const play=document.createElement('button')
  play.className='play'
  play.type='button'
  play.setAttribute('aria-label','Play: '+video.getAttribute('aria-label'))
- play.innerHTML='<span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 20 12 7 20Z"/></svg>'+(video.closest('.melvin')?'58 sec':'30 sec')+'</span>'
+ play.innerHTML='<span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 20 12 7 20Z"/></svg>'+'58 sec'+'</span>'
  video.controls=false
  video.after(play)
  play.onclick=()=>{
@@ -108,6 +108,22 @@ for(const video of document.querySelectorAll('.film video,.melvin video')){
   video.controls=true
   video.focus()
   video.play().catch(()=>{})
+ }
+}
+
+// Case study videos: the cover becomes a YouTube player on click. Without scripts it stays a link to YouTube.
+for(const cover of document.querySelectorAll('[data-youtube]')){
+ cover.onclick=e=>{
+  if(e.ctrlKey||e.metaKey||e.shiftKey)return
+  e.preventDefault()
+  const player=document.createElement('iframe')
+  player.src='https://www.youtube-nocookie.com/embed/'+cover.dataset.youtube+'?autoplay=1&rel=0'
+  player.title=cover.dataset.title
+  player.allow='autoplay; encrypted-media; fullscreen; picture-in-picture'
+  player.allowFullscreen=true
+  player.referrerPolicy='strict-origin-when-cross-origin'
+  cover.replaceWith(player)
+  player.focus()
  }
 }
 

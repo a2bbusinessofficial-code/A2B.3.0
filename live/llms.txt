@@ -27,7 +27,7 @@
 
 ## Proof
 
-- [AI automation case studies](https://a2baitech.com/case-studies/): Three real projects in plain words. What was slow, what we built and what changed. Each film takes 30 seconds.
+- [AI automation case studies](https://a2baitech.com/case-studies/): Three real projects in plain words. What was slow, what we built and what changed. Each has a short video.
 - [SEO reporting automation case study](https://a2baitech.com/case-studies/seo-reporting/): Melvin prepared his monthly client report by hand. We built a system that writes the first draft and sends it to him.
 - [Teaching AI a brand’s own look](https://a2baitech.com/case-studies/brand-image-system/): The agency had a style people could recognise. We built a system that learns that style and checks new images against it.
 - [A 1,500-page sacred text, made into short videos](https://a2baitech.com/case-studies/sacred-text-publishing/): The aim was to bring a sacred text to younger people through social media. Making each video by hand would have taken months.
