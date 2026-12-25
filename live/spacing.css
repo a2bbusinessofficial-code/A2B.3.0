@@ -160,8 +160,16 @@
 .consent a{color:#68f4b6;text-decoration:underline}
 .consent div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 /* Yes and No look the same on purpose: UK rules want saying no to be as easy as saying yes. */
-.consent button{min-height:46px;padding:8px;border:0;border-radius:12px;background:#e6f1eb;color:#06251a;font:560 15px Inter;cursor:pointer}
-.consent button:hover{background:#80ffc8}
+.consent button{min-height:46px;padding:8px;border:0;border-radius:12px;background:#80ffc8;color:#06251a;font:560 15px Inter;cursor:pointer}
+.consent button:hover{background:#b4ffdf}
+.consent .quiet{background:transparent;color:#e6f1eb;box-shadow:inset 0 0 0 1px #80ffc88c}
+.consent .quiet:hover{background:#0a5c43}
+.consent .plain{display:block;min-height:34px;margin:8px auto -10px;background:none;color:#c4d6cd;font-weight:450;text-decoration:underline}
+.consent .plain:hover{background:none;color:#fff}
+.consent dl{margin:10px 0 14px;font:450 15px/1.45 Inter;letter-spacing:-.01em}
+.consent dt{display:flex;justify-content:space-between;font-weight:560;color:#fff}
+.consent dt span{font-weight:450;color:#80ffc8}
+.consent dd{margin:2px 0 12px;color:#c4d6cd}
 @media(max-width:760px){.consent{left:12px;bottom:max(12px,env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){.stick{transition:none}}
 @media print{.stick,.consent,.crumbs{display:none!important}}
