@@ -23,7 +23,8 @@ export function about(more,seo){
  <div>${team.map(([name,file,role,profile])=>`<article><img src="/images/${file}.webp" alt="${name}" width="360" height="450" loading="lazy"><h3>${name}</h3><strong>${role}</strong><p><a class="more" href="${profile}" target="_blank" rel="noopener" aria-label="${name} on LinkedIn (opens in a new tab)">LinkedIn ↗</a></p></article>`).join('')}</div></section>
  <section class="origin"><div><img src="/images/about-kerala.webp" alt="The four founders in front of a Kerala state bus" width="1200" height="852" loading="lazy"></div>
  <div><h2>Founded in <em>Kerala</em></h2><p>We were a team before we were a company. We spent 2025 building together at hackathons, founded A2B on 5 November 2025 and registered it on 27 February 2026.</p>
- <p>We kept seeing capable people spend their week copying, chasing and retyping. A2B builds the systems that do that work, so a business can put its people where judgement matters.</p></div></section>
+ <p>We kept seeing capable people spend their week copying, chasing and retyping. A2B builds the systems that do that work, so a business can put its people where judgement matters.</p>
+ <p>A2B AI Technologies moved from a2b.services to a2baitech.com in December 2026.</p></div></section>
  <section class="honours"><h2>Beyond <em>client work</em></h2><div class="photo-wall">${record.map(([file,shape,title,text,alt])=>`<figure class="${shape}"><img src="/images/about-${file}.webp" alt="${alt}" loading="lazy"><figcaption><strong>${title}</strong><span>${text}</span></figcaption></figure>`).join('')}</div></section>
  <section class="honest"><h2>What you may be <em>wondering</em></h2><div><div>
  <article><h3>“You’re a young company. Why should I trust you?”</h3><p>You don’t have to yet. We started in November 2025, so we begin with one job and a price agreed in writing. See how we do with that, then decide.</p></article>

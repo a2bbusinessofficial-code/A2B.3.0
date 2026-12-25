@@ -224,7 +224,7 @@ const group=(name,test)=>'\n## '+name+'\n\n'+listed.filter(([path])=>test(path))
 const under=(...roots)=>path=>roots.some(root=>path.startsWith(root))
 put('llms.txt',`# A2B AI Technologies
 
-> A2B builds, connects and maintains AI systems for the jobs small teams repeat every week. Four founders, based in Kerala, India, open to remote projects from the US and the UK. Founded 5 November 2025. Contact: ${email}
+> A2B builds, connects and maintains AI systems for the jobs small teams repeat every week. Four founders, based in Kerala, India, open to remote projects from the US and the UK. Founded 5 November 2025. A2B AI Technologies moved from a2b.services to a2baitech.com in December 2026. Contact: ${email}
 `+group('Services and solutions',under('/services/','/solutions/','/industries/'))+group('Proof',under('/case-studies/'))+group('Guides',under('/guides/'))+group('Free n8n workflows',under('/workflows/'))+group('Company',under('/about/','/how-it-works/','/faq/','/contact/','/company/')))
 put('_headers',read('public/_headers')+(live?'\n/thank-you/*\n  X-Robots-Tag: noindex':'\n/*\n  X-Robots-Tag: noindex, nofollow')+'\n/css/*\n  Cache-Control: public, max-age=31536000, immutable\n/objects/*\n  Cache-Control: public, max-age=604800\n/images/*\n  Cache-Control: public, max-age=604800\n/films/*\n  Cache-Control: public, max-age=604800\n/downloads/*\n  Content-Disposition: attachment\n')
 const redirects=read('public/_redirects').split(/\r?\n/).filter(line=>line.startsWith('/a2b/')||urls.includes(line.split(/\s+/)[1]+'/')&&!line.startsWith('/resources ')).join('\n')
