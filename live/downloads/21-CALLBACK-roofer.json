@@ -29,7 +29,17 @@
       "parameters": {
         "httpMethod": "POST",
         "path": "callback-roofer-missed-call",
-        "options": {},
+        "options": {
+          "responseData": "<Response></Response>",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/xml"
+              }
+            ]
+          }
+        },
         "authentication": "headerAuth"
       }
     },
