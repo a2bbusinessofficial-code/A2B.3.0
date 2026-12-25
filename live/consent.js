@@ -7,7 +7,7 @@ function measure(){
  window.dataLayer=window.dataLayer||[]
  window.gtag=function(){dataLayer.push(arguments)}
  gtag('js',new Date())
- gtag('config',GA)
+ gtag('config',GA,{allow_google_signals:false,allow_ad_personalization_signals:false})
  const tag=document.createElement('script')
  tag.async=true
  tag.src='https://www.googletagmanager.com/gtag/js?id='+GA
@@ -22,7 +22,7 @@ function ask(){
  const box=document.createElement('section')
  box.className='consent'
  box.setAttribute('aria-label','Analytics choice')
- box.innerHTML='<p>Can we count your visit with Google Analytics? It shows us which pages help. <a href="/legal/cookies/">Details</a></p><div><button type="button" value="no">No thanks</button><button type="button" value="yes">Yes, that’s fine</button></div>'
+ box.innerHTML='<h2>Can we count your visit?</h2><p>We’re a team of four, and this shows us which pages to fix. It’s Google Analytics, never used for ads. <a href="/legal/cookies/">Details</a></p><div><button type="button" value="yes">Yes, count me</button><button type="button" value="no">No thanks</button></div>'
  box.onclick=event=>{
   const answer=event.target.closest('button')?.value
   if(!answer)return
@@ -38,5 +38,13 @@ function ask(){
  document.body.append(box)
 }
 if(saved()==='yes')measure()
-else if(!saved()&&(!local||new URLSearchParams(location.search).has('consent')))ask()
+else if(!saved()&&(!local||new URLSearchParams(location.search).has('consent'))){
+ // On phones the question would cover the main button, so it waits for a scroll or five seconds.
+ if(matchMedia('(min-width:761px)').matches)ask()
+ else{
+  const later=()=>{removeEventListener('scroll',later);clearTimeout(timer);if(!saved())ask()}
+  const timer=setTimeout(later,5000)
+  addEventListener('scroll',later,{passive:true})
+ }
+}
 for(const button of document.querySelectorAll('[data-consent]')){button.hidden=false;button.onclick=ask}

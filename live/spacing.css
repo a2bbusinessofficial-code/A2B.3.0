@@ -155,11 +155,13 @@
 }
 /* The analytics question */
 .consent{position:fixed;z-index:60;left:20px;bottom:20px;width:min(390px,calc(100vw - 24px));padding:20px 22px;border:1px solid #80ffc84d;border-radius:20px;background:#0d1713;color:#e6f1eb;box-shadow:0 18px 50px #0007}
-.consent p{margin:0 0 14px;font:450 16px/1.45 Inter;letter-spacing:-.015em}
+.consent h2{margin:0 0 6px;font:560 19px/1.25 Inter;letter-spacing:-.025em;color:#fff}
+.consent p{margin:0 0 14px;font:450 15px/1.45 Inter;letter-spacing:-.01em}
 .consent a{color:#68f4b6;text-decoration:underline}
 .consent div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.consent button{min-height:46px;padding:8px;border:1px solid #80ffc88c;border-radius:12px;background:transparent;color:white;font:550 15px Inter;cursor:pointer}
-.consent button:hover{background:#0a5c43}
+/* Yes and No look the same on purpose: UK rules want saying no to be as easy as saying yes. */
+.consent button{min-height:46px;padding:8px;border:0;border-radius:12px;background:#e6f1eb;color:#06251a;font:560 15px Inter;cursor:pointer}
+.consent button:hover{background:#80ffc8}
 @media(max-width:760px){.consent{left:12px;bottom:max(12px,env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){.stick{transition:none}}
 @media print{.stick,.consent,.crumbs{display:none!important}}
