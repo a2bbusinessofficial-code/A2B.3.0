@@ -53,5 +53,5 @@ export function when(w){
  return `<strong>Use it when:</strong> ${use[0].toLowerCase()+use.slice(1)}.<br><strong>Skip it when:</strong> ${skip[0].toLowerCase()+skip.slice(1)}.`
 }
 export const textsCustomers=w=>w.tools.includes('Twilio')&&!staffOnly.includes(w.id)
-export const texting=`In the US, commercial texts need the customer’s written consent, and people can opt out at any time. See the ${sources.fcc}. In the UK, check ${sources.pecr} before you send marketing texts. Ask a lawyer if you’re unsure.`
+export const texting=`Only text people who agreed to it, and stop when they ask. Marketing texts have stricter rules: see the ${sources.fcc} for the US and ${sources.pecr} for the UK.`
 if(lines.length!==38||lines.some(x=>x.length!==2))throw Error('Each workflow needs a use and a skip line')

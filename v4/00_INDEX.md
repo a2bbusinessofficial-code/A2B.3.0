@@ -36,10 +36,12 @@
 - [services.mjs](services.mjs) | Six service choices, retry exercise, delivery stages and reporting case
 - [gifts.mjs](gifts.mjs) | Page opening objects, industry grid and homepage hover panels
 - [articles.mjs](articles.mjs) | Long articles, one per search phrase, with sources, tables and questions
+- [details.mjs](details.mjs) | What 18 workflow pages say about their own file: sample text, timings, limits. Update it when an export changes
 - [when.mjs](when.mjs) | When to use or skip each free workflow, texting rules and outside sources
 - [enquiry.mjs](enquiry.mjs) | Forms, reply promise, FAQ, breadcrumbs, thank-you steps and phone button
 - [enquiry.js](enquiry.js) | Sends the forms: database first, then an email alert without the message
 - [consent.js](consent.js) | Asks before loading Google Analytics
+- [share-home/white.html](share-home/white.html) | Homepage link preview; [black version](share-home/black.html). Edit, screenshot at 1200 x 630 into `share/home.jpg`, raise `?v=` in build.mjs
 - [render-share.mjs](render-share.mjs) | Makes the link preview pictures in `share/`; run after changing a page heading
 - [enquiry.test.mjs](enquiry.test.mjs) | Tests for all of the above, with faked requests
 - [journey.mjs](journey.mjs) | How it works, property managers and wedding venues; project timings live here

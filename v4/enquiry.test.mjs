@@ -52,8 +52,20 @@ p=await open(1280,false);await p.goto('/contact/');await fill(p,'x');await p.cli
 assert.ok((await p.innerText('.form-status')).includes(email))
 // Consent: silent here by default, asks on request, and never loads Google on this computer.
 await p.goto('/');assert.equal(await p.locator('.consent').count(),0)
-await p.goto('/?consent=1');assert.equal(await p.locator('.consent').count(),1);await p.click('.consent [value=no]');await p.reload();assert.equal(await p.locator('.consent').count(),0)
+await p.goto('/?consent=1');await p.waitForSelector('.consent');await p.click('.consent [value=no]');await p.reload();assert.equal(await p.locator('.consent').count(),0)
 await p.goto('/legal/cookies/');await p.click('[data-consent]');await p.click('.consent [value=yes]');assert.equal(await p.locator('script[src*=googletagmanager]').count(),0)
+// Where Essential only is on the first screen it looks the same as Accept all, and phones see the page before the question.
+p=await open(1280);await p.goto('/?consent=gb')
+await p.waitForSelector('.consent');const looks=await p.locator('.consent div button').evaluateAll(all=>all.map(b=>{const c=getComputedStyle(b),r=b.getBoundingClientRect();return [c.backgroundColor,c.color,c.font,Math.round(r.width),Math.round(r.height)].join()}))
+assert.equal(looks.length,2);assert.equal(looks[0],looks[1])
+// US and India: Decline sits under More options, and nothing loads from Google until someone accepts.
+p=await open(1280);await p.goto('/?consent=us');await p.waitForSelector('.consent')
+assert.deepEqual(await p.locator('.consent button').allInnerTexts(),['Accept all','More options'])
+await p.click('.consent [value=options]');assert.deepEqual(await p.locator('.consent button').allInnerTexts(),['Accept all','Decline optional'])
+await p.click('.consent [value=no]');await p.goto('/?consent=us');await p.waitForTimeout(300);assert.equal(await p.locator('.consent').count(),0)
+p=await open(390);await p.goto('/?consent=1');assert.equal(await p.locator('.consent').count(),0)
+await p.evaluate(()=>scrollTo(0,300));await p.waitForSelector('.consent');await p.click('.consent [value=no]')
+await p.goto('/?consent=1');await p.waitForTimeout(5400);assert.equal(await p.locator('.consent').count(),0)
 // Phone button: hidden at the top, shown after the first screen, gone beside the form and the footer.
 p=await open(390)
 for(const path of ['/','/services/','/solutions/missed-call-recovery/','/industries/wedding-venues/']){
@@ -67,7 +79,7 @@ for(const path of ['/','/services/','/solutions/missed-call-recovery/','/industr
 for(const [,url] of readFileSync('dist-v4/sitemap.xml','utf8').matchAll(/<loc>(.*?)<\/loc>/g)){
  const path=new URL(url).pathname,html=readFileSync('dist-v4'+path+'index.html','utf8')
  if(path!=='/')assert.equal(html.match(/class="crumbs"/g)?.length,1,path)
- const share=html.match(/og:image" content="https:\/\/a2baitech.com([^"]+)/)[1]
+ const share=html.match(/og:image" content="https:\/\/a2baitech.com([^"?]+)/)[1]
  assert.ok(existsSync('dist-v4'+share),share);if(!path.startsWith('/legal/')&&path!=='/')assert.notEqual(share,'/share/home.jpg',path)
  assert.match(html,/"@type":"ProfessionalService"/)
  assert.ok(html.match(/<title>(.*?)</)[1].length<=66,path+' title');const d=html.match(/name="description" content="([^"]*)/)[1].length;assert.ok(d>=50&&d<=165,path+' description '+d)

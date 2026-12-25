@@ -18,6 +18,13 @@ a.chip:hover{border-color:var(--highlight);text-decoration:none!important}
 /* Films */
 .inside .gift.film{max-width:640px}
 .film video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#0a0a0a;border:1px solid #80ffc885;border-radius:20px;box-shadow:0 28px 55px #0008}
+.film iframe,.film .watch img{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#0a0a0a;border:1px solid #80ffc885;border-radius:20px;box-shadow:0 28px 55px #0008}
+.inside .film .watch{position:relative;display:block;margin:0;color:#06251a}
+.inside .film .watch img{float:none;width:100%;margin:0}
+.film .watch span{position:absolute;left:20px;bottom:26px;display:flex;align-items:center;gap:9px;height:46px;padding:0 22px 0 17px;border-radius:40px;background:var(--highlight);font:560 16px Inter;box-shadow:0 10px 30px #0008;transition:scale .18s}
+.film .watch:hover span{scale:1.06}
+.film .watch svg{width:23px;height:23px;fill:currentColor}
+@media(max-width:800px){.film .watch span{left:14px;bottom:14px;height:44px;padding:0 15px 0 11px;font-size:15px}}
 .film figcaption{font:460 17px/1.4 Urbanist;color:#c4d6cd;margin-top:16px}
 /* One left edge and calmer gaps on every inner page */
 .edition .reading{max-width:1280px}

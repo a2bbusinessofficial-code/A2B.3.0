@@ -2,11 +2,12 @@ import {industryGuide,pilot} from './industries.mjs'
 import {footer,socials,email} from './footer.mjs'
 import {serviceGuide} from './services.mjs'
 import {gift,trades} from './gifts.mjs'
-import {cases,caseShots,filmFiles,film,melvin,caseList,caseStudy} from './cases.mjs'
+import {cases,caseShots,filmFiles,film,videoData,melvin,caseList,caseStudy} from './cases.mjs'
 import {solutions,flyout,sectors} from './solutions.mjs'
 import {peopleArt,about,route,closing,team} from './people.mjs'
 import {articles,article} from './articles.mjs'
 import {when,textsCustomers,texting,sources} from './when.mjs'
+import {detail,tested,needs} from './details.mjs'
 import {howItWorks,desks,desk,timing} from './journey.mjs'
 import {scenario,flow,checklist,hero} from './pages.mjs'
 import {missedCalls} from './missed-calls.mjs'
@@ -115,15 +116,15 @@ function page(path,title,intro,body='',opts={}){
  const org={'@type':'ProfessionalService','@id':domain+'/#business',name:'A2B AI Technologies',description:'A2B builds, connects and maintains AI systems for the jobs small teams repeat every week.',email,foundingDate:'2025-11-05',areaServed:['US','GB','IN'].map(name=>({'@type':'Country',name})),image:domain+'/share/home.jpg',address:{'@type':'PostalAddress',addressLocality:'Thiruvananthapuram',addressRegion:'Kerala',addressCountry:'IN'},founder:team.map(([name,,role,profile])=>({'@type':'Person',name,jobTitle:role.replace('&amp;','&'),sameAs:[profile]})),url:domain+'/',logo:domain+'/assets/logos/primarylogo-black.png',sameAs:[...socials.map(([,url])=>url),'https://clutch.co/profile/a2b-ai-technologies','https://techbehemoths.com/company/a2b-ai-technologies']}
  const items=missing?[]:trail(path,title)
  const shot='share/'+(front?'home':path.slice(1,-1).replaceAll('/','-'))+'.jpg'
- const share=domain+'/'+(existsSync('v4/'+shot)?shot:'share/home.jpg')
+ const share=domain+'/'+(!front&&existsSync('v4/'+shot)?shot:'share/home.jpg?v=2') // raise v when the homepage picture changes, so apps fetch it again
  const summary=descriptions[path]||opts.summary||intro
- const schema={'@context':'https://schema.org','@graph':[org,...(front?[]:[{'@type':'BreadcrumbList',itemListElement:items.map(([name,url],i)=>({'@type':'ListItem',position:i+1,name,item:domain+url}))}]),...(guide?[{'@type':'Article',headline:title,author:org,...(opts.published?{datePublished:opts.published,image:share}:{}),dateModified:opts.published||'2026-12-23',mainEntityOfPage:canonical}]:[]),...(opts.questions?[{'@type':'FAQPage',mainEntity:opts.questions.map(([name,text])=>({'@type':'Question',name,acceptedAnswer:{'@type':'Answer',text:text.replace(/<[^>]+>/g,'').replace(' ↗','.')}}))}]:[])]}
+ const schema={'@context':'https://schema.org','@graph':[org,...(front?[]:[{'@type':'BreadcrumbList',itemListElement:items.map(([name,url],i)=>({'@type':'ListItem',position:i+1,name,item:domain+url}))}]),...(guide?[{'@type':'Article',headline:title,author:org,...(opts.published?{datePublished:opts.published,image:share}:{}),dateModified:opts.published||'2026-12-23',mainEntityOfPage:canonical}]:[]),...(opts.video?[opts.video]:[]),...(opts.questions?[{'@type':'FAQPage',mainEntity:opts.questions.map(([name,text])=>({'@type':'Question',name,acceptedAnswer:{'@type':'Answer',text:text.replace(/<[^>]+>/g,'').replace(' ↗','.')}}))}]:[])]}
  const docTitle=esc(opts.searchTitle||searchTitles[path]||title+(title.length>38?' | A2B':' | A2B AI Technologies'))
  if(!hidden)listed.push([path,docTitle.replace(/ \| A2B( AI Technologies)?$/,''),esc(summary)])
  put(missing?path:path.slice(1)+'index.html',`<!doctype html><html lang="en" data-theme="light" id="top"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 ${live&&!hidden?'':'<meta name="robots" content="noindex,nofollow">'}<title>${docTitle}</title>
-<meta name="description" content="${esc(summary)}"><meta property="og:type" content="website"><meta property="og:site_name" content="A2B AI Technologies"><meta property="og:title" content="${docTitle}"><meta property="og:description" content="${esc(summary)}"><meta property="og:image" content="${share}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(title)}, A2B AI Technologies"><meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="${esc(summary)}"><meta property="og:type" content="website"><meta property="og:site_name" content="A2B AI Technologies"><meta property="og:title" content="${docTitle}"><meta property="og:description" content="${esc(summary)}"><meta property="og:image" content="${share}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${front?'Give us the job your team hates. A tangle of missed calls, unread messages and a report goes from A to B, done':esc(title)}, A2B AI Technologies"><meta name="twitter:card" content="summary_large_image">
 ${missing?'':`<link rel="canonical" href="${canonical}"><meta property="og:url" content="${canonical}"><script type="application/ld+json">${JSON.stringify(schema)}</script>`}
 <link rel="icon" href="/images/icon.png">
 <meta name="color-scheme" content="light">
@@ -148,7 +149,7 @@ ${missing?'':crumbs(items)}<h1>${hero(path,title)}</h1><p>${intro}</p>${cta}</di
 ${drawer}<footer class="end" id="footer">${solution?'':closing(path,opts,action,cal)}${directory}</footer>${sticky(path,opts)}<script defer src="/site.js"></script><script defer src="/consent.js"></script>${body.includes('class="enquiry"')?'<script defer src="/enquiry.js"></script>':''}${front?'<script defer src="/home/scrollcraft.js"></script><script defer src="/home.js"></script>':''}
 </body></html>`)
 }
-page('/','Where does AI actually pay off in your business?','We build AI systems for the jobs your team repeats every week. See what you get, who builds it and what changed for Melvin.')
+page('/','Where does AI actually pay off in your business?','We build AI that drafts customer replies, handles bookings and prepares reports. Your team signs off.')
 page('/solutions/','AI solutions for everyday business tasks','Missed calls, quiet quotes, late reports. Pick the one that costs you most and see what we’d hand back.',solutions(more,seo),{cta:action('#choose','Find my solution')})
 page(offers[0].path,'Claude team setup','Set up Claude for three weekly tasks with approved documents, live training, a playbook and a day-14 check-in.',claude({header,action,cal,illustration:gift(offers[0].path)}),{solution:'claude',category:links[0]})
 page(offers[1].path,'Automated client reporting','Turn Search Console and GA4 figures into a scheduled draft for your analyst. Inspect a sample week and see what happens when data is missing.',reporting({header,action,cal,illustration:gift(offers[1].path)}),{solution:'reporting',category:links[0]})
@@ -169,8 +170,8 @@ industries.forEach((o,i)=>{
  if(desks[o.slug])return page(o.path,o.title,o.intro,desk(o,action,cal,more),{category:links[2],cta:action('#sample',desks[o.slug].cta)})
  page(o.path,o.title,o.intro,scenario(o)+pilot(i)+block('What we connect',o.tools)+block('Related solution',o===industries[2]?next(services[1]):next(offers[o.offer]))+block(o.reels.length?'Free examples':'Reporting checklist',o.reels.length?o.reels.map(reel).join('<br>'):next(guides[1])+'<br>'+more(seo,'See Melvin’s case study')),{category:links[2],cta:action('/assessment/?industry='+o.slug,'Find my opportunities')})
 })
-page('/case-studies/','Case studies','Three real projects in plain words. What was slow, what we built and what changed. Each film takes 30 seconds.',caseList(),{cta:action('#cases','See all three')})
-for(const c of cases)page(c.path,c.title,c.intro,caseStudy(c,more),{visual:film(c),category:links[3],cta:action('#story','See what changed')})
+page('/case-studies/','Case studies','Three real projects in plain words. What was slow, what we built and what changed. Each has a short video.',caseList(),{cta:action('#cases','See all three')})
+for(const c of cases)page(c.path,c.title,c.intro,caseStudy(c,more),{visual:film(c),video:videoData(c,domain),category:links[3],cta:action('#story','See what changed')})
 page('/guides/','Practical guides','Short guides you can work through with a job from last week.',rows([...articles,...guides]),{cta:browse})
 for(const a of articles)page(a.path,a.title,a.intro,article(a,action,more),{guide:true,published:a.published,summary:a.summary,searchTitle:a.searchTitle,questions:a.questions,category:['Guides','/guides/'],cta:action(...a.cta)})
 for(const g of guides)page(g.path,g.title,g.intro,checklist(g.sections)+block('Where this comes from',g.source)+block('Next steps',(articles[g.offer-1]?next(articles[g.offer-1])+'<br>':'')+next(offers[g.offer])+'<br>'+(g.reel?reel(g.reel):more(seo,'See Melvin’s case study'))),{guide:true,category:['Guides','/guides/'],cta:action('#checks','Use the checklist')})
@@ -180,9 +181,8 @@ const library=`<div id="catalog"></div><div class="lookup" hidden><label for="fi
 <div class="directory library">${workflows.map(w=>`<a href="${w.path}" data-id="${w.id}" data-kind="${w.keyword}" data-tags="${w.trade} ${w.tools}"><span>${w.id} / ${w.keyword}<small>${w.trade==='hvac'?'HVAC':w.trade}</small></span><p>${w.title}</p><i aria-hidden="true">↗</i></a>`).join('')}</div>`
 page('/workflows/','The free workflow library','Every workflow from our reels, open from the first step to the last. Find the one you came for and make it your own. We won’t ask for your email.',library,{searchTitle:workflows.length+' free n8n workflow templates to download | A2B',cta:action('#catalog','Find my workflow')})
 for(const w of workflows)page(w.path,w.title,w.intro,
- flow(w)+block('When should you use this?',when(w))+block('What you’ll need','You’ll use n8n, a tool that connects your apps, with '+w.tools+'. Read the Setup note inside the file for required fields, permissions and sample values.')+
- block('Set up a safe test','Import the file into a test workspace and keep it inactive ('+sources.n8nImport+'). Use fictional records, replace sample links and point messages only to accounts you control. Check contact permissions before any live use.')+(textsCustomers(w)?block('Before you text customers',texting):'')+
- block('Before you switch it on',w.test)+block('What we’ve tested','Imported inactive in n8n 2.50.8 on 17 December 2026. Live connections and delivery still need testing in your environment.')+
+ flow(w)+block('When should you use this?',when(w))+detail(w)+block('What you’ll need','n8n, which connects your apps, plus '+needs(w)+'. The Setup note inside the file lists every field to fill in.')+
+ block('Test it before you switch it on',w.test+' Keep the file inactive and use made-up records while you try it. Here’s '+sources.n8nImport+'. '+tested(w))+(textsCustomers(w)?block('Are you allowed to send these texts?',texting):'')+
  block('Keep exploring',workflows.filter(x=>x!==w&&(x.keyword===w.keyword||x.trade===w.trade)).slice(0,3).map(next).concat(browse).join('<br>')),
  {category:links[4],reel:w,searchTitle:w.title+': free n8n workflow | A2B',cta:action('/downloads/'+w.file,'Take this workflow','download="'+w.file+'"')})
 const recommendations=offers.map(({title,scope,review,needs,complexity,path,reel,pilot})=>({title,scope,review,needs,complexity,path,pilot,example:reel?workflows[reel-1].path:null}))
@@ -208,9 +208,10 @@ for(const [slug,title,intro,sections] of [
   ['The assessment','Your answers stay in your browser tab. We don’t receive them.'],
   ['See it, fix it or delete it','Email us and we’ll show you what we hold, correct it or delete it.<br>'+mail]]],
  ['cookies','Cookies and browser storage','What this website remembers, and how to change your mind.',[
-  ['Google Analytics','If you say yes, Google Analytics sets cookies that count your visit and the pages you open. If you say no, it never loads.<br><button type="button" class="more" data-consent hidden>Change my choice</button>'],
+  ['Google Analytics','If you say yes, Google Analytics sets cookies that count your visit, the pages you open and the site that sent you here. We use this to improve the website, never for ads. If you say no, it never loads.<br><button type="button" class="more" data-consent hidden>Change my choice</button>'],
   ['Cloudflare','Cloudflare hosts this website. It counts page views and loading speed on every visit, whatever you choose above. It doesn’t use cookies or browser storage for this, and '+`<a href="https://developers.cloudflare.com/web-analytics/about/" target="_blank" rel="noopener">Cloudflare says</a>`+' it doesn’t collect personal data.'],
   ['Your choices','We remember whether you said yes or no. The assessment remembers your answers until you close the tab.'],
+  ['YouTube videos','The videos on our case study pages load from YouTube only when you press play. YouTube may then store information in your browser.'],
   ['Other websites','Cal.id, YouTube and our social pages have their own cookies and settings.']]],
  ['terms','Terms of use','What to check before using a template or commissioning work.',[['Templates','Examples require configuration and testing. Check permissions, account costs and messaging rules before connecting real services.'],['Projects','Assessment results are suggestions. Scope, fees, support and acceptance tests are agreed separately in writing.'],['Results','The reporting case describes one implementation. Your data, tools and review requirements affect delivery time.']]]
 ])page('/legal/'+slug+'/',title,intro,sections.map(x=>block(...x)).join(''),{cta:mail})

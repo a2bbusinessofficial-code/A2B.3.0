@@ -46,13 +46,19 @@ try{
    assert.ok(tall<=height,`#${id} is ${tall}px on a ${width}x${height} screen`)
   }
  }
- for(const [path,seconds] of [['/',57],['/case-studies/seo-reporting/',30],['/case-studies/brand-image-system/',30],['/case-studies/sacred-text-publishing/',30]]){
+ for(const [path,seconds] of [['/',57]]){
   await p.goto(base+path)
   await p.locator('.play').first().press('Enter')
-  await p.waitForFunction(()=>document.querySelector('.film video,.melvin video').currentTime>.3)
-  const state=await p.locator('.film video,.melvin video').first().evaluate(v=>[v.duration,v.controls,v===document.activeElement])
+  await p.waitForFunction(()=>document.querySelector('.melvin video').currentTime>.3)
+  const state=await p.locator('.melvin video').first().evaluate(v=>[v.duration,v.controls,v===document.activeElement])
   assert.ok(Math.abs(state[0]-seconds)<1.5,path+' '+state[0])
   assert.deepEqual(state.slice(1),[true,true])
+ }
+ for(const [slug,id] of [['seo-reporting','BQ773pWb5yk'],['brand-image-system','ipdADlClD0I'],['sacred-text-publishing','fcWQ85Lw1CQ']]){
+  await p.goto(base+'/case-studies/'+slug+'/')
+  assert.equal(await p.locator('iframe').count(),0,'YouTube waits for a click: '+slug)
+  await p.locator('.watch').press('Enter')
+  assert.ok((await p.locator('.film iframe').getAttribute('src')).includes('youtube-nocookie.com/embed/'+id),slug)
  }
  await p.setViewportSize({width:1440,height:900})
  await p.goto(base+'/')
@@ -76,7 +82,8 @@ try{
  await plain.goto(base+'/')
  assert.equal(await plain.locator('.trade-body a:visible').count(),4)
  await plain.goto(base+'/case-studies/seo-reporting/')
- assert.equal(await plain.locator('video[controls]').count(),2)
+ assert.equal(await plain.locator('video[controls]').count(),1)
+ assert.equal(await plain.locator('.watch').getAttribute('href'),'https://www.youtube.com/watch?v=BQ773pWb5yk')
  for(const [old,now] of [['visual-brand-intelligence','brand-image-system/'],['image-generation','brand-image-system/'],['knowledge-agent',''],['medical-consultation',''],['reddit-youtube','']])
   assert.equal((await fetch(base+'/case-studies/'+old+'/')).url,base+'/case-studies/'+now)
  console.log('One-screen sections, films, script fallback and old case study addresses passed')

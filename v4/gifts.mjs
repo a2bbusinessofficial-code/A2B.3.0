@@ -21,7 +21,7 @@ const gifts=new Map([
  ...articles.map(a=>[a.path,stage(...a.gift)]),
  ['/services/',stage('plan','You get','the system, the training and a repair plan','#project')],
  ['/solutions/',stage('approval','Three missed calls','become one callback',offers[2].path)],
- ['/case-studies/',stage('film','Three projects.','30 seconds each.')],
+ ['/case-studies/',stage('film','Three projects.','One short video each.')],
  ['/workflows/',stage('gift',workflows.length+' workflows,','with our compliments')],
  ['/resources/',stage('gift','Take what helps.','It’s all free.')],
  ['/guides/',stage('draft','You’ll finish with','a test you can run this week')],

@@ -11,6 +11,7 @@ export const cases=[
   steps:[['It collects','Search figures from Search Console and visits from Google Analytics.'],['It compares','This period beside the last one, for the same dates.'],['It writes','A first draft with charts and a short summary.'],['It delivers','A report in his inbox every week, ready to check.']],
   shot:['seoreport/n8n_seo.webp','The n8n workflow behind Melvin’s report, with data collection on the left and report creation on the right',1314,720],
   note:'It runs in n8n, a tool that connects apps. The timing covers this one project and leaves out Melvin’s own review.',
+  video:['BQ773pWb5yk','1:41','How We Automated Monthly SEO Reports with n8n'],
   next:offers[1],label:'See client reporting',melvin:true},
  {slug:'brand-image-system',title:'Teaching AI a brand’s own look',head:'Teaching AI a brand’s|own look',
   who:'A creative agency',
@@ -20,6 +21,7 @@ export const cases=[
   steps:[['It studies','More than 15 reference images, for light, colour, texture and camera.'],['It matches','A new idea with the closest reference.'],['It creates','An image from a brief that carries the agency’s style.'],['It checks','The result against the brand guidelines.']],
   shot:['imagegeneration/image_n8n.jpg','The n8n workflow, with style study, reference matching and image creation in three groups',1454,512],
   note:'We didn’t measure the time saved on this project, so we won’t quote a number. The client stays unnamed.',
+  video:['ipdADlClD0I','1:13','How We Keep AI Product Photos Consistent Across a Brand'],
   next:services[4],label:'See custom AI development'},
  {slug:'sacred-text-publishing',title:'A 1,500-page sacred text, made into short videos',head:'A 1,500-page sacred text, made into|short videos',
   who:'Religious and educational publishing',
@@ -30,19 +32,24 @@ export const cases=[
   shot:['SacredTextPublishing/img2.webp','The n8n workflow, with page reading, verse videos, explanation videos and file naming in separate groups',1686,572],
   note:'The system was built for a 1,500-page source. The time is for making one video and doesn’t include checking the text.',
   quote:['Using A2B for my automations in n8n was the best decision I have ever taken.','Siddhant Gupta'],
+  video:['fcWQ85Lw1CQ','1:07','How We Turn a 1,500-Page Sacred Text into Short Videos'],
   next:services[1],label:'See workflow automation'}
 ].map(c=>({...c,path:root+c.slug+'/'}))
 export const caseShots=cases.map(c=>'assets/casestudy/'+c.shot[0])
-export const filmFiles=[...cases.map(c=>c.slug),'melvin'].flatMap(f=>[f+'.mp4',f+'.webp'])
+export const filmFiles=[...cases.map(c=>c.slug+'.webp'),'melvin.mp4','melvin.webp']
 
+// The cover links to YouTube. site.js swaps it for the player on click, so nothing loads from YouTube before then.
+// data-poster is read by render-share.mjs.
 export function film(c,extra=''){
- return `<figure class="reading-note gift film ${extra}"><video controls playsinline muted preload="none" width="1280" height="720" poster="/films/${c.slug}.webp" aria-label="${c.title}, a silent 30-second film"><source src="/films/${c.slug}.mp4" type="video/mp4"></video>
- <figcaption>The whole project in 30 seconds. No sound needed.</figcaption></figure>`
+ const [id,length]=c.video
+ return `<figure class="reading-note gift film ${extra}"><a class="watch" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener" data-youtube="${id}" data-title="${c.title}" data-poster="/films/${c.slug}.webp" aria-label="Play the video: ${c.title}, ${length}"><img src="/films/${c.slug}.webp" alt="" width="1280" height="720"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 20 12 7 20Z"/></svg>${length}</span></a>
+ <figcaption>The whole project in one video. It has sound, and it plays from YouTube.</figcaption></figure>`
 }
+export const videoData=(c,site)=>({'@type':'VideoObject',name:c.video[2],description:c.intro,thumbnailUrl:site+'/films/'+c.slug+'.webp',uploadDate:'2026-12-23',duration:'PT'+c.video[1].replace(':','M')+'S',embedUrl:'https://www.youtube.com/embed/'+c.video[0]})
 export const melvin=`<figure class="melvin"><video controls playsinline preload="none" width="478" height="850" poster="/films/melvin.webp" aria-label="Melvin C V talks about working with A2B, 58 seconds"><source src="/films/melvin.mp4" type="video/mp4"></video></figure>`
 
 export function caseList(){
- return `<section class="case-list" id="cases">${cases.map(c=>`<article><a class="case-poster" href="${c.path}" tabindex="-1" aria-hidden="true"><img src="/films/${c.slug}.webp" alt="" width="1280" height="720" loading="lazy"><span><svg viewBox="0 0 24 24"><path d="M7 4 20 12 7 20Z"/></svg>30 sec</span></a>
+ return `<section class="case-list" id="cases">${cases.map(c=>`<article><a class="case-poster" href="${c.path}" tabindex="-1" aria-hidden="true"><img src="/films/${c.slug}.webp" alt="" width="1280" height="720" loading="lazy"><span><svg viewBox="0 0 24 24"><path d="M7 4 20 12 7 20Z"/></svg>${c.video[1]}</span></a>
  <div><p class="case-who">${c.who}</p><h2><a href="${c.path}">${c.title}</a></h2><p>${c.intro}</p><a class="more" href="${c.path}">Watch the case study ↗</a></div></article>`).join('')}</section>`
 }
 export function caseStudy(c,more){
