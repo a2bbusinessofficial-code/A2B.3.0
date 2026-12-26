@@ -82,6 +82,8 @@ for(const [,url] of readFileSync('dist-v4/sitemap.xml','utf8').matchAll(/<loc>(.
  const share=html.match(/og:image" content="https:\/\/a2baitech.com([^"?]+)/)[1]
  assert.ok(existsSync('dist-v4'+share),share);if(!path.startsWith('/legal/')&&path!=='/')assert.notEqual(share,'/share/home.jpg',path)
  assert.match(html,/"@type":"ProfessionalService"/)
+ const sites=JSON.parse(html.match(/ld\+json">(.*?)<\/script>/)[1])['@graph'].filter(x=>x['@type']==='WebSite').map(x=>x.name+' '+x.url)
+ assert.deepEqual(sites,path==='/'?['A2B AI Technologies https://a2baitech.com/']:[],path+' site name')
  assert.ok(html.match(/<title>(.*?)</)[1].length<=66,path+' title');const d=html.match(/name="description" content="([^"]*)/)[1].length;assert.ok(d>=50&&d<=165,path+' description '+d)
 }
 assert.ok(!readFileSync('dist-v4/sitemap.xml','utf8').includes('thank-you'))
