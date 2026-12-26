@@ -112,10 +112,12 @@ for(const video of document.querySelectorAll('.melvin video')){
 }
 
 // Case study videos: the cover becomes a YouTube player on click. Without scripts it stays a link to YouTube.
+let closeFilm
 for(const cover of document.querySelectorAll('[data-youtube]')){
  cover.onclick=e=>{
   if(e.ctrlKey||e.metaKey||e.shiftKey)return
   e.preventDefault()
+  closeFilm?.() // One film at a time, so two never talk over each other.
   const player=document.createElement('iframe')
   player.src='https://www.youtube-nocookie.com/embed/'+cover.dataset.youtube+'?autoplay=1&rel=0'
   player.title=cover.dataset.title
@@ -123,6 +125,7 @@ for(const cover of document.querySelectorAll('[data-youtube]')){
   player.allowFullscreen=true
   player.referrerPolicy='strict-origin-when-cross-origin'
   cover.replaceWith(player)
+  closeFilm=()=>player.replaceWith(cover)
   player.focus()
  }
 }
