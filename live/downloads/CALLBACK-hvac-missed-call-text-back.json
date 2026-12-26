@@ -2,33 +2,112 @@
   "name": "CALLBACK: HVAC missed call text back (A2B)",
   "nodes": [
     {
-      "id": "setup",
-      "name": "Setup",
+      "id": "overview",
+      "name": "Overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -520,
-        -160
+        -600,
+        -260
       ],
       "parameters": {
-        "content": "## CALLBACK: HVAC missed call text back (A2B)\n\n**What it does:** a missed call gets a text back. The reply is sorted: emergency words (no heat, leak, baby, smell, urgent) call the tech on duty; repairs and quotes get your booking link.\n\n**1. Twilio:** buy a number (or port yours). Point its Voice webhook to a TwiML Bin that forwards to your office phone:\n`<Response><Dial timeout=\"20\" action=\"MISSED CALL URL\">+1YOUROFFICE</Dial></Response>`\nUse the **Missed call** production URL as the action. Point the number's Messaging webhook to the **Text reply** production URL.\n\n**2. Credentials:** add your Twilio account on the four Twilio steps.\n\n**3. Settings** (both Settings nodes): business name, your Twilio number, the on-duty tech's phone, your booking link.\n\n**4. Words:** edit the lists in **Sort reply** to match how your customers talk.\n\nActivate the workflow, call your number, let it ring out, reply \"no heat\" and check the tech's phone rings.\n\nMade by A2B AI Technologies.",
-        "height": 620,
-        "width": 460
+        "content": "### How it works\nFor heating, cooling, plumbing and other home service teams that miss calls while on a job.\n\n1. Twilio reports a missed call and the caller gets a text: \"How can we help?\"\n2. Their reply is sorted with word lists, so there is no AI bill.\n3. **Emergency** (no heat, leak, gas): your on-duty technician's phone rings, they get the details by text, and the customer hears that help is coming.\n4. **Everything else** gets your booking link once. Later texts are forwarded to the owner.\n5. If a text or call can't be sent, the owner is told.\n\n### Setup\nYou need a Twilio account and a number that can call and text. US numbers must be registered for business texting (A2P 10DLC) first.\n\n1. Add your Twilio credential to every Twilio node.\n2. Fill in **Settings**.\n3. In Twilio, create a TwiML Bin and set it as the number's voice handler:\n`<Response><Dial timeout=\"20\" action=\"MISSED_CALL_URL\">+1YOUROFFICE</Dial></Response>`\nUse the production URL of **Missed call**.\n4. Set the number's messaging webhook to the production URL of **Text reply**.\n5. Publish. Ring the number, let it ring out, then reply \"no heat\".\n\n### Customization\nEdit the word lists and waiting times in **Decide what to do**.\n\n### Limits\nIf office voicemail picks up, Twilio counts the call as answered. Keep the timeout shorter than your voicemail. Word lists can misread a message.\n\n[Longer guide](https://a2baitech.com/guides/missed-call-text-back-automation/)",
+        "width": 560,
+        "height": 1000
       }
     },
     {
-      "id": "wh-call",
+      "id": "section-receive",
+      "name": "Section: receive",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -10,
+        -260
+      ],
+      "parameters": {
+        "content": "## Receive calls and texts\nBoth Twilio events come in here and pick up your business details.",
+        "width": 440,
+        "height": 760,
+        "color": 7
+      }
+    },
+    {
+      "id": "section-decide",
+      "name": "Section: decide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        450,
+        -260
+      ],
+      "parameters": {
+        "content": "## Decide what to do\nSkips answered calls, hidden numbers, opt-outs and repeats. Then sorts each reply by its words.",
+        "width": 440,
+        "height": 760,
+        "color": 7
+      }
+    },
+    {
+      "id": "section-act",
+      "name": "Section: act",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        910,
+        -260
+      ],
+      "parameters": {
+        "content": "## Text or call\nThe caller gets one text. Emergencies also ring the technician.",
+        "width": 300,
+        "height": 1120,
+        "color": 7
+      }
+    },
+    {
+      "id": "section-failed",
+      "name": "Section: failed",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1230,
+        -260
+      ],
+      "parameters": {
+        "content": "## When a send fails\nLandlines can't receive texts. The owner is told who to ring.",
+        "width": 300,
+        "height": 1120,
+        "color": 7
+      }
+    },
+    {
+      "id": "warning",
+      "name": "Warning",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        230,
+        200
+      ],
+      "parameters": {
+        "content": "**Change these first.** The sample numbers are not real.",
+        "width": 200,
+        "height": 260,
+        "color": 3
+      }
+    },
+    {
+      "id": "missed-call",
       "name": "Missed call",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        0,
+        40,
         0
       ],
-      "webhookId": "callback-missed-call",
       "parameters": {
         "httpMethod": "POST",
-        "path": "callback-missed-call",
+        "path": "missed-call",
         "options": {
           "responseData": "<Response></Response>",
           "responseHeaders": {
@@ -40,7 +119,34 @@
             ]
           }
         }
-      }
+      },
+      "webhookId": "missed-call"
+    },
+    {
+      "id": "text-reply",
+      "name": "Text reply",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        40,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "missed-call-reply",
+        "options": {
+          "responseData": "<Response></Response>",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/xml"
+              }
+            ]
+          }
+        }
+      },
+      "webhookId": "missed-call-reply"
     },
     {
       "id": "settings",
@@ -48,8 +154,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        220,
-        0
+        280,
+        300
       ],
       "parameters": {
         "mode": "manual",
@@ -63,8 +169,8 @@
               "type": "string"
             },
             {
-              "id": "business_phone",
-              "name": "business_phone",
+              "id": "twilio_number",
+              "name": "twilio_number",
               "value": "+15550100000",
               "type": "string"
             },
@@ -75,9 +181,21 @@
               "type": "string"
             },
             {
+              "id": "owner_phone",
+              "name": "owner_phone",
+              "value": "+15550100002",
+              "type": "string"
+            },
+            {
               "id": "booking_link",
               "name": "booking_link",
-              "value": "https://cal.com/your-hvac/visit",
+              "value": "https://example.com/book",
+              "type": "string"
+            },
+            {
+              "id": "emergency_reply",
+              "name": "emergency_reply",
+              "value": "We're calling our on-duty technician now. If you smell gas or see smoke, leave the building and call 911 first.",
               "type": "string"
             }
           ]
@@ -86,162 +204,16 @@
       }
     },
     {
-      "id": "if-missed",
-      "name": "Not answered?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        440,
-        0
-      ],
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "na",
-              "leftValue": "={{ ['no-answer','busy','failed','canceled'].includes($json.body.DialCallStatus || $json.body.CallStatus) }}",
-              "rightValue": true,
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      }
-    },
-    {
-      "id": "sms-back",
-      "name": "Text back",
-      "type": "n8n-nodes-base.twilio",
-      "typeVersion": 1,
-      "position": [
-        660,
-        -20
-      ],
-      "parameters": {
-        "from": "={{ $('Settings').item.json.business_phone }}",
-        "to": "={{ $json.body.From }}",
-        "message": "=Sorry we missed you at {{ $('Settings').item.json.business_name }}. How can we help?",
-        "options": {}
-      }
-    },
-    {
-      "id": "wh-sms",
-      "name": "Text reply",
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
-      "position": [
-        0,
-        300
-      ],
-      "webhookId": "callback-sms-reply",
-      "parameters": {
-        "httpMethod": "POST",
-        "path": "callback-sms-reply",
-        "responseMode": "responseNode",
-        "options": {}
-      }
-    },
-    {
-      "id": "twiml-ok",
-      "name": "Reply to Twilio",
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.1,
-      "position": [
-        220,
-        480
-      ],
-      "parameters": {
-        "respondWith": "text",
-        "responseBody": "<Response></Response>",
-        "options": {
-          "responseHeaders": {
-            "entries": [
-              {
-                "name": "Content-Type",
-                "value": "text/xml"
-              }
-            ]
-          }
-        }
-      }
-    },
-    {
-      "id": "settings2",
-      "name": "Settings (reply)",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        220,
-        300
-      ],
-      "parameters": {
-        "mode": "manual",
-        "includeOtherFields": false,
-        "assignments": {
-          "assignments": [
-            {
-              "id": "f",
-              "name": "from",
-              "value": "={{ $json.body.From }}",
-              "type": "string"
-            },
-            {
-              "id": "x",
-              "name": "text",
-              "value": "={{ $json.body.Body }}",
-              "type": "string"
-            },
-            {
-              "id": "business_name",
-              "name": "business_name",
-              "value": "Cool Air HVAC",
-              "type": "string"
-            },
-            {
-              "id": "business_phone",
-              "name": "business_phone",
-              "value": "+15550100000",
-              "type": "string"
-            },
-            {
-              "id": "tech_on_duty_phone",
-              "name": "tech_on_duty_phone",
-              "value": "+15550100001",
-              "type": "string"
-            },
-            {
-              "id": "booking_link",
-              "name": "booking_link",
-              "value": "https://cal.com/your-hvac/visit",
-              "type": "string"
-            }
-          ]
-        },
-        "options": {}
-      }
-    },
-    {
-      "id": "sort",
-      "name": "Sort reply",
+      "id": "decide-what-to-do",
+      "name": "Decide what to do",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        440,
-        300
+        500,
+        150
       ],
       "parameters": {
-        "jsCode": "// Sort every reply: emergency, repair or quote.\n// Word lists, no AI: free to run and easy to adjust.\nconst EMERGENCY = ['dead', 'not working', 'stopped working', 'no heat', 'no cooling', 'no ac',\n  'no air', 'leak', 'flood', 'smoke', 'burning', 'gas', 'smell', 'sparks', 'carbon monoxide',\n  'baby', 'elderly', 'emergency', 'urgent', 'asap', 'right now'];\nconst QUOTE = ['quote', 'estimate', 'price', 'cost', 'how much', 'new unit', 'replace',\n  'replacement', 'install', 'upgrade'];\n\nreturn $input.all().map(item => {\n  const text = String(item.json.text || '').toLowerCase();\n  const has = list => list.find(w => text.includes(w));\n  const e = has(EMERGENCY);\n  const q = has(QUOTE);\n  const category = e ? 'emergency' : q ? 'quote' : 'repair';\n  return { json: { ...item.json, category, matched: e || q || null } };\n});\n"
+        "jsCode": "// Reads one Twilio event (missed call or text) and decides what happens next.\n// Word lists, no AI. End a word with * to match its longer forms: leak* finds \"leaking\".\nconst EMERGENCY = ['no heat', 'no cooling', 'no ac', 'no air', 'heat is out', 'ac is out',\n  'leak*', 'flood*', 'smoke', 'burning', 'gas', 'smell*', 'spark*', 'carbon monoxide',\n  'baby', 'elderly', 'emergency', 'urgent*', 'asap', 'right now'];\nconst NOT_URGENT = ['not urgent', 'not an emergency', 'no rush', 'no hurry'];\nconst QUOTE = ['quote*', 'estimate*', 'price*', 'cost*', 'how much', 'new unit', 'replac*',\n  'install*', 'upgrade*'];\nconst OPT_OUT = ['stop', 'stopall', 'stop all', 'unsubscribe', 'cancel', 'end', 'quit',\n  'optout', 'revoke', 'start', 'unstop'];\n\n// Minutes before the same person can trigger the same action again.\nconst WAIT = { text_back: 60, emergency: 15, booking: 1440 };\n\n// Numbers Twilio sends when the caller hides theirs.\nconst HIDDEN = ['+266696687', '+7378742833', '+86282452253'];\n\nconst pattern = w => new RegExp('\\\\b' + w.replace('*', '') + (w.endsWith('*') ? '' : '\\\\b'));\nconst find = (list, text) => list.find(w => pattern(w).test(text));\n\n// Kept between runs once the workflow is published. Not kept in manual tests.\nconst store = $getWorkflowStaticData('global');\nstore.sent = store.sent || {};\nconst now = Date.now();\nfor (const key of Object.keys(store.sent)) {\n  if (now - store.sent[key] > 1440 * 60000) delete store.sent[key];\n}\n\nconst out = [];\nfor (const item of $input.all()) {\n  const body = item.json.body || {};\n  const from = String(body.From || '').trim();\n  if (!/^\\+\\d{8,15}$/.test(from) || HIDDEN.includes(from)) continue;\n\n  const isText = Boolean(body.MessageSid || body.SmsSid || body.SmsMessageSid);\n  const text = String(body.Body || '').trim();\n  let action;\n  let wants_quote = false;\n\n  if (!isText) {\n    const status = body.DialCallStatus || body.CallStatus;\n    if (!['no-answer', 'busy', 'failed', 'canceled'].includes(status)) continue;\n    action = 'text_back';\n  } else {\n    let words = text.toLowerCase().replace(/[’]/g, \"'\");\n    if (body.OptOutType || OPT_OUT.includes(words.replace(/[.!]+$/, ''))) continue;\n    if (!text && !Number(body.NumMedia)) continue;\n    for (const phrase of NOT_URGENT) words = words.replaceAll(phrase, ' ');\n    if (find(EMERGENCY, words)) action = 'emergency';\n    else {\n      action = 'booking';\n      wants_quote = Boolean(find(QUOTE, words));\n    }\n  }\n\n  const key = from + ':' + action;\n  const repeat = store.sent[key] && now - store.sent[key] < WAIT[action] * 60000;\n  if (repeat && !isText) continue;          // same person rang again: one text is enough\n  if (repeat) action = 'forward';           // later texts go to the owner, never lost\n  else store.sent[key] = now;\n\n  out.push({ json: { action, from, text: text || '(photo, no words)', wants_quote }, pairedItem: 0 });\n}\nreturn out;\n"
       }
     },
     {
@@ -250,8 +222,8 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        660,
-        300
+        720,
+        120
       ],
       "parameters": {
         "rules": {
@@ -266,8 +238,32 @@
                 },
                 "conditions": [
                   {
-                    "id": "c-emergency",
-                    "leftValue": "={{ $json.category }}",
+                    "id": "is-text_back",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "text_back",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Missed call"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "is-emergency",
+                    "leftValue": "={{ $json.action }}",
                     "rightValue": "emergency",
                     "operator": {
                       "type": "string",
@@ -290,9 +286,9 @@
                 },
                 "conditions": [
                   {
-                    "id": "c-repair",
-                    "leftValue": "={{ $json.category }}",
-                    "rightValue": "repair",
+                    "id": "is-booking",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "booking",
                     "operator": {
                       "type": "string",
                       "operation": "equals"
@@ -302,7 +298,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "Repair"
+              "outputKey": "Booking"
             },
             {
               "conditions": {
@@ -314,9 +310,9 @@
                 },
                 "conditions": [
                   {
-                    "id": "c-quote",
-                    "leftValue": "={{ $json.category }}",
-                    "rightValue": "quote",
+                    "id": "is-forward",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "forward",
                     "operator": {
                       "type": "string",
                       "operation": "equals"
@@ -326,7 +322,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "Quote"
+              "outputKey": "Later text"
             }
           ]
         },
@@ -334,50 +330,120 @@
       }
     },
     {
-      "id": "call-tech",
-      "name": "Call tech on duty",
+      "id": "text-the-caller-back",
+      "name": "Text the caller back",
       "type": "n8n-nodes-base.twilio",
       "typeVersion": 1,
       "position": [
-        900,
-        180
+        1010,
+        -80
+      ],
+      "parameters": {
+        "from": "={{ $('Settings').first().json.twilio_number }}",
+        "to": "={{ $json.from }}",
+        "message": "=Sorry we missed your call to {{ $('Settings').first().json.business_name }}. How can we help?",
+        "options": {}
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "ring-the-technician",
+      "name": "Ring the technician",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        1010,
+        90
       ],
       "parameters": {
         "resource": "call",
-        "from": "={{ $('Settings (reply)').item.json.business_phone }}",
-        "to": "={{ $('Settings (reply)').item.json.tech_on_duty_phone }}",
-        "message": "=Urgent job. {{ $json.from }} says: {{ $json.text }}. Call them back on {{ $json.from }}."
-      }
+        "from": "={{ $('Settings').first().json.twilio_number }}",
+        "to": "={{ $('Settings').first().json.tech_on_duty_phone }}",
+        "message": "=Urgent job for {{ $('Settings').first().json.business_name }}. The customer says: {{ $json.text }}. Their number is {{ $json.from.replace('+', '').split('').join(' ') }}. It is also in your texts."
+      },
+      "onError": "continueErrorOutput"
     },
     {
-      "id": "sms-booking-r",
-      "name": "Send booking link (repair)",
+      "id": "text-the-technician",
+      "name": "Text the technician",
       "type": "n8n-nodes-base.twilio",
       "typeVersion": 1,
       "position": [
-        900,
-        320
+        1010,
+        260
       ],
       "parameters": {
-        "from": "={{ $('Settings (reply)').item.json.business_phone }}",
-        "to": "={{ $json.from }}",
-        "message": "=Thanks! Pick a time that works and we'll be there: {{ $('Settings (reply)').item.json.booking_link }}",
+        "from": "={{ $('Settings').first().json.twilio_number }}",
+        "to": "={{ $('Settings').first().json.tech_on_duty_phone }}",
+        "message": "=URGENT from {{ $json.from }}: {{ $json.text }}",
         "options": {}
-      }
+      },
+      "onError": "continueErrorOutput"
     },
     {
-      "id": "sms-booking-q",
-      "name": "Send booking link (quote)",
+      "id": "tell-the-customer",
+      "name": "Tell the customer",
       "type": "n8n-nodes-base.twilio",
       "typeVersion": 1,
       "position": [
-        900,
-        460
+        1010,
+        430
       ],
       "parameters": {
-        "from": "={{ $('Settings (reply)').item.json.business_phone }}",
+        "from": "={{ $('Settings').first().json.twilio_number }}",
         "to": "={{ $json.from }}",
-        "message": "=Thanks! Pick a time that works and we'll be there: {{ $('Settings (reply)').item.json.booking_link }}",
+        "message": "={{ $('Settings').first().json.emergency_reply }}",
+        "options": {}
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "send-booking-link",
+      "name": "Send booking link",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        1010,
+        600
+      ],
+      "parameters": {
+        "from": "={{ $('Settings').first().json.twilio_number }}",
+        "to": "={{ $json.from }}",
+        "message": "={{ $json.wants_quote ? 'Happy to give you a price.' : 'Thanks, we can help.' }} Pick a time that suits you: {{ $('Settings').first().json.booking_link }}",
+        "options": {}
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "forward-to-the-owner",
+      "name": "Forward to the owner",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        1010,
+        710
+      ],
+      "parameters": {
+        "from": "={{ $('Settings').first().json.twilio_number }}",
+        "to": "={{ $('Settings').first().json.owner_phone }}",
+        "message": "=Another text from {{ $json.from }}: {{ $json.text }}",
+        "options": {}
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "alert-the-owner",
+      "name": "Alert the owner",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        1330,
+        300
+      ],
+      "parameters": {
+        "from": "={{ $('Settings').first().json.twilio_number }}",
+        "to": "={{ $('Settings').first().json.owner_phone }}",
+        "message": "=We could not send a message or call about {{ $('Decide what to do').item.json.from }}. Please ring them yourself.{{ $('Decide what to do').item.json.action === 'text_back' ? '' : ' They said: ' + $('Decide what to do').item.json.text }}",
         "options": {}
       }
     }
@@ -394,57 +460,29 @@
         ]
       ]
     },
-    "Settings": {
-      "main": [
-        [
-          {
-            "node": "Not answered?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Not answered?": {
-      "main": [
-        [
-          {
-            "node": "Text back",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        []
-      ]
-    },
     "Text reply": {
       "main": [
         [
           {
-            "node": "Settings (reply)",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Reply to Twilio",
+            "node": "Settings",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Settings (reply)": {
+    "Settings": {
       "main": [
         [
           {
-            "node": "Sort reply",
+            "node": "Decide what to do",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Sort reply": {
+    "Decide what to do": {
       "main": [
         [
           {
@@ -459,21 +497,110 @@
       "main": [
         [
           {
-            "node": "Call tech on duty",
+            "node": "Text the caller back",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Send booking link (repair)",
+            "node": "Ring the technician",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Text the technician",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Tell the customer",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Send booking link (quote)",
+            "node": "Send booking link",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Forward to the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text the caller back": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Alert the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ring the technician": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Alert the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text the technician": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Alert the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the customer": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Alert the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send booking link": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Alert the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Forward to the owner": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Alert the owner",
             "type": "main",
             "index": 0
           }
@@ -485,9 +612,5 @@
     "executionOrder": "v1"
   },
   "pinData": {},
-  "meta": {
-    "templateCredsSetupCompleted": false
-  },
-  "tags": [],
   "active": false
 }
