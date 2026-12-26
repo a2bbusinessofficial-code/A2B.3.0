@@ -116,9 +116,9 @@ for(const video of document.querySelectorAll('.melvin video')){
 const youtube='https://www.youtube-nocookie.com'
 let closeFilm
 for(const cover of document.querySelectorAll('[data-youtube]')){
- let player,loaded,nudge
+ let player,ready,hello,nudge
  const say=message=>player?.contentWindow?.postMessage(JSON.stringify({id:cover.dataset.youtube,...message}),youtube)
- const play=()=>say({event:'command',func:'playVideo',args:[]})
+ const play=()=>{if(ready)say({event:'command',func:'playVideo',args:[]})} // A command sent before it answers breaks the player.
  function load(autoplay=0){
   if(player)return
   player=document.createElement('iframe')
@@ -128,7 +128,10 @@ for(const cover of document.querySelectorAll('[data-youtube]')){
   player.allowFullscreen=true
   player.referrerPolicy='strict-origin-when-cross-origin'
   player.tabIndex=-1
-  player.onload=()=>{loaded=true;say({event:'listening'})}
+  player.onload=()=>{
+   clearInterval(hello)
+   hello=setInterval(()=>say({event:'listening'}),150)
+  }
   cover.before(player)
  }
  function stop(){
@@ -144,7 +147,14 @@ for(const cover of document.querySelectorAll('[data-youtube]')){
  }
  addEventListener('message',e=>{
   if(e.origin!==youtube||e.source!==player?.contentWindow)return
-  try{if(JSON.parse(e.data).info?.playerState===1&&nudge)show()}catch{}
+  let data
+  try{data=JSON.parse(e.data)}catch{return}
+  if(data.event==='onReady'||data.event==='initialDelivery'){
+   clearInterval(hello)
+   ready=true
+   if(nudge)play()
+  }
+  if(nudge&&(data.info?.playerState===1||data.info?.currentTime>.1))show()
  })
  cover.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')load()})
  cover.addEventListener('focus',()=>load())
@@ -159,11 +169,10 @@ for(const cover of document.querySelectorAll('[data-youtube]')){
   load(1)
   play()
   cover.classList.add('loading')
-  // A player that is still loading misses the first message, so repeat it until the film runs.
-  // The cover stays until then. If a browser refuses for four seconds, YouTube's own button takes over.
-  let tries=0
-  nudge=setInterval(()=>{if(++tries>16)return show();if(loaded){say({event:'listening'});play()}},250)
-  closeFilm=()=>{stop();player.remove();player=loaded=null;cover.hidden=false}
+  // The cover stays until the film runs. If a browser refuses for four seconds, or YouTube doesn't load in ten, its own player shows.
+  let tries=0,refused=0
+  nudge=setInterval(()=>{if(++tries>40||ready&&++refused>16)return show();if(tries%4===0)play()},250)
+  closeFilm=()=>{stop();clearInterval(hello);player.remove();player=ready=null;cover.hidden=false}
  }
 }
 
