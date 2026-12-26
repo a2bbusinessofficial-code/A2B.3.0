@@ -88,5 +88,6 @@
 - [Contact A2B AI Technologies | Show us one job](https://a2baitech.com/contact/): Show us one job. We’ll tell you what we’d build, or whether you need us at all.
 - [How an AI automation project works, step by step](https://a2baitech.com/how-it-works/): We start with one job your team repeats. Here’s each step, how long it takes and what you walk away with.
 - [About A2B AI Technologies | Thiruvananthapuram, Kerala](https://a2baitech.com/about/): A2B designs, builds and maintains AI systems that take repetitive work off your team. We are four founders, based in Thiruvananthapuram, India.
+- [ZTRIKE: simple web analytics for small sites](https://a2baitech.com/ztrike/): ZTRIKE shows small website owners who is visiting, where they came from and what they did. We designed it, built it and run it ourselves.
 - [Company details](https://a2baitech.com/company/): We build and maintain AI tools and workflows in Thiruvananthapuram, Kerala, India.
 - [AI automation project questions answered](https://a2baitech.com/faq/): What to bring, how we scope a project and what happens after delivery.
