@@ -17,7 +17,7 @@
 - [Shared AI workspace setup for teams](https://a2baitech.com/services/workspace/): Your guides, examples and instructions in one place, so nobody has to ask which file is the latest.
 - [Custom AI development for small teams](https://a2baitech.com/services/custom-ai/): Some jobs don’t fit any app. We build a small tool around the one decision your team makes all day.
 - [Automation repair, maintenance and monitoring](https://a2baitech.com/services/maintenance/): We fix the automations you already have, then make sure the right person hears when one stops.
-- [AI workflows for six industries](https://a2baitech.com/industries/): Six ordinary working days, with the busywork already handled. Find the one that looks like yours.
+- [AI workflows for six industries](https://a2baitech.com/industries/): The calls get logged, the replies get drafted and the report is waiting. Your team checks the work instead of chasing it.
 - [AI automation for home service businesses](https://a2baitech.com/industries/home-services/): How a home services team turns missed calls and repeat messages into one clear callback for dispatch.
 - [AI automation for clinics: fill cancelled slots](https://a2baitech.com/industries/clinics/): How a clinic can fill a cancelled appointment without promising the same time twice, with reception in control.
 - [AI automation for real estate agents](https://a2baitech.com/industries/real-estate/): How an estate agent gets the area, budget and viewing time from a new buyer in one brief, and checks the listing before confirming.
@@ -27,7 +27,7 @@
 
 ## Proof
 
-- [AI automation case studies](https://a2baitech.com/case-studies/): Three real projects in plain words. What was slow, what we built and what changed. Each has a short video.
+- [AI automation case studies](https://a2baitech.com/case-studies/): Melvin’s monthly client report used to take 2 to 3 days. Now the first draft takes under 30 seconds.
 - [SEO reporting automation case study](https://a2baitech.com/case-studies/seo-reporting/): Melvin prepared his monthly client report by hand. We built a system that writes the first draft and sends it to him.
 - [Teaching AI a brand’s own look](https://a2baitech.com/case-studies/brand-image-system/): The agency had a style people could recognise. We built a system that learns that style and checks new images against it.
 - [A 1,500-page sacred text, made into short videos](https://a2baitech.com/case-studies/sacred-text-publishing/): The aim was to bring a sacred text to younger people through social media. Making each video by hand would have taken months.
@@ -43,7 +43,7 @@
 
 ## Free n8n workflows
 
-- [38 free n8n workflow templates to download](https://a2baitech.com/workflows/): Every workflow from our reels, open from the first step to the last. Find the one you came for and make it your own. We won’t ask for your email.
+- [38 free n8n workflow templates to download](https://a2baitech.com/workflows/): Automations for missed calls, quotes, bookings and invoices. Download one, change it and keep it. No email needed.
 - [Reply to a missed HVAC call: free n8n workflow](https://a2baitech.com/workflows/01-callback-hvac/): Route a repair request to a booking link and flag urgent words for the on-call technician.
 - [Fill a dental cancellation: free n8n workflow](https://a2baitech.com/workflows/02-waitlist-dentist/): Offer an opening to eligible waitlist members, using a short-notice list for slots less than two hours away.
 - [Arrange a property viewing: free n8n workflow](https://a2baitech.com/workflows/03-fast-real-estate-agent/): Match area and budget against listings and check the agent’s calendar before confirming.
