@@ -30,7 +30,6 @@
 :is(.built,.said,.case-next){margin-top:var(--space)}
 .case-next{padding-top:var(--space)}
 :is(.swap>div,.built ol){margin-top:28px}
-.case-list{gap:var(--space)}
 
 /* The scroll story holds in the middle of the screen, without a full screen of white around it */
 @media(min-width:801px) and (prefers-reduced-motion:no-preference){
@@ -111,7 +110,6 @@
 /* Forms that send */
 .enquiry[hidden]{display:none}
 .enquiry{display:grid;grid-template-columns:repeat(3,1fr);gap:20px 18px;margin-top:30px}
-.talk-form .enquiry{grid-template-columns:1fr 1fr;margin:0}
 .enquiry .wide,.enquiry .send,.enquiry .form-status{grid-column:1/-1}
 .enquiry label{display:block;font:530 17px/1.35 Inter;letter-spacing:-.02em}
 .enquiry small{display:block;margin-top:4px;font:450 16px/1.45 Urbanist;letter-spacing:0;opacity:.85}
@@ -126,30 +124,36 @@
 .enquiry .send p{margin:0;font-size:17px}
 .enquiry .form-status{margin:0;font-weight:600}
 .enquiry .form-status:empty{display:none}
-.talk-form,.asked{display:grid;grid-template-columns:36fr 57fr;gap:7%;scroll-margin-top:40px}
-.asked{margin-top:var(--space)}
-.edition :is(.talk-form,.asked,.after) h2{font-size:clamp(34px,3.7vw,56px);line-height:1.08;font-weight:370;margin:0 0 16px}
-.edition .paper :is(.talk-form,.asked,.after) em{color:var(--green)}
-.talk-form #context{color:var(--green);font-weight:600}
-.asked .faq:first-child summary{padding-top:8px}
-.edition .asked .faq summary{font-size:clamp(19px,1.6vw,24px);padding-block:20px}
+.edition .after h2{font-size:clamp(34px,3.7vw,56px);line-height:1.08;font-weight:370;margin:0 0 16px}
+.edition .paper .after em{color:var(--green)}
+/* Contact: the form is the opening, on the first screen of a laptop and a phone */
+.edition .lead:has(.talk-form){display:grid;grid-template-columns:minmax(0,43fr) minmax(0,50fr);gap:0 7%;align-items:center;min-height:min(calc(100dvh - var(--bar)),760px);padding-block:20px 48px}
+.edition .talk-form{padding:clamp(24px,2.3vw,34px);border-radius:26px;background:white;color:#101713;box-shadow:0 24px 70px #0006}
+.talk-form .enquiry{grid-template-columns:1fr 1fr;gap:16px;margin:0}
+/* Holds the card's height until the script turns the form on */
+.talk-form .enquiry[hidden]{display:grid;visibility:hidden}
+.talk-form .enquiry :is(input,textarea){margin-top:6px;padding:11px 14px}
+.talk-form .enquiry textarea{height:104px}
+.edition .talk-form p{margin:0;max-width:none;color:#33443c;font-size:16px;line-height:1.45}
+.edition .talk-form #context{color:var(--green);font-weight:600;margin-bottom:12px}
+.edition .talk-form :is(#context,.form-status):empty{display:none}
+.edition .talk-form .instead{margin-top:16px;padding-top:14px;border-top:1px solid #d5e2db}
+.talk-form .instead a{color:var(--green);text-decoration:underline;text-underline-offset:3px}
 .after ol{list-style:none;counter-reset:n;display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin:28px 0;padding:0}
 .after li{counter-increment:n;border-top:2px solid #47b68a;padding-top:16px}
 .after li:before{content:counter(n);font:520 17px Inter;color:var(--green)}
 .inside .after h3{font-size:clamp(21px,1.8vw,27px);margin:6px 0 8px}
 .after .more{margin-left:14px}
-.foot-brand .promise{color:#7fe7ba}
 /* One reachable button on phones */
 .stick{display:none}
 @media screen and (max-width:760px){
  .stick{display:block;position:fixed;z-index:40;inset:auto 12px max(12px,env(safe-area-inset-bottom));transform:translateY(160%);visibility:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility .3s}
  .stick.on{transform:none;visibility:visible}
- .stick a{display:flex;align-items:center;gap:10px;min-height:60px;padding:9px 20px;border-radius:18px;background:var(--highlight);color:#07130e;box-shadow:0 10px 30px #0006;text-decoration:none}
- .stick strong{font:600 17px/1.2 Inter;letter-spacing:-.025em}
- .stick span{margin-left:auto;font:500 13.5px/1.2 Inter;text-align:right}
- .stick i{font:500 21px Inter}
- .enquiry,.talk-form .enquiry,.talk-form,.asked,.after ol{grid-template-columns:minmax(0,1fr)}
- .talk-form,.asked{gap:22px}
+ .stick a{display:grid;grid-template-columns:1fr auto;align-items:center;align-content:center;gap:2px 10px;min-height:60px;padding:9px 20px;border-radius:18px;background:var(--highlight);color:#07130e;box-shadow:0 10px 30px #0006;text-decoration:none}
+ .stick strong{font:600 18px/1.2 Inter;letter-spacing:-.025em}
+ .stick span{grid-row:2;font:500 14px/1.2 Inter}
+ .stick i{grid-row:1/3;grid-column:2;font:500 21px Inter}
+ .enquiry,.after ol{grid-template-columns:minmax(0,1fr)}
  .crumbs{margin-bottom:12px}
  .after .more{margin:8px 0 0;display:flex}
 }
@@ -206,7 +210,7 @@
 .edition .reading>.terms+.proof{border-top:0}
 /* One grid for every two-column section, so the right-hand column always starts on the same line */
 @media(min-width:801px){
- .edition .reading :is(.slice,.exercise,#checks,.talk-form,.asked,.evidence,.buying,.handoff,.case-next,.origin,.proof,.picker),.edition .case-list article{grid-template-columns:minmax(0,46fr) minmax(0,46fr);gap:0 8%}
+ .edition .reading :is(.slice,.exercise,#checks,.evidence,.buying,.handoff,.case-next,.origin,.proof,.picker){grid-template-columns:minmax(0,46fr) minmax(0,46fr);gap:0 8%}
  .edition .reading .feature-pair{grid-template-columns:minmax(0,46fr) minmax(0,46fr);gap:0 8%}
  .edition .directory a{grid-template-columns:minmax(0,46fr) minmax(0,38fr) 40px;gap:0 8%;justify-content:space-between}
  .edition .field-notes article{grid-template-columns:minmax(0,24fr) minmax(0,70fr);gap:0 6%;padding:42px 0}
@@ -286,4 +290,18 @@
  .journey #clients .said-home{grid-template-columns:minmax(0,1fr);gap:24px;padding:28px 22px 32px}
  .journey #clients .said-home h2{order:-1;font-size:34px;line-height:1.12}
  .journey #clients .melvin{width:100%;max-width:230px}
+}
+@media screen and (max-width:900px){.edition .lead:has(.talk-form){grid-template-columns:minmax(0,1fr);gap:18px;min-height:0;padding-block:8px 40px}}
+@media screen and (max-width:760px){
+ .lead:has(.talk-form) .crumbs{display:none}
+ .edition .lead:has(.talk-form) h1{font-size:clamp(29px,8.4vw,36px);margin-bottom:6px}
+ .edition .lead:has(.talk-form) h1+p{margin:0;font-size:16px}
+ .edition .talk-form{padding:16px;border-radius:22px}
+ .edition .talk-form #context{margin-bottom:6px}
+ .talk-form .enquiry{gap:12px 10px}
+ .talk-form .enquiry label{font-size:16px}
+ .talk-form .enquiry small{font-size:15px;margin-top:2px}
+ .talk-form .enquiry :is(input,textarea){padding:9px 12px}
+ .talk-form .enquiry textarea{height:72px;min-height:72px}
+ .talk-form .enquiry .send{gap:8px 16px}
 }

@@ -16,34 +16,55 @@ a.chip:hover{border-color:var(--highlight);text-decoration:none!important}
 .sector-grid .object{width:min(78%,21vh);margin:0 auto 6px}
 .field-links.sector-grid strong{display:block;margin:0;font:450 clamp(17px,1.4vw,21px)/1.25 Inter;letter-spacing:-.035em;color:white;text-decoration:none!important}
 /* Films */
-.inside .gift.film{max-width:640px}
-.film video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#0a0a0a;border:1px solid #80ffc885;border-radius:20px;box-shadow:0 28px 55px #0008}
-.film iframe,.film .watch img{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#0a0a0a;border:1px solid #80ffc885;border-radius:20px;box-shadow:0 28px 55px #0008}
-.inside .film .watch{position:relative;display:block;margin:0;color:#06251a}
-.inside .film .watch img{float:none;width:100%;margin:0}
-.film .watch span{position:absolute;left:20px;bottom:26px;display:flex;align-items:center;gap:9px;height:46px;padding:0 22px 0 17px;border-radius:40px;background:var(--highlight);font:560 16px Inter;box-shadow:0 10px 30px #0008;transition:scale .18s}
-.film .watch:hover span{scale:1.06}
-.film .watch svg{width:23px;height:23px;fill:currentColor}
-@media(max-width:800px){.film .watch span{left:14px;bottom:14px;height:44px;padding:0 15px 0 11px;font-size:15px}}
-.film figcaption{font:460 17px/1.4 Urbanist;color:#c4d6cd;margin-top:16px}
+/* The player: a designed cover, one play button and the length. It runs the full width of the page. */
+.player{position:relative;overflow:hidden;aspect-ratio:16/9;border-radius:clamp(16px,2vw,28px);background:#0a0a0a}
+.inside .player .watch{position:relative;z-index:1;display:block;height:100%;margin:0;background:#0a0a0a}
+.inside .player img{float:none;display:block;width:100%;height:100%;max-width:none;margin:0;border:0;border-radius:0;object-fit:cover;transition:scale .6s cubic-bezier(.2,.7,.2,1)}
+.player i{position:absolute;left:50%;top:47%;display:grid;place-items:center;width:clamp(60px,9.5%,124px);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:white;color:#080908;box-shadow:0 16px 50px #0009;transition:scale .25s,background .25s}
+.player svg{width:44%;height:44%;margin-left:8%;fill:currentColor;stroke:none}
+.player time{position:absolute;right:clamp(12px,1.8vw,26px);top:clamp(12px,1.8vw,26px);padding:7px 11px;border-radius:9px;background:#000c;color:white;font:550 clamp(13px,1.2vw,17px)/1 Inter;font-variant-numeric:tabular-nums}
+.player .watch:is(:hover,:focus-visible) img{scale:1.025}
+.player .watch:is(:hover,:focus-visible) i{scale:1.1;background:var(--highlight)}
+.inside .player .watch:hover{text-decoration:none!important}
+.player .watch:focus-visible{outline-offset:-5px}
+.inside .player .watch[hidden]{display:none}
+.player .loading i:after{content:"";position:absolute;inset:-9px;border-radius:50%;border:4px solid #fff4;border-top-color:var(--highlight);animation:film-wait .8s linear infinite}
+@keyframes film-wait{to{rotate:1turn}}
+.player iframe{position:absolute;inset:0;display:block;width:100%;height:100%;border:0;background:#0a0a0a}
+/* A case study opens like a film: the title across the top, the video under it */
+.inside .edition .lead:has(.film){display:block;min-height:0;padding-block:clamp(34px,3.6vw,58px) clamp(120px,11vw,180px)}
+.inside .lead:has(.film)>div:first-child{display:grid;grid-template-columns:58fr 36fr;gap:0 6%;align-items:end}
+.inside .lead:has(.film)>div:first-child>:not(h1,p){grid-column:1/-1}
+.inside .lead:has(.film) h1{margin-bottom:0;font-size:clamp(38px,4.3vw,70px)}
+.inside .lead:has(.film)>div:first-child>p{margin:0 0 8px;text-wrap:pretty}
+.inside .gift.film{max-width:none;margin-top:clamp(26px,2.8vw,44px)}
+.film .player{box-shadow:0 0 0 1px #ffffff1f,0 40px 110px #00c47c33}
 /* One left edge and calmer gaps on every inner page */
 .edition .reading{max-width:1280px}
 .edition .slice{padding-block:clamp(28px,3.3vw,48px);align-items:baseline}
 .edition .slice .more{margin-top:0}
 .edition .reading>.directory+.slice{border-top:0}
 /* Case studies */
-.case-list{display:grid;gap:clamp(44px,5vw,76px);scroll-margin-top:30px}
-.case-list article{display:grid;grid-template-columns:49fr 46fr;gap:5%;align-items:center}
-.case-poster{position:relative;display:block;overflow:hidden;border-radius:22px;background:#0a0a0a;box-shadow:0 18px 40px #06281e2b}
-.case-poster img{display:block;width:100%;height:auto;transition:scale .35s}
-.case-poster span{position:absolute;left:18px;bottom:18px;display:flex;align-items:center;gap:8px;height:42px;padding:0 17px 0 13px;border-radius:30px;background:var(--highlight);color:#06251a;font:560 15px Inter}
-.case-poster svg{width:20px;height:20px;fill:currentColor}
-.case-poster:hover img{scale:1.025}
-.case-list h2{font-size:clamp(28px,2.9vw,45px);line-height:1.1;letter-spacing:-.05em}
+.case-list{display:grid;gap:clamp(64px,8vw,120px);scroll-margin-top:30px}
+.case-list .player{box-shadow:0 26px 60px #06281e3d}
+.case-list .player+div{display:grid;grid-template-columns:58fr 36fr;gap:6%;align-items:start;margin-top:clamp(22px,2.4vw,36px)}
+.case-list h2{font-size:clamp(28px,3.1vw,48px);line-height:1.1;letter-spacing:-.05em}
 .case-list h2 a:hover{color:var(--green)}
-.case-list .case-who{font:500 16px/1.4 Inter;color:var(--green);margin-bottom:12px}
-.case-list h2+p{margin-top:16px}
+.case-list .case-who{font:500 16px/1.4 Inter;color:var(--green);margin-bottom:10px}
 .case-list .more{margin-top:12px}
+/* Laptops show about 600 pixels of a page, so from here up the text sits beside the film and both fit on one screen */
+@media(min-width:1000px){
+ .case-list{gap:clamp(52px,5vw,88px)}
+ .case-list article{display:grid;grid-template-columns:minmax(0,62fr) minmax(0,33fr);gap:5%;align-items:center}
+ .case-list .player{width:100%;max-width:calc((100svh - 130px)*16/9)}
+ .case-list .player+div{display:block;margin:0}
+ .case-list .player+div>div+div{margin-top:16px}
+ .case-list h2{font-size:clamp(28px,2.5vw,42px)}
+ .inside .edition .lead:has(.film){display:grid;grid-template-columns:minmax(0,38fr) minmax(0,58fr);gap:4%;align-items:center;padding-block:clamp(26px,3vw,60px) clamp(104px,9.5vw,170px)}
+ .inside .lead:has(.film)>div:first-child{display:block}
+ .inside .lead:has(.film) h1{margin:0 0 20px;font-size:clamp(38px,3.5vw,54px)}
+ .inside .gift.film{margin:0}
+}
 .swap,.built,.case-next{scroll-margin-top:30px}
 .edition :is(.swap,.built,.said,.case-next) h2{font-size:clamp(36px,4vw,60px);line-height:1.08;font-weight:370}
 .edition .paper :is(.swap,.built,.said,.case-next) em{color:var(--green)}
@@ -117,7 +138,8 @@ a.chip:hover{border-color:var(--highlight);text-decoration:none!important}
  .journey section.chapter#trades{padding-block:clamp(44px,7vh,66px)}
 }
 @media(max-width:800px){
- .case-list article,.case-next,.swap>div{grid-template-columns:1fr;gap:22px}
+ .case-next,.swap>div{grid-template-columns:1fr;gap:22px}
+ .case-list .player+div,.inside .lead:has(.film)>div:first-child{grid-template-columns:1fr;gap:12px}
  .swap>div{gap:44px}
  .swap article:first-child i{right:auto;left:26px;top:auto;bottom:-21px}
  .swap article+article i{left:26px;top:-21px;margin:0}
@@ -152,9 +174,8 @@ a.chip:hover{border-color:var(--highlight);text-decoration:none!important}
 .journey .chapter.contrast a:not(.btn-arrow,.field-links a){color:#68f4b6}
 .journey #resources h2 em{color:#007a55}
 /* A large play button until the film starts */
-:is(.film,.melvin){position:relative}
+.melvin{position:relative}
 .play{position:absolute;inset:0;width:100%;display:grid;place-items:center;border-radius:20px;color:#06251a}
-.film .play{inset:0 0 auto;aspect-ratio:16/9}
 .play span{display:flex;align-items:center;gap:9px;height:52px;padding:0 22px 0 17px;border-radius:40px;background:var(--highlight);font:560 16px Inter;box-shadow:0 10px 30px #0008;transition:scale .18s}
 .play:hover{text-decoration:none}.play:hover span{scale:1.06}
 .play svg{width:23px;height:23px;fill:currentColor;stroke:none}
@@ -165,16 +186,11 @@ a.chip:hover{border-color:var(--highlight);text-decoration:none!important}
  .said-home .play span{height:46px;padding:0 15px 0 11px;font-size:15px}
 }
 .edition .library a{align-items:stretch;justify-content:flex-start;text-align:left}
-.film .play{place-items:end start;padding:0 0 26px 20px}
-.film .play span{height:46px}
-@media(max-width:800px){.film .play{padding:0 0 16px 14px}.film .play span{height:44px;padding:0 15px 0 11px;font-size:15px}}
 .paper .field-notes em,.paper .examples em{color:var(--green)}
 @media(max-width:800px){
  .swap article:first-child i{left:auto;right:26px}
  .swap article+article i{left:auto;right:26px}
  .swap article:first-child:after{left:auto;right:46px}
- .film .play span,.case-poster span{height:38px;font-size:14px}
- .case-poster span{left:14px;bottom:14px}
 }
 
 /* Homepage panels open under the pointer, by tap or by keyboard */
