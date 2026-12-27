@@ -1,0 +1,49 @@
+<!doctype html><meta charset="utf-8"><title>Case study covers</title>
+<!-- Three 1920 x 1080 covers for the case study films. render.mjs photographs each section. Pictures come from the films' own folders. -->
+<style>
+@font-face{font-family:Inter;src:url(../../dist-v4/home/inter-latin-wght-normal.woff2);font-weight:100 900}
+*{box-sizing:border-box;margin:0}body{background:#444;font-family:Inter}
+section{position:relative;width:1920px;height:1080px;overflow:hidden;color:white;background:#070a09;margin-bottom:40px}
+h2{position:absolute;z-index:5;left:92px;bottom:78px;font-weight:640;font-size:168px;line-height:.95;letter-spacing:-.062em;text-wrap:nowrap}
+h2 small{display:block;font-size:84px;font-weight:520;letter-spacing:-.05em;line-height:1.1;margin-bottom:16px}
+/* Melvin */
+#seo-reporting{background:radial-gradient(ellipse 55% 70% at 0% 100%,#064a35,transparent),#070a09}
+#seo-reporting .man{position:absolute;right:0;top:-330px;width:900px;-webkit-mask-image:linear-gradient(90deg,transparent 0,#0002 12%,#000a 26%,#000 40%)}
+#seo-reporting:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#050807d9 3%,#05080766 22%,transparent 42%)}
+#seo-reporting h2{font-size:148px}
+#seo-reporting h2 small{color:#a9bab2}
+#seo-reporting h2 s{text-decoration-thickness:7px;text-decoration-color:#ff5a4d}
+.apps{position:absolute;z-index:5;left:92px;top:84px;display:flex;gap:22px}
+.apps span{display:grid;place-items:center;width:124px;height:124px;border-radius:30px;background:white}
+.apps img{width:76px;height:76px;object-fit:contain}
+/* Brand */
+#brand-image-system div{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;background:#fff}
+#brand-image-system div img{width:100%;height:1080px;object-fit:cover;object-position:46% 50%;margin-top:-70px}
+#brand-image-system:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#1a0803 7%,#1a0803b8 24%,transparent 45%)}
+#brand-image-system h2{font-size:150px}
+/* Sacred text */
+#sacred-text-publishing{background:#1b0f02;perspective:1700px}
+.wall{position:absolute;left:-190px;top:-250px;width:2050px;display:grid;grid-template-columns:repeat(9,1fr);gap:22px;transform:rotateX(16deg) rotateY(20deg) rotateZ(-7deg)}
+.page{height:270px;padding:20px 12px;text-align:center;background:#f6ecd2;border-radius:6px;color:#54340a;font:600 27px/1.5 "Nirmala UI",Raavi;box-shadow:0 12px 24px #0007}
+.page i{display:block;height:4px;margin:10px 8px 0;background:#b99a64}
+#sacred-text-publishing:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#140a00f5 5%,#140a00a6 32%,#140a0033 60%),radial-gradient(circle at 80% 48%,#ffae2170,transparent 42%),linear-gradient(90deg,#3d220066,#7a470059)}
+.phone{position:absolute;z-index:4;right:150px;top:62px;width:500px;height:1100px;border-radius:74px;border:15px solid #0c0906;transform:rotateY(-13deg) rotateZ(3deg);background:radial-gradient(circle at 50% 42%,#ffd566,#d8931b 38%,#7a4405 78%,#4a2802);box-shadow:0 0 170px #ffb0357a,-34px 46px 80px #000b;display:grid;align-content:start;justify-items:center;padding-top:190px;color:#fffbe8;font:600 86px/1.5 "Nirmala UI",Raavi;text-shadow:0 0 26px #fff6c8;white-space:pre;text-align:center}
+</style>
+<section id="seo-reporting">
+ <img class="man" src="../../../video-kit/video-projects/v016-melvin-case-study/assets/mel/a0005.jpg">
+ <div class="apps"><span><img src="../../../video-kit/video-projects/v016-melvin-case-study/assets/gsc.svg"></span><span><img src="../../../video-kit/video-projects/v016-melvin-case-study/assets/ga.svg"></span></div>
+ <h2><small><s>2 to 3 days</s></small>under 30 seconds</h2>
+</section>
+<section id="brand-image-system">
+ <div><img src="../../../video-kit/video-projects/v017-brand-image-system/assets/img/v0.jpg"><img src="../../../video-kit/video-projects/v017-brand-image-system/assets/img/v3.jpg"><img src="../../../video-kit/video-projects/v017-brand-image-system/assets/img/d_neon.jpg"></div>
+ <h2>Which one is off brand?</h2>
+</section>
+<section id="sacred-text-publishing">
+ <div class="wall"></div>
+ <div class="phone">ੳ ਅ ੲ
+ਸ ਹ ਕ
+ਖ ਗ ਘ
+ਙ ਚ ਛ</div>
+ <h2><small>1,500 pages into</small>short videos</h2>
+</section>
+<script>document.querySelector('.wall').innerHTML='<div class="page">ੳ ਅ ੲ ਸ<br>ਹ ਕ ਖ ਗ<br>ਘ ਙ ਚ ਛ<i></i><i></i><i></i><i></i></div>'.repeat(63)</script>

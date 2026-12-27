@@ -28,7 +28,7 @@ Before launch, confirm:
 
 - Melvin is happy with his name, video and quote on this site.
 - The creative agency (unnamed) and Siddhant Gupta are happy with their case studies.
-- `info@a2baitech.com` works, or change `email` in [footer.mjs](footer.mjs).
+- `info@a2baitech.com` works (confirmed 26 Dec 2026). It is set once in [footer.mjs](footer.mjs).
 
 ## 3D objects
 

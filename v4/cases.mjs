@@ -36,21 +36,21 @@ export const cases=[
   next:services[1],label:'See workflow automation'}
 ].map(c=>({...c,path:root+c.slug+'/'}))
 export const caseShots=cases.map(c=>'assets/casestudy/'+c.shot[0])
-export const filmFiles=[...cases.map(c=>c.slug+'.webp'),'melvin.mp4','melvin.webp']
+export const filmFiles=[...cases.map(c=>c.slug+'-cover.webp'),'melvin.mp4','melvin.webp']
 
-// The cover links to YouTube. site.js swaps it for the player on click, so nothing loads from YouTube before then.
-// data-poster is read by render-share.mjs.
-export function film(c,extra=''){
- const [id,length]=c.video
- return `<figure class="reading-note gift film ${extra}"><a class="watch" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener" data-youtube="${id}" data-title="${c.title}" data-poster="/films/${c.slug}.webp" aria-label="Play the video: ${c.title}, ${length}"><img src="/films/${c.slug}.webp" alt="" width="1280" height="720"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 20 12 7 20Z"/></svg>${length}</span></a>
- <figcaption>The whole project in one video. It has sound, and it plays from YouTube.</figcaption></figure>`
+// The cover links to YouTube. site.js loads YouTube's player behind it, so one click starts the film.
+// Covers are designed in covers/covers.html. data-poster is read by render-share.mjs.
+export function player(c,lazy=''){
+ const [id,length]=c.video,cover=`/films/${c.slug}-cover.webp`
+ return `<div class="player"><a class="watch" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener" data-youtube="${id}" data-title="${c.title}" data-poster="${cover}" aria-label="Play the video: ${c.title}, ${length}"><img src="${cover}" alt="" width="1920" height="1080"${lazy}><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 20 12 7 20Z"/></svg></i><time>${length}</time></a></div>`
 }
-export const videoData=(c,site)=>({'@type':'VideoObject',name:c.video[2],description:c.intro,thumbnailUrl:site+'/films/'+c.slug+'.webp',uploadDate:'2026-12-23',duration:'PT'+c.video[1].replace(':','M')+'S',embedUrl:'https://www.youtube.com/embed/'+c.video[0]})
+export const film=c=>`<figure class="reading-note gift film">${player(c)}</figure>`
+export const videoData=(c,site)=>({'@type':'VideoObject',name:c.video[2],description:c.intro,thumbnailUrl:site+'/films/'+c.slug+'-cover.webp',uploadDate:'2026-12-23',duration:'PT'+c.video[1].replace(':','M')+'S',embedUrl:'https://www.youtube.com/embed/'+c.video[0]})
 export const melvin=`<figure class="melvin"><video controls playsinline preload="none" width="478" height="850" poster="/films/melvin.webp" aria-label="Melvin C V talks about working with A2B, 58 seconds"><source src="/films/melvin.mp4" type="video/mp4"></video></figure>`
 
 export function caseList(){
- return `<section class="case-list" id="cases">${cases.map(c=>`<article><a class="case-poster" href="${c.path}" tabindex="-1" aria-hidden="true"><img src="/films/${c.slug}.webp" alt="" width="1280" height="720" loading="lazy"><span><svg viewBox="0 0 24 24"><path d="M7 4 20 12 7 20Z"/></svg>${c.video[1]}</span></a>
- <div><p class="case-who">${c.who}</p><h2><a href="${c.path}">${c.title}</a></h2><p>${c.intro}</p><a class="more" href="${c.path}">Watch the case study ↗</a></div></article>`).join('')}</section>`
+ return `<section class="case-list" id="cases">${cases.map((c,i)=>`<article>${player(c,i?' loading="lazy"':'')}
+ <div><div><p class="case-who">${c.who}</p><h2><a href="${c.path}">${c.title}</a></h2></div><div><p>${c.intro}</p><a class="more" href="${c.path}">Read the case study ↗</a></div></div></article>`).join('')}</section>`
 }
 export function caseStudy(c,more){
  const [src,alt,w,h]=c.shot

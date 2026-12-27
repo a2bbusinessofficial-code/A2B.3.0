@@ -12,6 +12,7 @@
 - [industries.mjs](industries.mjs) | Four workday examples, exceptions and pilot checks
 - [industries.test.mjs](industries.test.mjs) | Divider checks, task links and industry examples
 - [render-instruments.mjs](render-instruments.mjs) | Offline renderer for the five original studio models
+- [covers/covers.html](covers/covers.html) | Designs of the three case study covers; [render.mjs](covers/render.mjs) turns them into pictures
 - [render-story.mjs](render-story.mjs) | Offline Three.js renderer for the five customer request models
 - [b-inbox.png](b-inbox.png) | Stacked envelopes, still image
 - [inbox-small.webp](inbox-small.webp) | Stacked envelope frames
@@ -35,6 +36,7 @@
 - [run-small.webp](run-small.webp) | Compact frames for run
 - [services.mjs](services.mjs) | Six service choices, retry exercise, delivery stages and reporting case
 - [gifts.mjs](gifts.mjs) | Page opening objects, industry grid and homepage hover panels
+- [water.mjs](water.mjs) | Page behind "Comment WATER" on the drive-thru reel; [water.js](water.js) is its copy button
 - [articles.mjs](articles.mjs) | Long articles, one per search phrase, with sources, tables and questions
 - [details.mjs](details.mjs) | What 18 workflow pages say about their own file: sample text, timings, limits. Update it when an export changes
 - [when.mjs](when.mjs) | When to use or skip each free workflow, texting rules and outside sources

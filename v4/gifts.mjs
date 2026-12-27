@@ -26,8 +26,8 @@ const gifts=new Map([
  ['/resources/',stage('gift','Take what helps.','It’s all free.')],
  ['/guides/',stage('draft','You’ll finish with','a test you can run this week')],
  ['/assessment/',stage('discover','Four answers in.','Three places to start out.')],
- ['/contact/',stage('chat','A reply','within 24 hours')],
  ['/thank-you/',stage('approval','Sent.','You’ll hear from us within 24 hours')],
+ ['/water/',stage('chat','Easy order?','The AI has it. Strange one? You do.')],
  ['/how-it-works/',stage('steps','Four steps.','You know the price before we build.')],
  ['/faq/',stage('chat','Straight answers,','before you book')],
  ['/company/',stage('customers','Four engineers.','Started in November 2025.','/about/')]

@@ -41,6 +41,12 @@ for(const [path,service] of [['/industries/property-managers/','Free sample: pro
  assert.ok(!('company_fax' in save[1].data))
  assert.match(alert[0],/web3forms/);assert.doesNotMatch(JSON.stringify(alert[1]),/tap drips/)
 }
+// Contact: the whole form, button included, sits on the first screen. Nothing to scroll past.
+for(const [w,h] of [[390,760],[360,640],[1366,768]]){
+ const c=await open(w);await c.setViewportSize({width:w,height:h});await c.goto('/contact/?topic=missed-call-recovery')
+ const box=await c.locator('.enquiry button').boundingBox();assert.ok(box.y+box.height<=h,w+' contact button at '+box.y)
+ assert.equal(await c.locator('.paper').count(),0);assert.doesNotMatch(await c.innerText('body'),/24 hours/)
+}
 // A failed send keeps the text and lets them try again.
 fail=true;await p.goto('/contact/');await fill(p,'Keep this');await p.click('.enquiry button')
 await p.waitForFunction(()=>document.querySelector('.form-status').textContent.includes('didn’t send'))

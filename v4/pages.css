@@ -184,6 +184,7 @@
 .longread :is(th,td){text-align:left;vertical-align:top;padding:14px 16px 14px 0;border-top:1px solid var(--rule)}
 .longread thead th{border-top:0;font-weight:560}
 .longread tbody th{font-weight:560}
+.longread pre.wrapped{white-space:pre-wrap;overflow-wrap:anywhere}
 .longread pre{overflow-x:auto;margin:14px 0 18px;padding:18px 20px;border:1px solid var(--rule);border-radius:12px;font:450 15px/1.6 ui-monospace,Consolas,monospace}
 .longread .shot{margin:26px 0}
 .longread .shot img{display:block;width:100%;height:auto;border-radius:14px}
@@ -200,3 +201,4 @@
  .longread td::before{content:attr(data-head)": ";font-weight:560}
  .longread .ask .more{margin-left:0;margin-top:10px}
 }
+.product-shot{margin:0}.product-shot img{display:block;width:100%;height:auto;border-radius:14px}.product-shot figcaption{margin-top:10px;font-size:14px;opacity:.75}

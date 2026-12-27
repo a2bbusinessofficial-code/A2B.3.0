@@ -13,7 +13,7 @@ await Promise.all([1,2,3].map(async()=>{
   const title=html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)[1].replace(/<br>/g,' ')
   const film=html.match(/poster="([^"]+)"/)?.[1]
   const photo=path==='/about/'?'/images/about-working.webp':''
-  const object=html.match(/data-object="([^"]+)"/)?.[1]
+  const object=path==='/contact/'?'chat':html.match(/data-object="([^"]+)"/)?.[1]
   const kicker=trail(path,'').slice(1,-1).map(x=>x[0]).join('')
   await p.goto('http://127.0.0.1:4174/robots.txt')
   await p.setContent(`<style>@font-face{font-family:I;src:url(http://127.0.0.1:4174/home/inter-latin-wght-normal.woff2);font-weight:100 900}@font-face{font-family:S;src:url(http://127.0.0.1:4174/home/script.woff2)}

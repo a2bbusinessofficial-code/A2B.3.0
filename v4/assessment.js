@@ -94,7 +94,7 @@
    setTimeout(()=>URL.revokeObjectURL(a.href),2000)
    window.plausible?.('Report download')
   })
-  add('a','Talk to our team ↗').href='https://cal.id/a2b/'
+  add('a','Talk to our team ↗').href='https://cal.id/rahulvk/show-us-one-job'
 
  }
  render(false)

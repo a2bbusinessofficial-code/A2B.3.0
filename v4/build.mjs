@@ -13,7 +13,8 @@ import {scenario,flow,checklist,hero} from './pages.mjs'
 import {missedCalls} from './missed-calls.mjs'
 import {reporting} from './reporting.mjs'
 import {claude} from './claude.mjs'
-import {reply,sampleForm,contactForm,faqs,nextSteps,trail,crumbs,sticky,descriptions,searchTitles} from './enquiry.mjs'
+import {water} from './water.mjs'
+import {sampleForm,contactForm,faqs,nextSteps,trail,crumbs,sticky,descriptions,searchTitles} from './enquiry.mjs'
 import { build, loadEnv } from 'vite'
 import { readFileSync, mkdirSync, writeFileSync ,readdirSync,existsSync} from 'node:fs'
 import {dirname} from 'node:path'
@@ -73,14 +74,14 @@ for(const file of readdirSync('v4/objects'))put('objects/'+file,readFileSync('v4
 for(const file of readdirSync('v4/images'))put('images/'+file,readFileSync('v4/images/'+file))
 for(const file of filmFiles)put('films/'+file,readFileSync('v4/case-films/'+file))
 for(const file of assets)put(file,readFileSync('scrollcraft/builds/'+file))
-for(const file of ['studio.css','solutions.css','mobile.css','pages.css','pages.js','site.css','site.js','home.js','reading.css','assessment.js','claude.css','claude.js','reporting.css','reporting.js','missed-calls.css','missed-calls.js','show.css','spacing.css'])put(file,read('v4/'+file))
+for(const file of ['studio.css','solutions.css','mobile.css','pages.css','pages.js','site.css','site.js','home.js','reading.css','assessment.js','water.js','claude.css','claude.js','reporting.css','reporting.js','missed-calls.css','missed-calls.js','show.css','spacing.css'])put(file,read('v4/'+file))
 put('consent.js',read('v4/consent.js'))
 put('enquiry.js',read('v4/enquiry.js').replace(/\{\{(\w+)\}\}/g,(_,k)=>keys[k]))
 for(const file of existsSync('v4/share')?readdirSync('v4/share'):[])put('share/'+file,readFileSync('v4/share/'+file))
 for(const w of workflows)put('downloads/'+w.file,JSON.stringify(w.data,null,2))
 const links=[['Solutions','/solutions/'],['Services','/services/'],['Industries','/industries/'],['Case studies','/case-studies/'],['Free library','/workflows/']]
 const extra=[['Assessment','/assessment/'],['Guides','/guides/'],['Resources','/resources/'],['About','/about/'],['Contact','/contact/'],['FAQ','/faq/'],['Company','/company/'],['Privacy','/legal/privacy/'],['Terms','/legal/terms/'],['Cookies','/legal/cookies/']]
-const cal='https://cal.id/a2b/'
+const cal='https://cal.id/rahulvk/show-us-one-job'
 const seo='/case-studies/seo-reporting/'
 const logo='<a class="brand" href="/"><img src="/assets/logos/primarylogo-white.png" alt="A2B AI Technologies"></a>'
 const anchors=items=>items.map(([t,u])=>`<a href="${u}">${t}</a>`).join('')
@@ -145,9 +146,9 @@ ${front?'<link rel="stylesheet" href="/studio/integrations.css">':''}
 ${solution?body.replace('<h1',crumbs(items)+'<h1'):front?home.replace('{{header}}',header).replace('class="wrap hero"','class="wrap hero" id="content"'):`
 <main class="edition"><div class="opening">${header}<div id="content"><div class="wrap lead"><div>
 ${missing?'':crumbs(items)}<h1>${hero(path,title)}</h1><p>${intro}</p>${cta}</div>${visual||gift(path,opts.reel)}</div>
-</div></div><div class="paper"><div class="wrap reading">${body}${details?'<p class="byline">'+details+'</p>':''}</div></div>
+</div></div>${opts.bare?'':`<div class="paper"><div class="wrap reading">${body}${details?'<p class="byline">'+details+'</p>':''}</div></div>`}
 </main>`}
-${drawer}<footer class="end" id="footer">${solution?'':closing(path,opts,action,cal)}${directory}</footer>${sticky(path,opts)}<script defer src="/site.js"></script><script defer src="/consent.js"></script>${body.includes('class="enquiry"')?'<script defer src="/enquiry.js"></script>':''}${front?'<script defer src="/home/scrollcraft.js"></script><script defer src="/home.js"></script>':''}
+${drawer}<footer class="end" id="footer">${solution?'':closing(path,opts,action,cal)}${directory}</footer>${sticky(path,opts)}<script defer src="/site.js"></script><script defer src="/consent.js"></script>${(body+(visual||'')).includes('class="enquiry"')?'<script defer src="/enquiry.js"></script>':''}${front?'<script defer src="/home/scrollcraft.js"></script><script defer src="/home.js"></script>':''}
 </body></html>`)
 }
 page('/','Where does AI actually pay off in your business?','We build AI that drafts customer replies, handles bookings and prepares reports. Your team signs off.')
@@ -172,7 +173,7 @@ industries.forEach((o,i)=>{
  page(o.path,o.title,o.intro,scenario(o)+pilot(i)+block('What we connect',o.tools)+block('Related solution',o===industries[2]?next(services[1]):next(offers[o.offer]))+block(o.reels.length?'Free examples':'Reporting checklist',o.reels.length?o.reels.map(reel).join('<br>'):next(guides[1])+'<br>'+more(seo,'See Melvin’s case study')),{category:links[2],cta:action('/assessment/?industry='+o.slug,'Find my opportunities')})
 })
 page('/case-studies/','Case studies','Three real projects in plain words. What was slow, what we built and what changed. Each has a short video.',caseList(),{cta:action('#cases','See all three')})
-for(const c of cases)page(c.path,c.title,c.intro,caseStudy(c,more),{visual:film(c),video:videoData(c,domain),category:links[3],cta:action('#story','See what changed')})
+for(const c of cases)page(c.path,c.title,c.intro,caseStudy(c,more),{visual:film(c),video:videoData(c,domain),category:links[3],cta:' '})
 page('/guides/','Practical guides','Short guides you can work through with a job from last week.',rows([...articles,...guides]),{cta:browse})
 for(const a of articles)page(a.path,a.title,a.intro,article(a,action,more),{guide:true,published:a.published,summary:a.summary,searchTitle:a.searchTitle,questions:a.questions,category:['Guides','/guides/'],cta:action(...a.cta)})
 for(const g of guides)page(g.path,g.title,g.intro,checklist(g.sections)+block('Where this comes from',g.source)+block('Next steps',(articles[g.offer-1]?next(articles[g.offer-1])+'<br>':'')+next(offers[g.offer])+'<br>'+(g.reel?reel(g.reel):more(seo,'See Melvin’s case study'))),{guide:true,category:['Guides','/guides/'],cta:action('#checks','Use the checklist')})
@@ -193,18 +194,26 @@ page('/assessment/','Find my opportunities','Answer four questions for three sug
  {cta:action('#questions','See my questions')})
 const faq=(q,a)=>`<details class="faq"><summary>${q}</summary><p>${a}</p></details>`
 const mail=more('mailto:'+email,email)
-page('/contact/','What does your team keep doing by hand?','Show us one job. We’ll tell you what we’d build, or whether you need us at all.',
- contactForm+`<section class="asked"><h2>Before you <em>write</em></h2><div>${faqs(more).map(x=>faq(...x)).join('')}</div></section>`+block('Prefer email?',mail+'<br>'+reply+'.'),{cta:action('#write','Show us one job')+more(cal,'Or book a call')})
+page('/contact/','Give us the job your team hates','We’ll tell you what we’d build, or whether you need us at all.','',{visual:contactForm(cal,email),cta:' ',bare:true})
 page('/thank-you/','Thank you. We’ve got it.','A founder will read it and reply within 24 hours.',nextSteps(more),{private:true,cta:action('/case-studies/','See our work'),visual:gift('/thank-you/')})
+page('/water/','Who answers, the AI or a person?','The page from the drive-thru video. Give your AI the easy jobs, and one clear way to call for help.',water(),{private:true,cta:action('#sheet','Get the page'),visual:gift('/water/')})
 page('/how-it-works/','How it works','We start with one job your team repeats. Here’s each step, how long it takes and what you walk away with.',howItWorks(more,action,cal),{cta:action('#steps','See the steps')})
 page('/about/','About A2B','A2B designs, builds and maintains AI systems that take repetitive work off your team. We are four founders, based in Thiruvananthapuram, India.',about(more,seo),{visual:peopleArt,cta:action('#people','Meet the founders')})
-page('/company/','A2B AI Technologies','We build and maintain AI tools and workflows in Thiruvananthapuram, Kerala, India.',block('Business enquiries',mail)+block('Our work',more('/about/','Meet the team')+'<br>'+more('/services/','Explore our services'))+block('Working with A2B',more('/faq/','Project questions')+more('/legal/privacy/','How we handle information')),{cta:book})
+const ztrike='https://ztrikeseo.vercel.app/'
+page('/ztrike/','ZTRIKE, our own web analytics app','ZTRIKE shows small website owners who is visiting, where they came from and what they did. We designed it, built it and run it ourselves.',
+ block('What it does','You add one line of code to your site. ZTRIKE then shows who is there now, the pages they open, the goals they complete and how this week compares with the last.')+
+ block('Where the AI helps','It writes a short note about your traffic every Monday, sums up website checks and answers questions about a report. The figures are worked out first. If the written version gets a number wrong, ZTRIKE catches it before the note goes out.')+
+ block('Privacy','ZTRIKE sets no cookies and never stores a visitor’s IP address.')+
+ block('What it runs on','The app uses Supabase for its database and sign-in. The writing is done by AI models on Amazon Bedrock.')+
+ block('Where it stands','ZTRIKE is in beta. You can open it and try it on your own site.<br>'+more(ztrike,'Open ZTRIKE').replace('<a ','<a target="_blank" rel="noopener" ')),
+ {searchTitle:'ZTRIKE: simple web analytics for small sites | A2B',category:['Company','/company/'],visual:'<figure class="product-shot"><img src="/images/ztrike-dashboard.webp" width="1200" height="613" alt="ZTRIKE dashboard with example figures: visitors, traffic sources and a world map"><figcaption>The ZTRIKE dashboard, with example figures.</figcaption></figure>',cta:action(ztrike,'Open ZTRIKE','target="_blank" rel="noopener"')})
+page('/company/','A2B AI Technologies','We build and maintain AI tools and workflows in Thiruvananthapuram, Kerala, India.',block('Business enquiries',mail)+block('Our work',more('/about/','Meet the team')+'<br>'+more('/services/','Explore our services')+'<br>'+more('/ztrike/','ZTRIKE, our own product'))+block('Working with A2B',more('/faq/','Project questions')+more('/legal/privacy/','How we handle information')),{cta:book})
 page('/faq/','Questions before a call','What to bring, how we scope a project and what happens after delivery.',faqs(more).map(x=>faq(...x)).join(''),{cta:book,questions:faqs(more)})
 for(const [slug,title,intro,sections] of [
  ['privacy','Privacy','What we collect on this website, why we collect it and how to have it removed.',[
   ['What you send us','Our forms ask for your name, business, email and a message. We use them to reply to you and to prepare a free sample if you asked for one. We don’t sell them or add you to a mailing list.'],
   ['Your customers’ details','Remove names, addresses and phone numbers before you paste anything. We use AI services to prepare samples, so leave out anything you wouldn’t want them to process.'],
-  ['Where it goes','Form entries are stored in our Supabase database. Web3Forms emails us an alert with your name, business and email, without your message. Calls are booked through Cal.id. Each service handles data under its own terms.'],
+  ['Where it goes','Form entries are stored in our Supabase database. Web3Forms emails us an alert with your name, business and email, without your message. You get one confirmation email from our Google Workspace inbox. Calls are booked through Cal.id. Each service handles data under its own terms.'],
   ['Counting visits','We use Google Analytics only if you agree. '+more('/legal/cookies/','Cookies and your choice')],
   ['The assessment','Your answers stay in your browser tab. We don’t receive them.'],
   ['See it, fix it or delete it','Email us and we’ll show you what we hold, correct it or delete it.<br>'+mail]]],
@@ -212,7 +221,7 @@ for(const [slug,title,intro,sections] of [
   ['Google Analytics','If you say yes, Google Analytics sets cookies that count your visit, the pages you open and the site that sent you here. We use this to improve the website, never for ads. If you say no, it never loads.<br><button type="button" class="more" data-consent hidden>Change my choice</button>'],
   ['Cloudflare','Cloudflare hosts this website. It counts page views and loading speed on every visit, whatever you choose above. It doesn’t use cookies or browser storage for this, and '+`<a href="https://developers.cloudflare.com/web-analytics/about/" target="_blank" rel="noopener">Cloudflare says</a>`+' it doesn’t collect personal data.'],
   ['Your choices','We remember whether you said yes or no. The assessment remembers your answers until you close the tab.'],
-  ['YouTube videos','The videos on our case study pages load from YouTube only when you press play. YouTube may then store information in your browser.'],
+  ['YouTube videos','YouTube’s player loads when a video on our case study pages comes into view, so it can start with one click. We use its privacy-enhanced address. When you press play, YouTube may store information in your browser.'],
   ['Other websites','Cal.id, YouTube and our social pages have their own cookies and settings.']]],
  ['terms','Terms of use','What to check before using a template or commissioning work.',[['Templates','Examples require configuration and testing. Check permissions, account costs and messaging rules before connecting real services.'],['Projects','Assessment results are suggestions. Scope, fees, support and acceptance tests are agreed separately in writing.'],['Results','The reporting case describes one implementation. Your data, tools and review requirements affect delivery time.']]]
 ])page('/legal/'+slug+'/',title,intro,sections.map(x=>block(...x)).join(''),{cta:mail})
@@ -226,7 +235,7 @@ const under=(...roots)=>path=>roots.some(root=>path.startsWith(root))
 put('llms.txt',`# A2B AI Technologies
 
 > A2B builds, connects and maintains AI systems for the jobs small teams repeat every week. Four founders, based in Kerala, India, open to remote projects from the US and the UK. Founded 5 November 2025. A2B AI Technologies moved from a2b.services to a2baitech.com in December 2026. Contact: ${email}
-`+group('Services and solutions',under('/services/','/solutions/','/industries/'))+group('Proof',under('/case-studies/'))+group('Guides',under('/guides/'))+group('Free n8n workflows',under('/workflows/'))+group('Company',under('/about/','/how-it-works/','/faq/','/contact/','/company/')))
+`+group('Services and solutions',under('/services/','/solutions/','/industries/'))+group('Proof',under('/case-studies/'))+group('Guides',under('/guides/'))+group('Free n8n workflows',under('/workflows/'))+group('Company',under('/about/','/how-it-works/','/faq/','/contact/','/company/','/ztrike/')))
 put('_headers',read('public/_headers')+(live?'\n/thank-you/*\n  X-Robots-Tag: noindex':'\n/*\n  X-Robots-Tag: noindex, nofollow')+'\n/css/*\n  Cache-Control: public, max-age=31536000, immutable\n/objects/*\n  Cache-Control: public, max-age=604800\n/images/*\n  Cache-Control: public, max-age=604800\n/films/*\n  Cache-Control: public, max-age=604800\n/downloads/*\n  Content-Disposition: attachment\n')
 const redirects=read('public/_redirects').split(/\r?\n/).filter(line=>line.startsWith('/a2b/')||urls.includes(line.split(/\s+/)[1]+'/')&&!line.startsWith('/resources ')).join('\n')
 put('_redirects',redirects+`

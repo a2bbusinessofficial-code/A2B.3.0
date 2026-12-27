@@ -1,7 +1,7 @@
 import {industries} from './content.mjs'
 
-// One place to change the public address. Switch to info@a2baitech.com once that inbox works.
-export const email='a2b.business.official@gmail.com'
+// One place to change the public address. Google Workspace inbox, live since 26 Dec 2026.
+export const email='info@a2baitech.com'
 
 // Company profiles from the original Find Us page. Keep these separate from founder accounts.
 export const socials=[
@@ -23,7 +23,6 @@ export function footer(logo,anchors,links,extra){
   <div class="foot-brand">${logo}
    <p>Thiruvananthapuram, India</p>
    <a href="mailto:${email}">${email} <span aria-hidden="true">↗</span></a>
-   <p class="promise">We reply within 24 hours</p>
    <nav class="profiles" aria-label="A2B on social media">${profiles}</nav>
   </div>
   ${group('Explore',[solutions,services,sectors,work])}

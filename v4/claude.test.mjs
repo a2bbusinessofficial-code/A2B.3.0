@@ -84,7 +84,7 @@ try {
   for(const summary of await t.locator('.answers summary').all())await summary.click()
   assert.equal(await t.locator('.answers details[open]').count(),6)
   await checkWidth()
-  assert.equal(await t.locator('.close-setup .btn-arrow').getAttribute('href'),'https://cal.id/a2b/')
+  assert.equal(await t.locator('.close-setup .btn-arrow').getAttribute('href'),'https://cal.id/rahulvk/show-us-one-job')
   assert.equal(await t.locator('.theme').count(),0)
   assert.equal(await t.getAttribute('html','data-theme'),'light')
   await t.close()

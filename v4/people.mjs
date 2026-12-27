@@ -49,6 +49,7 @@ export function closing(path,opts,action,cal){
  const desk=desks[path.match(/^\/industries\/([^/]+)/)?.[1]]
  let [heading,em,href,label]=path==='/'?['What does your team','keep doing by hand?','/contact/','Tell us about the task']:
  path==='/about/'?['Discuss a project','with us','/contact/','Get in touch']:
+ path==='/water/'?['Want us to','set it up?','/contact/','Show us your AI']:
  path==='/how-it-works/'?['Which job would you','start with?','/contact/','Tell us about it']:
  desk?[...desk.close,'#sample','Get a free sample']:
  opts.reel?['Want us to','set it up?','/contact/?reel='+opts.reel.id,'Set up workflow '+opts.reel.id]:

@@ -30,7 +30,7 @@ try{
     if(bad.length)issues.push([path,width,...bad.slice(0,3)].join(' | '))
    }
    const legal=path.startsWith('/legal/')
-   if(path!=='/'&&!legal&&!await p.locator('.lead,.setup-hero').first().locator('.gift,.sector-grid,img').count())issues.push('No visual: '+path)
+   if(path!=='/'&&!legal&&!await p.locator('.lead,.setup-hero').first().locator('.gift,.sector-grid,img,.talk-form').count())issues.push('No visual: '+path)
   }
  }))
  assert.deepEqual(issues,[])
@@ -54,12 +54,29 @@ try{
   assert.ok(Math.abs(state[0]-seconds)<1.5,path+' '+state[0])
   assert.deepEqual(state.slice(1),[true,true])
  }
- for(const [slug,id] of [['seo-reporting','BQ773pWb5yk'],['brand-image-system','ipdADlClD0I'],['sacred-text-publishing','fcWQ85Lw1CQ']]){
-  await p.goto(base+'/case-studies/'+slug+'/')
-  assert.equal(await p.locator('iframe').count(),0,'YouTube waits for a click: '+slug)
-  await p.locator('.watch').press('Enter')
-  assert.ok((await p.locator('.film iframe').getAttribute('src')).includes('youtube-nocookie.com/embed/'+id),slug)
- }
+ const phone=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
+ const time=page=>page.frames().find(f=>f.url().includes('youtube-nocookie.com/embed/')&&f.parentFrame()===page.mainFrame())?.evaluate(()=>{const v=document.querySelector('video');return v&&!v.paused&&!v.muted?v.currentTime:0}).catch(()=>0)
+ for(const [slug,id] of [['seo-reporting','BQ773pWb5yk'],['brand-image-system','ipdADlClD0I'],['sacred-text-publishing','fcWQ85Lw1CQ']])await Promise.all([p,phone].map(async page=>{
+  if(page===p)await p.mouse.move(0,0)
+  await page.goto(base+'/case-studies/'+slug+'/')
+  if(page===p)assert.equal(await p.locator('iframe').count(),0,'YouTube waits for the pointer: '+slug)
+  await(page===phone?page.locator('.watch').tap():page.locator('.watch').click())
+  assert.ok((await page.locator('.film iframe').getAttribute('src')).includes('youtube-nocookie.com/embed/'+id),slug)
+  let at=0
+  for(let i=0;i<60&&!(at>.2);i++){await page.waitForTimeout(250);at=await time(page)||0}
+  assert.ok(at>.2,'one click plays with sound: '+slug)
+  assert.ok(await page.locator('.watch').isHidden(),'the cover goes once the film runs: '+slug)
+ }))
+ await phone.close()
+ await p.goto(base+'/case-studies/')
+ const covers=p.locator('.case-list .watch')
+ assert.equal(await covers.count(),3)
+ await covers.first().click()
+ await p.waitForFunction(()=>document.querySelector('.case-list .watch').hidden)
+ await covers.last().click()
+ await p.waitForFunction(()=>[...document.querySelectorAll('.case-list .watch')].at(-1).hidden)
+ assert.equal(await p.locator('.case-list .watch:visible').count(),2,'one film at a time')
+ assert.ok((await p.locator('.case-list article').last().locator('iframe').getAttribute('src')).includes('fcWQ85Lw1CQ'))
  await p.setViewportSize({width:1440,height:900})
  await p.goto(base+'/')
  const panels=p.locator('.trades article')

@@ -1,6 +1,4 @@
 import {timing} from './journey.mjs'
-// One reply promise, used everywhere. Change it here only if the team can keep it.
-export const reply='We reply within 24 hours'
 
 const field=(label,name,attrs,hint='')=>`<label>${label}${hint?`<small>${hint}</small>`:''}<input name="${name}" required maxlength="160" ${attrs}></label>`
 const area=(label,name,hint,placeholder,required=true)=>`<label class="wide">${label}<small>${hint}</small><textarea name="${name}" ${required?'required':''} maxlength="12000" rows="${required?7:3}" placeholder="${placeholder}"></textarea></label>`
@@ -17,8 +15,11 @@ const samples={
  'wedding-venues':form('Free sample: wedding venue',area('Your enquiries','message','Paste up to five recent ones. '+rule,'Hi! Is the last Saturday in June still free?')+area('Your prices and tour times','prices','Optional. Without them, we leave a gap for you to fill.','Garden package, up to 80 guests…',false),'Send my enquiries','Back within 24 hours. Free, and no call needed.')
 }
 export const sampleForm=slug=>samples[slug]
-export const contactForm=`<section class="talk-form" id="write"><div><h2>Show us <em>one job</em></h2><p>What does your team do again and again? A few lines are enough.</p><p id="context"></p></div>
- ${form('One job',area('The job','message','What happens, how often, and who does it. Leave out customer details and passwords.','Every Monday, Asha copies last week’s figures into a report…'),'Send it to us',reply+'.')}</section>`
+// The form is the first thing on the contact page. Keep headings, pictures and questions out of its way.
+export const contactForm=(cal,email)=>`<section class="talk-form" id="write"><p id="context"></p>
+ <noscript><p>This form needs JavaScript. Please email ${email}.</p></noscript>
+ ${form('One job',area('What’s the job?','message','Two lines is plenty. Leave out customer details and passwords.','Every Monday, Asha copies last week’s figures into a report…'),'Tell me what you’d build','Free. A founder reads every one.')}
+ <p class="instead">Rather talk? <a href="${cal}" target="_blank" rel="noopener">Book a call</a> or <a href="mailto:${email}">email us</a>.</p></section>`
 
 export const faqs=more=>[
  ['Do I need to choose a tool?','No. Show us a task and what your team uses today. We check what those tools can share before suggesting a change.'],
@@ -47,7 +48,7 @@ export function sticky(path,opts){
  if(/^\/(contact|thank-you|assessment|legal)\//.test(path)||path==='404.html')return ''
  const desk=/^\/industries\/(property-managers|wedding-venues)\//.test(path)
  const href=desk?'#sample':'/contact/'+(opts.reel?'?reel='+opts.reel.id:path.startsWith('/solutions/')&&path!=='/solutions/'?'?topic='+path.split('/')[2]:'')
- return `<div class="stick" inert><a href="${href}"><strong>${desk?'Get a free sample':'Show us one job'}</strong><span>${desk?'Back in 24 hours':'Reply within 24 hours'}</span><i aria-hidden="true">→</i></a></div>`
+ return `<div class="stick" inert><a href="${href}"><strong>${desk?'Get a free sample':'Give us the job you hate'}</strong><span>${desk?'No call needed':'Free, and it takes a minute'}</span><i aria-hidden="true">→</i></a></div>`
 }
 // Descriptions for search results where the line on the page is too short.
 export const descriptions={
@@ -90,6 +91,6 @@ export const searchTitles={
  '/how-it-works/':'How an AI automation project works, step by step | A2B',
  '/about/':'About A2B AI Technologies | Thiruvananthapuram, Kerala',
  '/company/':'Company details | A2B AI Technologies',
- '/contact/':'Contact A2B AI Technologies | Show us one job',
+ '/contact/':'Contact A2B | Give us the job your team hates',
  '/faq/':'AI automation project questions answered | A2B'
 }

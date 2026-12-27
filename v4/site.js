@@ -111,19 +111,68 @@ for(const video of document.querySelectorAll('.melvin video')){
  }
 }
 
-// Case study videos: the cover becomes a YouTube player on click. Without scripts it stays a link to YouTube.
+// Case study films play from YouTube. Loading the player only on click made some browsers ask for a second click,
+// so it loads behind the cover first: on hover with a mouse, on screen with touch. The click then tells it to play.
+const youtube='https://www.youtube-nocookie.com'
+let closeFilm
 for(const cover of document.querySelectorAll('[data-youtube]')){
- cover.onclick=e=>{
-  if(e.ctrlKey||e.metaKey||e.shiftKey)return
-  e.preventDefault()
-  const player=document.createElement('iframe')
-  player.src='https://www.youtube-nocookie.com/embed/'+cover.dataset.youtube+'?autoplay=1&rel=0'
+ let player,ready,hello,nudge
+ const say=message=>player?.contentWindow?.postMessage(JSON.stringify({id:cover.dataset.youtube,...message}),youtube)
+ const play=()=>{if(ready)say({event:'command',func:'playVideo',args:[]})} // A command sent before it answers breaks the player.
+ function load(autoplay=0){
+  if(player)return
+  player=document.createElement('iframe')
+  player.src=youtube+'/embed/'+cover.dataset.youtube+'?enablejsapi=1&playsinline=1&rel=0&autoplay='+autoplay+'&origin='+encodeURIComponent(location.origin)
   player.title=cover.dataset.title
   player.allow='autoplay; encrypted-media; fullscreen; picture-in-picture'
   player.allowFullscreen=true
   player.referrerPolicy='strict-origin-when-cross-origin'
-  cover.replaceWith(player)
+  player.tabIndex=-1
+  player.onload=()=>{
+   clearInterval(hello)
+   hello=setInterval(()=>say({event:'listening'}),150)
+  }
+  cover.before(player)
+ }
+ function stop(){
+  clearInterval(nudge)
+  nudge=null
+  cover.classList.remove('loading')
+ }
+ function show(){
+  stop()
+  cover.hidden=true
+  player.tabIndex=0
   player.focus()
+ }
+ addEventListener('message',e=>{
+  if(e.origin!==youtube||e.source!==player?.contentWindow)return
+  let data
+  try{data=JSON.parse(e.data)}catch{return}
+  if(data.event==='onReady'||data.event==='initialDelivery'){
+   clearInterval(hello)
+   ready=true
+   if(nudge)play()
+  }
+  if(nudge&&(data.info?.playerState===1||data.info?.currentTime>.1))show()
+ })
+ cover.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')load()})
+ cover.addEventListener('focus',()=>load())
+ if(matchMedia('(hover:none)').matches)new IntersectionObserver((entries,seen)=>{
+  if(entries.some(entry=>entry.isIntersecting)){seen.disconnect();load()}
+ },{threshold:.4}).observe(cover)
+ cover.onclick=e=>{
+  if(e.ctrlKey||e.metaKey||e.shiftKey)return
+  e.preventDefault()
+  if(nudge)return
+  closeFilm?.() // One film at a time, so two never talk over each other.
+  load(1)
+  play()
+  cover.classList.add('loading')
+  // The cover stays until the film runs. If a browser refuses for four seconds, or YouTube doesn't load in ten, its own player shows.
+  let tries=0,refused=0
+  nudge=setInterval(()=>{if(++tries>40||ready&&++refused>16)return show();if(tries%4===0)play()},250)
+  closeFilm=()=>{stop();clearInterval(hello);player.remove();player=ready=null;cover.hidden=false}
  }
 }
 
